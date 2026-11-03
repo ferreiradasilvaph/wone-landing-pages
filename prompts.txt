@@ -1458,3 +1458,10 @@ melhore os detalhes da cidade, no ultimo zoom, no globo
 
 capriche, dê toques de requinte
 
+
+===============================================================================
+[163] 2026-11-03
+===============================================================================
+chat, a responsividade não está boa, abri pelo meu celular... o globo não
+completa todas as transições como está no navegador. corrija isso
+"https://pedrinho.wone.bot" e ja da um commit push direto na url

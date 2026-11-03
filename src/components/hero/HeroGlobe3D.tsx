@@ -1677,9 +1677,10 @@ function Planeta({
 
           As visibilidades vêm todas da ESCALA (ver `visibilidades`), e por isso
           a cidade aparece na subida no mesmo zoom em que apareceu na descida.
-          No celular `predios`, `logo` e `fachada` chegam zerados pelo
-          `HeroGlobe`: 3.769 prédios são 62 mil triângulos, e a câmera de lá
-          para em 405, onde um prédio comum mede 0,6 px. */}
+          Desde 03/11 elas chegam INTEIRAS em toda largura: o celular também
+          desce até o retrato da torre (ver `mergulha`, no `HeroGlobe`). O que
+          `leve` ainda decide aqui é só o que é orçamento de desenho — o bloom
+          e a textura que só ele pede. */}
       <SaoPauloCena
         mapa={cidadeSP.mapa}
         predios={cidadeSP.predios}
@@ -1693,12 +1694,15 @@ function Planeta({
            do logaritmo aqui, para a cena receber a grandeza com que ela pensa.
            Quem a lê são as peças cujo tamanho é em PIXELS e não em metros. */
         zoom={Math.exp(cidadeSP.zoomLog)}
-        /* A textura de detalhe só é BAIXADA no desktop: são 214 kB, e no
-           celular a câmera para em 405 — bem abaixo dos 1.500 em que ela
-           começaria a aparecer. */
-        querDetalhe={!leve}
+        /* A textura de detalhe (214 kB) é baixada em toda largura desde
+           03/11: a câmera do celular passou a ir aos 34.000 da fachada, e sem
+           o recorte de 4 km o chão do retrato seria o mapa de 22 km ampliado
+           58× — quadrados de cor, não uma cidade. Ela só é pedida quando a
+           cena monta, que é depois do LCP e do primeiro gesto. */
+        querDetalhe
         /* A marca na fachada é o quinto objeto do bloom da etapa 5. No celular
-           não há compositor nenhum, e a camada não é pedida. */
+           não há compositor nenhum, e a camada não é pedida — a placa aparece
+           pela própria cor, sem o halo. */
         camadaBrilho={leve ? undefined : CAMADA_BRILHO}
       />
 
@@ -1714,17 +1718,15 @@ function Planeta({
           orçamentos. Juntá-los só porque ocupam o mesmo lugar no espaço seria
           pagar o acoplamento sem comprar um draw call.
 
-          SÓ NO DESKTOP, e pelo mesmo motivo dos prédios: no celular `fachada`
-          chega zerado, a câmera para em Z = 405 e a textura de detalhe nem é
-          baixada — o componente não teria de onde colher. Não montá-lo é mais
-          honesto que montá-lo para devolver `null` em todo quadro. */}
-      {!leve ? (
-        <SaoPauloLuzes
-          fachada={cidadeSP.fachada}
-          zoom={Math.exp(cidadeSP.zoomLog)}
-          camadaBrilho={CAMADA_BRILHO}
-        />
-      ) : null}
+          EM TODA LARGURA desde 03/11, pelo mesmo motivo dos prédios: o
+          celular também chega ao retrato da torre, `fachada` sobe lá e a
+          textura de detalhe passou a ser baixada — há de onde colher. Só o
+          bloom continua desktop: sem compositor, a camada não é pedida. */}
+      <SaoPauloLuzes
+        fachada={cidadeSP.fachada}
+        zoom={Math.exp(cidadeSP.zoomLog)}
+        camadaBrilho={leve ? undefined : CAMADA_BRILHO}
+      />
 
       {/* O COMETA (etapa 3): cabeça, rastro e partículas num `Points` só.
 

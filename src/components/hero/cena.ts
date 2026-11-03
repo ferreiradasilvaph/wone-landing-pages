@@ -415,7 +415,7 @@ export type Cena = {
     ativo: boolean;
     /** A fase do mergulho (ver `mergulhoSP`). */
     fase: string;
-    /** A escala do mergulho — de 1,35 a 34.000 (ou a 405, no celular). */
+    /** A escala do mergulho — de 1,35 a 34.000, em toda largura (desde 03/11). */
     zoom: number;
     /** Obliquidade e órbita, em radianos. */
     inclinacao: number;
@@ -454,8 +454,8 @@ export type Cena = {
      * vale ZERO em todo o mergulho até 9.200) e acende o que só existe a
      * 0,59 m/px: as janelas por vão, a caixa de luz do letreiro, a cinta da
      * coroa, as balizas dos mastros, a vitrine do saguão e os postes das ruas.
-     * No celular chega sempre zerado, como `predios` — a câmera de lá para em
-     * 405.
+     * Desde 03/11 chega no celular também: a câmera de lá vai aos 34.000 como
+     * no desktop (ver `mergulha`, no `HeroGlobe`).
      */
     fachada: number;
     /**

@@ -3262,8 +3262,9 @@ export type SaoPauloCenaProps = {
    */
   zoom?: number;
   /**
-   * Baixar ou não a textura de detalhe. Falso no celular: são 214 kB, e a
-   * câmera de lá para em Z = 405, onde o recorte nem começaria a aparecer.
+   * Baixar ou não a textura de detalhe (214 kB). Desde 03/11 o `HeroGlobe3D`
+   * a pede em toda largura: o celular também desce até a fachada, onde sem o
+   * recorte o chão seria o mapa de 22 km ampliado 58×.
    */
   querDetalhe?: boolean;
   /**

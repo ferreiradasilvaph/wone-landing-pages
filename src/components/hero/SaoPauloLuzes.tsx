@@ -42,8 +42,9 @@
  * Por quadro não há alocação nenhuma: os dois uniformes que mudam (a escala e o
  * alfa) são escritos em efeitos, por mudança de prop, não no laço de desenho.
  *
- * SÓ NO DESKTOP. O componente é montado com `!leve`: no celular a câmera para
- * em Z = 405, onde esta fase nem começa, e a textura de detalhe nem é baixada.
+ * EM TODA LARGURA desde 03/11: o celular também desce até a fachada e a
+ * textura de detalhe é baixada lá. Só o bloom continua desktop — sem
+ * compositor, `camadaBrilho` chega `undefined` e a camada não é pedida.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -472,10 +473,9 @@ export type SaoPauloLuzesProps = {
 };
 
 /**
- * Monte DENTRO do grupo que gira, logo depois do `<SaoPauloCena/>` e só no
- * desktop:
+ * Monte DENTRO do grupo que gira, logo depois do `<SaoPauloCena/>`:
  *
- *   {!leve ? <SaoPauloLuzes fachada={…} zoom={…} camadaBrilho={…} /> : null}
+ *   <SaoPauloLuzes fachada={…} zoom={…} camadaBrilho={leve ? undefined : …} />
  */
 export default function SaoPauloLuzes({
   fachada,

@@ -24,10 +24,8 @@ import {
   DURACAO_SP_MS,
   enquadraSP,
   fatorAlvo,
-  INCLINACAO_MAX,
   mergulhoSP,
   visibilidades,
-  ZOOM_CIDADE,
 } from "./mergulhoSP";
 import {
   GLOBE_COAST,
@@ -2473,23 +2471,31 @@ export function HeroGlobe({
     /**
      * Calcula o mergulho e o publica no contrato.
      *
-     * NO CELULAR ELE É MAIS CURTO E MAIS RASO (etapa 6 levada a sério): a
-     * câmera para em `ZOOM_CIDADE` em vez de ir aos 34.000 da fachada, e os
-     * prédios não sobem. 3.769 prédios são 62 mil triângulos e 4,4 MB de buffer
-     * — é mais do que um aparelho de entrada deve segurar por um momento de 2 s,
-     * e a 405 de escala o disco tem 49,7 m/px, onde um prédio comum mede 0,6 px
-     * e a placa da marca, 0,9: nada do que foi cortado era visível ali. O que
-     * sobra — a cidade inteira vista do alto, com o mapa noturno de verdade —
-     * é a parte que cabe na tela de um celular.
+     * O MERGULHO É O MESMO EM TODA LARGURA desde 03/11. Até então, abaixo de
+     * 1024 ele era mais curto e mais raso (etapa 6): a câmera parava em
+     * `ZOOM_CIDADE` (405), a obliquidade tinha teto em `INCLINACAO_MAX` e
+     * `predios`, `logo`, `detalhe` e `fachada` eram zerados — o celular via a
+     * cidade do alto e voltava, sem a torre nem o retrato. O dono abriu o site
+     * no telefone e leu exatamente isso: "o globo não completa todas as
+     * transições como está no navegador". A economia que o corte comprava
+     * (62 mil triângulos e 4,4 MB de buffer por ~8 s) não vale um tour que
+     * termina no meio; o que continua diferente lá é o ORÇAMENTO de desenho
+     * (`leve`: metade dos pontos, dpr 1, sem bloom, sem nuvens), não o roteiro.
      *
-     * As visibilidades são recalculadas a partir da escala JÁ limitada, e não
-     * copiadas do estado: é o que mantém as camadas coerentes com o que a
-     * câmera está realmente mostrando (ver `visibilidades()`). Desde 18/10 a
-     * OBLIQUIDADE também é limitada lá — ver o corpo.
+     * O teto de 32° deixou de ser preciso pelo mesmo movimento: ele existia
+     * porque, preso em 405, o quadro media 31,5 km e acima de ~40° a esfera
+     * entregava o limbo pelo topo. Com a escala indo aos 34.000 da fachada
+     * como no desktop, os 55° chegam quando o quadro já mede 375 m — a conta
+     * de `INCLINACAO_FACHADA`, que vale para qualquer tamanho de disco.
+     *
+     * O que NÃO veio para o celular é o CINEMA (`sp.palco`): ele é layout de
+     * página — o texto apaga e o disco viaja para o meio da janela —, e lá o
+     * globo é um bloco em fluxo depois dos botões, sem coluna ao lado para
+     * liberar. O mergulho inteiro acontece dentro da vigia, como acontecia no
+     * desktop antes de 17/10.
      */
     /* O argumento de `enquadraSP`, reaproveitado: um objeto só, mutado por
-       quadro, porque o celular precisa pedir o enquadre com a obliquidade JÁ
-       limitada e um literal por quadro seria uma alocação por quadro. */
+       quadro — um literal por quadro seria uma alocação por quadro. */
     const pedeEnquadre = { inclinacao: 0, orbita: 0, alturaAlvo: 0 };
 
     function mergulha(voando: Estado) {
@@ -2506,35 +2512,22 @@ export function HeroGlobe({
         return;
       }
       const e = mergulhoSP(voando.msPouso);
-      const zoom = celular ? Math.min(e.zoom, ZOOM_CIDADE) : e.zoom;
-      const v = celular ? visibilidades(zoom) : e;
-      /* A OBLIQUIDADE É LIMITADA NO CELULAR, e este teto nasceu com a fase
-         `fachada`: ela leva a vista a 55°, e os 55° só são seguros porque o
-         quadro do retrato mede 375 m (ver `INCLINACAO_FACHADA`). No celular a
-         escala fica presa em 405, onde o quadro mede 31,5 km — e ali, acima de
-         ~40°, a esfera entrega o LIMBO pelo topo da tela e o chão de 22 km
-         deixa de cobrir menos da metade da altura útil (é a conta que escolheu
-         `INCLINACAO_MAX`). Com o teto em 32°, o celular continua vendo
-         exatamente o enquadre que ele já via; o que ele ganha da fase nova são
-         os 4,2 s de órbita em cima da cidade.
-
-         O TETO VAI PARA O ENQUADRE TAMBÉM, e não só para o campo publicado:
-         o grupo gira por `sp.pitch`, que sai de `enquadraSP`. Limitar um e não
-         o outro seria publicar 32° e desenhar 55°. */
-      const inclinacao = celular
-        ? Math.min(e.inclinacao, INCLINACAO_MAX)
-        : e.inclinacao;
-      pedeEnquadre.inclinacao = inclinacao;
+      /* As visibilidades vêm do próprio estado: `linhaSP` já as deriva da
+         escala que publica, e a escala não é mais limitada em largura
+         nenhuma (ver o cabeçalho desta função). */
+      const v = e;
+      /* A obliquidade e o enquadre são o MESMO número: o grupo gira por
+         `sp.pitch`, que sai de `enquadraSP`, e publicar uma inclinação e
+         desenhar outra seria mentir para quem lê o contrato. */
+      pedeEnquadre.inclinacao = e.inclinacao;
       pedeEnquadre.orbita = e.orbita;
       pedeEnquadre.alturaAlvo = e.alturaAlvo;
       const q = enquadraSP(pedeEnquadre);
       sp.ativo = true;
       sp.fase = e.fase;
-      sp.zoom = zoom;
-      sp.inclinacao = inclinacao;
+      sp.zoom = e.zoom;
+      sp.inclinacao = e.inclinacao;
       sp.orbita = e.orbita;
-      /* A ALTURA DO ALVO não precisa de teto: ela só sai de zero na fase
-         `fachada` e vale 130 m, que a 49,7 m/px do celular são 2,6 px. */
       sp.alturaAlvo = e.alturaAlvo;
       /* O deslocamento livre vale TAMBÉM no mergulho: a câmera da cidade é o
          centro mais o gesto. A translação de `enquadraSP` continua valendo —
@@ -2546,21 +2539,16 @@ export function HeroGlobe({
       sp.y = q.y;
       sp.pontos = v.pontos;
       sp.mapa = v.mapa;
-      /* No celular os prédios (e, com eles, a torre e a marca) não existem. */
-      sp.predios = celular ? 0 : v.predios;
-      sp.logo = celular ? 0 : v.logo;
-      sp.detalhe = celular ? 0 : v.detalhe;
-      /* O DETALHE DE PERTO vem junto com os prédios, e por isso pelo mesmo
-         `celular ? 0`: tudo o que ele acende é geometria de prédio (janelas por
-         vão, letreiro, coroa, balizas, vitrine) ou os postes das ruas, e nada
-         disso existe lá. E a escala limitada já o zeraria sozinho — 405 está
-         muito abaixo dos 12.000 de `LIMIAR.fachada` —, mas escrever o zero
-         explicitamente é o que mantém a leitura "no celular não há cidade 3D"
-         em uma linha e não em duas inferências. */
-      sp.fachada = celular ? 0 : v.fachada;
+      /* Prédios, marca, recorte de detalhe e o retrato da torre: em toda
+         largura, desde 03/11 (ver o cabeçalho desta função). */
+      sp.predios = v.predios;
+      sp.logo = v.logo;
+      sp.detalhe = v.detalhe;
+      sp.fachada = v.fachada;
       /* O PALCO da linha do tempo, que é o alvo do modo cinema. No celular
          não há cinema: lá o globo é um bloco em fluxo depois dos botões e
-         não existe coluna ao lado para liberar. */
+         não existe coluna ao lado para liberar — é a ÚNICA coisa do mergulho
+         que continua só no desktop. */
       sp.palco = celular ? 0 : e.palco;
     }
 
@@ -3192,10 +3180,10 @@ export function HeroGlobe({
           sp.y = en.y;
           sp.pontos = v.pontos;
           sp.mapa = v.mapa;
-          sp.predios = celular ? 0 : v.predios;
-          sp.logo = celular ? 0 : v.logo;
-          sp.detalhe = celular ? 0 : v.detalhe;
-          sp.fachada = celular ? 0 : v.fachada;
+          sp.predios = v.predios;
+          sp.logo = v.logo;
+          sp.detalhe = v.detalhe;
+          sp.fachada = v.fachada;
         } else {
           sp.ativo = false;
         }

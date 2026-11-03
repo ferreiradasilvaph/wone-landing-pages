@@ -541,7 +541,8 @@ export const LIMIAR = {
    * E O ZOOM DA CIDADE NÃO É TOCADO, por construção: em Z = 405 esta rampa
    * ainda vale ZERO (405 < 1.600), e o mapa noturno de São Paulo inteira —
    * que o dono aprovou e não pediu para mexer — continua exatamente como era.
-   * No celular, que para em 405 e não tem prédios, ela nunca sai de zero.
+   * (Até 03/11 o celular parava em 405 e ela nunca saía de zero lá; hoje o
+   * mergulho é o mesmo em toda largura.)
    */
   avenidas: [1600, 5000],
   /**
