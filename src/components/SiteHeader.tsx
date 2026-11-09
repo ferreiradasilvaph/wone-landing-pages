@@ -184,7 +184,7 @@ export function SiteHeader() {
 
     const item = trilho.querySelector<HTMLElement>("a[aria-current]");
     const caixa = item?.getBoundingClientRect();
-    /* Abaixo de `md` o nav está em `display: none` e mede zero — e no topo da
+    /* Abaixo de `lg` o nav está em `display: none` e mede zero — e no topo da
        página nenhuma seção está à vista. Nos dois casos não há item a
        sublinhar, e o fio sai de cena por opacidade (nunca por `display`: o
        percurso da próxima troca parte de onde ele está). */
@@ -322,7 +322,7 @@ export function SiteHeader() {
             : "border-b border-transparent bg-transparent"
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
           {/* `h-11`: o alvo de toque é o link inteiro, não o desenho da marca —
               o ícone sozinho (28px de altura) fica abaixo dos 44px do portão. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages --
@@ -335,18 +335,33 @@ export function SiteHeader() {
             href="/"
             onClick={reiniciarEntrada}
             aria-label="Wone, voltar ao início"
-            className="flex h-11 shrink-0 items-center transition-opacity hover:opacity-80"
+            className="flex h-11 min-w-0 items-center transition-opacity hover:opacity-80"
           >
             {/* A marca completa (ícone + "wone"), de `public/images/logo.png`
-                (pedido do dono, 09/11). A proporção do arquivo é 4,93:1, então
-                28px de altura já rendem ~138px de largura no celular — cabem
-                no orçamento da barra porque o seletor de idioma sai para o
-                menu abaixo de `sm` (ver nota mais abaixo). A 36px (`sm:h-9`) a
-                marca lê confortável numa barra mais larga. */}
-            <WoneLogo className="h-7 w-auto sm:h-9" />
+                (pedido do dono, 09/11). A proporção do arquivo é 4,93:1, e o
+                lockup NÃO tem largura garantida na barra: a 390px, 28px de
+                altura (138px de largura) + o vão de 24 + CTA (166) +
+                hambúrguer (44) davam 380px num conteúdo de 358 — o hambúrguer
+                saía da tela (medido no Playwright, 09/11, na primeira versão
+                desta troca). Por isso o vão cai para 12px abaixo de `sm`, o
+                link pode ENCOLHER (`min-w-0`, sem `shrink-0`) e a imagem cabe
+                nele por `max-w-full` + `object-contain`: a marca desce de
+                tamanho só quando a largura obriga, sem distorcer e sem
+                empurrar o botão, que a espec manda ficar. Medido: 412px → 28px
+                de altura; 390 → 26; 360 → 20 (≈19 em inglês, cujo CTA tem
+                172). A partir de `sm` são 36px folgados. */}
+            <WoneLogo className="h-7 w-auto max-w-full object-contain object-left sm:h-9" />
           </a>
 
-          <nav ref={navRef} className="relative hidden items-center gap-6 md:flex">
+          {/* O NAV SÓ A PARTIR DE `lg` (era `md`, até 09/11). Medido a 768px, no
+              Playwright: os cinco links somavam 397px e QUEBRAVAM em duas linhas
+              (o nav media 45px de altura), e logo (mesmo o ícone antigo, 45px)
+              + nav + idioma + CTA passavam dos 720px de conteúdo — a barra já
+              transbordava num iPad em pé antes da marca completa entrar. Com a
+              marca completa, o link da logo (que agora encolhe em vez de
+              transbordar) ia a 0px de largura. A 1024 cabe tudo em uma linha com
+              a marca inteira (178px); entre 768 e 1023 vale o menu do celular. */}
+          <nav ref={navRef} className="relative hidden items-center gap-6 lg:flex">
             {nav.map((link) => {
               const isActive = activeSection === link.href.slice(1);
               return (
@@ -369,7 +384,7 @@ export function SiteHeader() {
             {/* O SUBLINHADO. Um nó, 1px de largura, esticado por `--w` e levado
                 por `--x` (ver `.header-sub` em leva1.css). Fica DENTRO do nav:
                 é ali que ele se mede, e é o que o faz desaparecer sozinho
-                abaixo de `md`, onde o nav é `display: none`. */}
+                abaixo de `lg`, onde o nav é `display: none`. */}
             <span
               ref={subRef}
               aria-hidden
@@ -402,7 +417,7 @@ export function SiteHeader() {
               onClick={() => setMenu((atual) => (atual === "aberto" ? "fechando" : "aberto"))}
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-ink-800 text-cream transition-colors hover:bg-ink-750 md:hidden"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-ink-800 text-cream transition-colors hover:bg-ink-750 lg:hidden"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -430,7 +445,7 @@ export function SiteHeader() {
 
       {menu !== "fechado" && (
         <div
-          className={`border-b border-line bg-ink-950 md:hidden ${
+          className={`border-b border-line bg-ink-950 lg:hidden ${
             menuOpen ? "header-menu-in" : "header-menu-out"
           }`}
         >

@@ -1511,3 +1511,11 @@ nela.
 [172] 2026-11-09
 ===============================================================================
 melhore a qualidade da imagem de logo que te mandei agora
+
+[173] 2026-11-09
+===============================================================================
+confira o quesito responsividade. lembro de ter tido um probleminha nas
+ultimas vezes que olhei o codigo do projeto. percebi que no celular o globo
+não concluia o zoom até a torre, no final de todos os zooms, como no
+navegador do pc. confira pra mim se está tudo em ordem. trabalhe e trabalhe
+com louvor. bom trabalho.
