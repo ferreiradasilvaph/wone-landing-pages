@@ -1492,3 +1492,22 @@ mas nem tanto...
 ===============================================================================
 na verdade, remova toda a marca d'agua do escrito onde estava escrito
 "simulação"
+
+[170] 2026-11-09
+===============================================================================
+configure o site pra abrir no idioma da região onde o usuário estiver
+acedendo ao mesmo. por exemplo: se for aberto em um ip localizado nos eua
+deve-se abrir o site em ingles. no japão, em japonês. na espanha, em
+espanhol e assim sucessivamente.
+
+[171] 2026-11-09
+===============================================================================
+chat, mude para ao inves de o idioma ser através do ip do usuário, use a
+linguagem do navegador do mesmo. em qualquer lugar do mundo. mas por padrão
+deixe o site com os botões "pt/en". porem, a depender da linguagem do
+navegador do usuário que estiver acessando, a tradução deve ser baseada
+nela.
+
+[172] 2026-11-09
+===============================================================================
+melhore a qualidade da imagem de logo que te mandei agora

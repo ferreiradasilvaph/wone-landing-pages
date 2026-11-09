@@ -69,7 +69,26 @@ function readStored(): Locale {
   } catch {
     // localStorage bloqueado (janela anônima, cookies desligados).
   }
-  return "pt";
+  return detectIdiomaDoNavegador();
+}
+
+/**
+ * O IDIOMA DO NAVEGADOR, não o do IP (pedido do dono, 09/11: "use a
+ * linguagem do navegador... em qualquer lugar do mundo"). Funciona para
+ * qualquer visitante, de qualquer país, sem geolocalização nem serviço
+ * externo — só o que o próprio navegador já anuncia.
+ *
+ * O site tem dois dicionários, pt.ts e en.ts, e a régua é a mesma régua
+ * simples dos dois: `pt*` (pt, pt-BR, pt-PT) abre em português; qualquer
+ * outro idioma do navegador — inglês, japonês, espanhol, o que for — abre
+ * em inglês, que é o idioma internacional do site.
+ */
+function detectIdiomaDoNavegador(): Locale {
+  const idiomas = window.navigator.languages?.length
+    ? window.navigator.languages
+    : [window.navigator.language];
+  const primeiro = (idiomas[0] ?? "").toLowerCase();
+  return primeiro.startsWith("pt") ? "pt" : "en";
 }
 
 function subscribe(onChange: () => void) {
