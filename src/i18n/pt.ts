@@ -181,15 +181,14 @@ export const pt = {
      * planeta crescer até a metade da tela, com o texto entrando levemente por
      * cima dele.
      *
-     * Só três coisas moram aqui — o rótulo do palco, o nome de cada cidade e a
-     * frase que abre o resumo para leitor de tela. País, método, símbolo, ISO e
-     * valor NÃO: vêm de `payments.table.countries` e de
-     * `highlights.demos.checkout.prices`, para o palco e a tabela de Pagamentos
-     * nunca divergirem.
+     * Só duas coisas moram aqui — o nome de cada cidade e a frase que abre o
+     * resumo para leitor de tela. País, método, símbolo, ISO e valor NÃO: vêm
+     * de `payments.table.countries` e de `highlights.demos.checkout.prices`,
+     * para o palco e a tabela de Pagamentos nunca divergirem. O rótulo
+     * "Checkout internacional" morava aqui e saiu (pedido do dono, 09/11): era
+     * o lugar de "SIMULAÇÃO", e sem a palavra virou marca d'água sem função.
      */
     stage: {
-      /** Renderizado como `{label} · {ui.simulation}` em `.t-label`. */
-      label: "Checkout internacional",
       /**
        * A cidade de cada pino, na chave da MOEDA do país — a mesma de
        * `payments.table.countries` e de `globeMath.CAPITAIS`. São sete desde
@@ -1252,10 +1251,10 @@ export const pt = {
     /**
      * O SIMULADOR da vitrine ("quando chega o seu?").
      *
-     * Ficção declarada: quem renderiza põe `ui.simulation` ao lado do título,
-     * como o hero faz — e a nota diz a conta inteira, em uma linha, para que
-     * nenhum número na tela pareça previsão. A conta é a única coisa que o
-     * componente cunha; os marcos são os `amount` dos itens, logo abaixo.
+     * Ficção declarada: quem renderiza põe `ui.simulation` ao lado do título —
+     * e a nota diz a conta inteira, em uma linha, para que nenhum número na
+     * tela pareça previsão. A conta é a única coisa que o componente cunha;
+     * os marcos são os `amount` dos itens, logo abaixo.
      *
      * `month` e `months` são a mesma frase no singular e no plural, e o `{n}` é
      * o número de meses — a mesma convenção de `demo.counter`. Sem plural

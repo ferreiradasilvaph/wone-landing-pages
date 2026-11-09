@@ -114,7 +114,7 @@ export function Hero() {
 }
 
 function HeroMiolo() {
-  const { hero, integrations, payments, highlights, ui } = useContent();
+  const { hero, integrations, payments, highlights } = useContent();
 
   const paises = payments.table.countries;
   const precos = highlights.demos.checkout.prices;
@@ -523,13 +523,12 @@ function HeroMiolo() {
             Paulo e Buenos Aires terminam em y 596, e a linha começa em 695. */}
         <div className="hero-controle pointer-events-auto">
           <div className="mb-2 flex items-center justify-between gap-3">
-            {/* "CHECKOUT INTERNACIONAL · SIMULAÇÃO": a ficção se declara onde o
-                dado fictício está — em cima do ticket, que é quem mostra valor.
-                Abaixo de 1420 quem ocupa esta linha é a `StageStatus`, que
-                nomeia o país da vez (lá os rótulos dos pinos não existem). */}
-            <p className="t-label ent-sobe [--ent-atraso:320ms] max-[1419px]:hidden">
-              {hero.stage.label} · {ui.simulation}
-            </p>
+            {/* A etiqueta "Checkout internacional" que morava aqui, acima de
+                1420px, saiu (pedido do dono, 09/11): era o lugar de
+                "SIMULAÇÃO", e sem a palavra virou uma marca d'água sem
+                função. Abaixo de 1420 quem ocupa esta linha continua sendo a
+                `StageStatus`, que nomeia o país da vez (lá os rótulos dos
+                pinos não existem). */}
             <StageStatus
               code={pais.code}
               name={pais.name}

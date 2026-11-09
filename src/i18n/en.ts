@@ -55,10 +55,9 @@ export const en: Content = {
     ],
     /* `pause`/`play` do telefone: veja `pt.ts` — são `ui.pause` e `ui.play`. */
 
-    /* O palco do hero. Só rótulo, cidades e a abertura do resumo; país, método,
+    /* O palco do hero. Só cidades e a abertura do resumo; país, método,
        símbolo, ISO e valor vêm das mesmas chaves do `pt.ts`. Veja `pt.ts`. */
     stage: {
-      label: "International checkout",
       cities: [
         { code: "BRL", city: "São Paulo" },
         { code: "ARS", city: "Buenos Aires" },

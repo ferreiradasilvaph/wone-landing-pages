@@ -1478,3 +1478,17 @@ logo
 [166] 2026-11-09
 ===============================================================================
 ajuste o tamanho da imagem pra ficar no header, como um logo atrativo à vista
+
+[167] 2026-11-09
+===============================================================================
+pode remover o escrito "simulação" em checkout internacional
+
+[168] 2026-11-09
+===============================================================================
+suba um pouco o escrito "checkout internacional" mais pra próximo do header
+mas nem tanto...
+
+[169] 2026-11-09
+===============================================================================
+na verdade, remova toda a marca d'agua do escrito onde estava escrito
+"simulação"
