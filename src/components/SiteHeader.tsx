@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react
 import { Menu, X } from "lucide-react";
 import { useContent } from "@/i18n";
 import { CtaButton } from "./CtaButton";
-import { WoneIcon } from "./WoneMark";
+import { WoneLogo } from "./WoneMark";
 import { LanguageToggle } from "./LanguageToggle";
 
 /** Quanto dura a travessia do menu móvel, em ms — o mesmo número do CSS. */
@@ -324,7 +324,7 @@ export function SiteHeader() {
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
           {/* `h-11`: o alvo de toque é o link inteiro, não o desenho da marca —
-              a 412px ele media 28×45 e ficava abaixo dos 44px do portão. */}
+              o ícone sozinho (28px de altura) fica abaixo dos 44px do portão. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages --
               o `<a>` cru é O PEDIDO ("use <a href='/'> comum, não next/link"), e
               é o que faz a logo repetir a entrada: `next/link` faria navegação
@@ -337,7 +337,13 @@ export function SiteHeader() {
             aria-label="Wone, voltar ao início"
             className="flex h-11 shrink-0 items-center transition-opacity hover:opacity-80"
           >
-            <WoneIcon className="h-7 w-auto sm:h-8" />
+            {/* A marca completa (ícone + "wone"), de `public/images/logo.png`
+                (pedido do dono, 09/11). A proporção do arquivo é 4,93:1, então
+                28px de altura já rendem ~138px de largura no celular — cabem
+                no orçamento da barra porque o seletor de idioma sai para o
+                menu abaixo de `sm` (ver nota mais abaixo). A 36px (`sm:h-9`) a
+                marca lê confortável numa barra mais larga. */}
+            <WoneLogo className="h-7 w-auto sm:h-9" />
           </a>
 
           <nav ref={navRef} className="relative hidden items-center gap-6 md:flex">
@@ -373,11 +379,14 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2">
             {/* Abaixo de `sm` a pílula PT/EN desce para o menu móvel, e não por
-                gosto: medido a 412px, logo (45) + toggle (92) + CTA (169, e 179
-                em inglês) + hambúrguer (44) passam dos 370px de conteúdo, e o
-                rótulo do botão quebrava em duas linhas dentro da barra de 64px.
-                Entre esconder o CTA (que a espec manda ficar) e mover o idioma,
-                move-se o idioma: ele continua a um toque no menu e no rodapé. */}
+                gosto: medido a 412px com o ícone sozinho, logo (45) + toggle
+                (92) + CTA (169, e 179 em inglês) + hambúrguer (44) passavam
+                dos 370px de conteúdo, e o rótulo do botão quebrava em duas
+                linhas dentro da barra de 64px. A marca completa (09/11) é mais
+                larga (~138px no celular) e o raciocínio continua de pé: com o
+                toggle de volta a conta voltaria a estourar. Entre esconder o
+                CTA (que a espec manda ficar) e mover o idioma, move-se o
+                idioma: ele continua a um toque no menu e no rodapé. */}
             <div className="hidden sm:block">
               <LanguageToggle />
             </div>

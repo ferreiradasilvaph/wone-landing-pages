@@ -3,7 +3,7 @@
 import { useContent } from "@/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 import { TextLink } from "./TextLink";
-import { WoneIcon } from "./WoneMark";
+import { WoneLogo } from "./WoneMark";
 
 
 /**
@@ -85,7 +85,7 @@ export function SiteFooter() {
           }`}
         >
           <div>
-            <WoneIcon className="h-8 w-auto" />
+            <WoneLogo className="h-9 w-auto" />
             <p className="mt-4 max-w-[17rem] text-sm leading-relaxed text-muted">
               {footer.tagline}
             </p>

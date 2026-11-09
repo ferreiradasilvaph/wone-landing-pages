@@ -1469,3 +1469,12 @@ completa todas as transições como está no navegador. corrija isso
 [164] 2026-11-09
 ===============================================================================
 chat, remova o escrito de simulação no globo
+
+[165] 2026-11-09
+===============================================================================
+chat, use a iamgem que adidicionei em /public/images/logo.png como imagem na
+logo
+
+[166] 2026-11-09
+===============================================================================
+ajuste o tamanho da imagem pra ficar no header, como um logo atrativo à vista

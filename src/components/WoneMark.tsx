@@ -51,3 +51,29 @@ export function WoneIcon({ className = "h-8 w-auto" }: { className?: string }) {
     />
   );
 }
+
+/**
+ * A marca completa — ícone + "wone" por extenso —, do arquivo que o dono
+ * subiu em `public/images/logo.png` (2960×600, fundo transparente).
+ *
+ * Mesma razão de ser `<img>` cru e não `next/image` que o `WoneIcon` acima:
+ * é a imagem do cabeçalho e do rodapé, as duas na primeira dobra ou perto
+ * dela, e o varredor de pré-carregamento já a encontra no HTML.
+ *
+ * `width`/`height` são as medidas intrínsecas do arquivo — não desenham
+ * nada, só fixam a proporção (4,93:1) para o navegador não mover layout
+ * enquanto a imagem chega.
+ */
+export function WoneLogo({ className = "h-9 w-auto" }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/images/logo.png"
+      alt="Wone"
+      width={2960}
+      height={600}
+      decoding="async"
+      className={className}
+    />
+  );
+}
