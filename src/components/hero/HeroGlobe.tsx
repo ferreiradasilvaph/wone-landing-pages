@@ -878,7 +878,6 @@ export function HeroGlobe({
   running,
   onCidade,
   onVoo,
-  simulacao,
   alvoRef,
 }: {
   /** Na ordem de `payments.table.countries` — sete desde 15/10. */
@@ -904,13 +903,6 @@ export function HeroGlobe({
    * e lá ele só começa quando a cena 3D monta, bem depois do LCP.
    */
   onVoo?: (voando: boolean) => void;
-  /**
-   * O texto "SIMULAÇÃO" (`ui.simulation`), para o rótulo que acompanha a torre
-   * da Wone no fundo do mergulho. Vem de fora porque o dicionário é do `Hero` —
-   * e porque nenhum texto novo entrou em `pt.ts`/`en.ts` para isto: a página já
-   * rotula a ficção do palco com esta mesma palavra, em cima do ticket.
-   */
-  simulacao?: string;
   /** O nó em que o arco termina: o ticket do palco (ver `HeroTicket`). */
   alvoRef?: RefObject<HTMLElement | null>;
 }) {
@@ -926,8 +918,6 @@ export function HeroGlobe({
    * depois disso.
    */
   const limbo = useRef<HTMLSpanElement>(null);
-  /** O rótulo de ficção da torre, no fundo do mergulho (ver `simulacao`). */
-  const rotuloSP = useRef<HTMLSpanElement>(null);
   const marca = useRef<HTMLSpanElement>(null);
   const alfinetes = useRef<(HTMLSpanElement | null)[]>([]);
   const nuvem = useRef<Nuvem | null>(null);
@@ -1374,7 +1364,6 @@ export function HeroGlobe({
     palco.nuvem = dados;
     palco.codigos = lista;
     palco.leve = celular;
-    palco.rotuloSP = rotuloSP.current;
     /**
      * O laço está de pé? É a condição do movimento que depende de TEMPO — o
      * voo, o rastro, a bolinha e o pulso do pino. Fora dela o globo é um quadro
@@ -3636,35 +3625,6 @@ export function HeroGlobe({
             corta o canvas, agora em CSS — uma vigia, dois materiais. */}
         <span className="globe-vigia">
           <span ref={limbo} className="globe-limbo block" />
-        </span>
-
-        {/* O RÓTULO DE FICÇÃO DA TORRE, no fundo do mergulho em São Paulo.
-
-            A cidade embaixo é geometria REAL (contornos do OpenStreetMap, mapa
-            noturno de verdade); a torre com a marca da Wone na fachada NÃO é —
-            é ilustração. Esta página rotula toda ficção onde ela acontece: o
-            ticket do palco já diz "SIMULAÇÃO" em cima dos valores, e a torre
-            ganha a mesma palavra ao lado dela, no instante em que a marca
-            acende. Nenhum texto novo entrou no dicionário: é `ui.simulation`.
-
-            DOM e não textura, pela razão de sempre — um leitor de tela lê, o
-            seletor de idioma troca, e o texto não depende da resolução em que o
-            prédio foi desenhado.
-
-            A posição é CRAVADA no centro da caixa mais um deslocamento, e isso
-            não é preguiça: `enquadraSP` existe justamente para manter a TORRE no
-            meio do disco durante a contemplação (é a translação que devolve o
-            alvo ao centro depois de inclinar). O meio do disco É a base da
-            torre, em qualquer quadro da contemplação, e os 76 px à direita e
-            44 px acima põem o rótulo encostado no topo dela — a torre mede 88
-            px de altura e 40 de fachada no fundo do mergulho. */}
-        <span
-          ref={rotuloSP}
-          aria-hidden
-          hidden
-          className="hero-rotulo-sp"
-        >
-          {simulacao}
         </span>
 
         {/* Os pinos. Abaixo de `lg` não existem (globo atrás do aparelho).

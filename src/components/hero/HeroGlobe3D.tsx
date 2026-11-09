@@ -1554,7 +1554,6 @@ function Planeta({
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     posicionaPinos(q, camera, g);
-    rotulaTorre(q);
 
     q.chamadas = estado.gl.info.render.calls;
     q.pontos = estado.gl.info.render.points;
@@ -2222,75 +2221,6 @@ const PISO_PONTO = 0.38;
  * vezes por segundo. `cena.hover` continua sendo a verdade.
  */
 const SOBRE = { indice: -1 };
-
-/** Onde o rótulo da torre fica, em px de tela a partir do centro do disco. */
-const ROTULO_TORRE_X = 76;
-const ROTULO_TORRE_Y = -44;
-/**
- * QUANTO O RÓTULO SE AFASTA NO RETRATO DA TORRE (fase `fachada`, 18/10).
- *
- * Os 76/−44 de cima foram medidos para a torre de 58 px de altura e 40 de
- * fachada da contemplação: ali o rótulo nasce encostado no topo do prédio, à
- * direita. No retrato o mesmo prédio ocupa 71% de um disco de 375 m a
- * 0,59 m/px, ou seja ~450 px de altura e ~98 px de fachada, e o centro do disco
- * já não é o pé dele: o alvo subiu 130 m (ver `alturaAlvo` em `mergulhoSP`), de
- * modo que o remate fica 126 m acima do centro — 213 px — e a esquina direita
- * da fachada, a ~50 px do eixo.
- *
- * Então o rótulo sai de perto: +110 px para a direita (186 no total, ~136 px de
- * folga da esquina) e −240 px para cima (−284 no total, 71 px acima do remate e
- * ainda 32 px dentro da meia-altura do disco, que é 316 px a 1440×900).
- *
- * MEDIDO NO OLHO, NÃO NO NAVEGADOR: a tarefa T só liga o fio. Conferir no
- * fundo da fase — o texto tem de ficar legível, fora da fachada e dentro do
- * quadro no cinema, onde o disco cresce para ~799 px.
- */
-const ROTULO_FACHADA_X = 110;
-const ROTULO_FACHADA_Y = -240;
-
-/**
- * O RÓTULO DE FICÇÃO DA TORRE: acende com a marca e some com ela.
- *
- * A POSIÇÃO É O CENTRO DA CAIXA mais um deslocamento fixo, e isso é exato, não
- * aproximado: enquadraSP existe para manter a TORRE no meio do disco durante a
- * contemplação — é a translação que devolve o alvo ao centro depois de
- * inclinar. O meio do disco É a base da torre em todo quadro da contemplação.
- *
- * O MEIO DO DISCO DEIXOU DE SER O PÉ DA TORRE na fase `fachada`: lá o alvo sobe
- * 130 m para o prédio caber no quadro. A âncora continua exata — ela só mudou
- * de ponto da torre —, e é por isso que o deslocamento tem de acompanhar: ver
- * `ROTULO_FACHADA_X`/`_Y`.
- *
- * +76 e −44 px: na contemplação a torre mede 58 px de altura e 40 de fachada,
- * então o rótulo nasce encostado no topo dela, à direita, sem cobrir a marca.
- * Em px de TELA, não de mundo: é legenda, não geometria.
- *
- * A opacidade só começa a subir quando a marca passa de 0,5 — a régua que o
- * pedido fixou —, para o texto não aparecer junto com um borrão laranja que
- * ainda não se lê como logotipo. E ela NÃO sobe mais no retrato: o rótulo de
- * SIMULAÇÃO é obrigação de honestidade, não ênfase; ele já está inteiro quando
- * a aproximação começa.
- */
-function rotulaTorre(q: Cena) {
-  const el = q.rotuloSP;
-  if (!el) return;
-  const aceso = q.sp.ativo ? Math.max(0, (q.sp.logo - 0.5) * 2) : 0;
-  if (aceso <= 0.01) {
-    if (!el.hidden) el.hidden = true;
-    return;
-  }
-  /* O afastamento é CONTÍNUO em `fachada`, não um salto na troca de fase: o
-     rótulo desliza para o canto junto com a aproximação, e volta junto com a
-     subida — pelo mesmo sinal, de modo que a ida e a volta usam o mesmo
-     caminho sem uma segunda tabela. */
-  const f = q.sp.ativo ? q.sp.fachada : 0;
-  const x = ROTULO_TORRE_X + ROTULO_FACHADA_X * f;
-  const y = ROTULO_TORRE_Y + ROTULO_FACHADA_Y * f;
-  el.hidden = false;
-  el.style.opacity = aceso.toFixed(3);
-  el.style.transform =
-    "translate3d(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px, 0)";
-}
 
 /* --------------------------------------------------------------------------
    ETAPA 4 — O ANEL DE ALVO E O PULSO, E A LUZ NO CHÃO

@@ -385,13 +385,6 @@ export type Cena = {
   telaPinos: Float32Array;
   /** Último valor de destaque escrito no DOM, por pino. 2 = ainda não sei. */
   destacado: Uint8Array;
-  /**
-   * O rótulo "SIMULAÇÃO" que acompanha a torre no fundo do mergulho. DOM, como
-   * os outros rótulos, e pela mesma razão: a torre da Wone é ficção de
-   * ilustração, e esta página rotula toda ficção com texto de verdade — não com
-   * uma textura que nenhum leitor de tela lê e nenhum tradutor traduz.
-   */
-  rotuloSP: HTMLSpanElement | null;
 
   /* ------------------------------- o mergulho em São Paulo (integração) ---
 
@@ -566,7 +559,6 @@ const ESTADO: Cena = {
   repousoY: new Float32Array(0),
   telaPinos: new Float32Array(0),
   destacado: new Uint8Array(0),
-  rotuloSP: null,
   sp: {
     ativo: false,
     fase: "",
