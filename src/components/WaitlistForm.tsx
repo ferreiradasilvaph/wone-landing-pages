@@ -136,6 +136,10 @@ export function WaitlistForm({
           nationality: data.get("nationality"),
           telegram: data.get("telegram"),
           phone: data.get("phone"),
+          /* O campo armadilha vai junto, vazio, sempre: é o preenchimento dele
+             que denuncia o robô, e para a rota poder julgar ele precisa chegar.
+             Gente nunca o preenche porque gente nunca o vê. */
+          website: data.get("website"),
         }),
       });
 
@@ -341,6 +345,44 @@ export function WaitlistForm({
             className={`${FIELD_BASE} border-line-strong`}
           />
         </div>
+      </div>
+
+      {/* A ARMADILHA. Único acréscimo visual do formulário — e visual ele não é.
+
+          Robô de spam preenche formulário por nome de campo, e `website` é um
+          nome que todo formulário de cadastro tem; é por isso que ele se chama
+          assim e não `honeypot`. Quem preenche recebe 201 igual ao sucesso e
+          nada é gravado (veja `HONEYPOT_FIELD` em `src/lib/waitlist-validate.ts`):
+          a armadilha é a camada zero do rate limit, anterior a qualquer
+          contagem, porque um robô barrado por ela não deve gastar cota de
+          ninguém — nem receber resposta diferente, ou aprende a diferença.
+
+          Esconder bem é o trabalho todo. As três coisas juntas:
+
+          - `aria-hidden` no embrulho tira o par rótulo/campo da árvore de
+            acessibilidade: leitor de tela não anuncia um campo que não existe
+            para o visitante.
+          - `tabIndex={-1}` tira do caminho do Tab, senão quem navega por teclado
+            pararia num campo invisível entre o telefone e o botão.
+          - fora da tela (`-left-[9999px]`) e não `display:none` nem
+            `visibility:hidden`: os dois são o primeiro sinal que um robô
+            procura para ignorar o campo. Um `h-px w-px` com `overflow-hidden`
+            ocupa o lugar de nada no fluxo e, para quem lê o HTML, é um campo
+            comum.
+
+          `autoComplete="off"` é para o navegador: sem ele, o gerenciador de
+          senhas pode preencher o campo sozinho e reprovar um visitante de
+          verdade. */}
+      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="waitlist-website">Site</label>
+        <input
+          id="waitlist-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+        />
       </div>
 
       {/* Par de fecho: o botão e, ao lado, o link de texto. O ícone `Send` e o

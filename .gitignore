@@ -62,3 +62,18 @@ lighthouse-*.report.json
 
 # Registro verbatim dos prompts: fica local, fora do repo publico
 prompts-originais.local.txt
+
+# Banco da lista de espera (SQLite nativo do Node, `src/lib/waitlist-sqlite.ts`).
+# Em producao a pasta e um volume montado em /app/data pelo Easypanel; aqui ela
+# e o banco local de quem esta desenvolvendo — dado pessoal de cadastro de
+# verdade nao tem o que fazer num repositorio.
+/data/
+
+# Saida do Playwright Test (`pnpm test:e2e`): capturas e relatorio de uma
+# rodada, nao codigo.
+/test-results/
+/playwright-report/
+
+# Worktrees criadas pelos agentes do Claude Code: repositorios aninhados,
+# locais a esta maquina.
+/.claude/worktrees/

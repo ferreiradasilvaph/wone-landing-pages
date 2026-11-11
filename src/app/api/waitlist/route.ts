@@ -1,27 +1,23 @@
-import { isNationality, saveWaitlistEntry } from "@/lib/waitlist";
-import { clientAddress, rateLimited } from "@/lib/rate-limit";
-import {
-  EMAIL_PATTERN,
-  type WaitlistErrorCode,
-  type WaitlistFieldErrors,
-} from "@/lib/waitlist-errors";
+/* O import e por EFEITO COLATERAL: `waitlist-sqlite` registra a fabrica do
+   store de producao ao ser carregado. Fica aqui, e nao em `waitlist.ts`, para
+   que `node:sqlite` entre no grafo so desta rota — e para que os testes, que
+   trocam o store antes de chamar o `POST`, possam exercitar a gravacao sem
+   abrir arquivo nenhum. */
+import "@/lib/waitlist-sqlite";
 
-const MAX_FIELD_LENGTH = 120;
-/** Corpo maior que isto não é um cadastro, é alguém testando a rota. */
-const MAX_BODY_BYTES = 4_096;
-
-function asTrimmedString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
+import { saveWaitlistEntry } from "@/lib/waitlist";
+import { clientAddress, waitlistPolicy } from "@/lib/rate-limit";
+import { parseWaitlistBody } from "@/lib/waitlist-validate";
+import type { WaitlistErrorCode, WaitlistFieldErrors } from "@/lib/waitlist-errors";
 
 /**
- * Resposta de erro: um código, nunca uma frase.
+ * Resposta de erro: um codigo, nunca uma frase.
  *
- * O corpo é `{ "code": "invalid_fields" }`, e `{ code, fields }` quando há erro
- * por campo. Quem escolhe a frase é o dicionário do cliente, que sabe o idioma;
- * esta rota não sabe, e o motivo está em `src/lib/waitlist-errors.ts`. O tipo
- * `WaitlistErrorCode` é o que impede um código inventado aqui de passar sem a
- * tradução correspondente nos dois dicionários.
+ * O corpo e `{ "code": "invalid_fields" }`, e `{ code, fields }` quando ha erro
+ * por campo. Quem escolhe a frase e o dicionario do cliente, que sabe o idioma;
+ * esta rota nao sabe, e o motivo esta em `src/lib/waitlist-errors.ts`. O tipo
+ * `WaitlistErrorCode` e o que impede um codigo inventado aqui de passar sem a
+ * traducao correspondente nos dois dicionarios.
  */
 function erro(
   code: WaitlistErrorCode,
@@ -32,90 +28,73 @@ function erro(
   return Response.json(fields ? { code, fields } : { code }, { status, headers });
 }
 
+/**
+ * `POST /api/waitlist` — entrar na fila de espera.
+ *
+ * A ordem das quatro etapas e deliberada:
+ *
+ * 1. LER E VALIDAR o corpo, com teto de 4 kB antes de qualquer coisa.
+ * 2. ARMADILHA: se `website` veio preenchido, 201 e nada e gravado.
+ * 3. RATE LIMIT, em camadas (`waitlistPolicy`).
+ * 4. GRAVAR e responder 201 — igual para cadastro novo e repetido.
+ *
+ * Por que o rate limit vem DEPOIS da validacao de formato: cota e de gente, e
+ * corpo invalido quase nunca e gente mal-intencionada — e um `curl` de teste,
+ * um retry de um cliente antigo, um proxy que mexeu no corpo. Contar esses
+ * pedidos deixaria o visitante seguinte, atras do mesmo IP de operadora, sem
+ * cota por causa de um erro que nao foi dele. O custo de validar antes de
+ * contar e limitado de proposito pelo teto de 4 kB, que e conferido na PRIMEIRA
+ * linha de `parseWaitlistBody`: um corpo gigante e recusado sem `JSON.parse`,
+ * então o pior caso de quem martela a rota com lixo e um parse de 4 kB.
+ *
+ * E a armadilha vem antes do rate limit porque ela nao e rate limit, e a camada
+ * zero: um robo barrado por ela nao deve gastar cota nenhuma — nem a dele, nem
+ * a do site — e nao pode receber resposta diferente de quem passou, ou aprende
+ * a diferenca.
+ */
 export async function POST(request: Request) {
-  if (rateLimited(clientAddress(request))) {
-    return erro("rate_limited", 429, { headers: { "Retry-After": "60" } });
+  /* O corpo e lido como texto antes de virar JSON: assim o tamanho e conferido
+     com o que realmente chegou, e nao com o que o cliente diz no
+     `Content-Length`, que ninguem e obrigado a mandar nem a mandar certo. */
+  const parsed = parseWaitlistBody(await request.text());
+
+  if (parsed.ok && parsed.honeypot) {
+    /* 201 identico ao sucesso: para o robo, indistinguivel de ter funcionado. */
+    console.log("[waitlist] armadilha preenchida; cadastro descartado");
+    return Response.json({ ok: true }, { status: 201 });
   }
 
-  /* O corpo é lido como texto antes de virar JSON: assim o tamanho é conferido
-     com o que realmente chegou, e não com o que o cliente diz no Content-Length,
-     que ninguém é obrigado a mandar nem a mandar certo. */
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) {
-    return erro("too_large", 413);
+  if (!parsed.ok) {
+    return erro(parsed.code, parsed.status, { fields: parsed.fields });
   }
 
-  let payload: Record<string, unknown>;
+  const decision = waitlistPolicy.check({
+    ip: clientAddress(request),
+    email: parsed.entry.email,
+    /* Chave fixa: o balde do site inteiro tem um balde so. */
+    global: "site",
+  });
 
-  try {
-    payload = JSON.parse(raw);
-    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
-      throw new Error("corpo não é um objeto");
-    }
-  } catch {
-    return erro("unreadable_body", 400);
-  }
-
-  const name = asTrimmedString(payload.name);
-  const email = asTrimmedString(payload.email).toLowerCase();
-  const telegram = asTrimmedString(payload.telegram).replace(/^@/, "");
-  const nationality = asTrimmedString(payload.nationality);
-  const phone = asTrimmedString(payload.phone);
-
-  if (
-    name.length > MAX_FIELD_LENGTH ||
-    email.length > MAX_FIELD_LENGTH ||
-    telegram.length > MAX_FIELD_LENGTH ||
-    nationality.length > MAX_FIELD_LENGTH ||
-    phone.length > MAX_FIELD_LENGTH
-  ) {
-    /* Pelo formulário isto não acontece: os quatro campos de texto têm
-       `maxLength` de 120 e a nacionalidade é um `select` de códigos de duas
-       letras. Quem chega aqui está mandando POST na mão — e recebe um código,
-       não uma aula sobre o limite. */
-    return erro("field_too_long", 400);
-  }
-
-  /* As duas primeiras regras são as mesmas que o formulário aplica antes de
-     mandar o POST — a de e-mail é literalmente a mesma expressão, importada,
-     para não haver duas. A repetição aqui não é desperdício: a validação do
-     cliente existe para poupar a ida à rede, não para proteger a rota, e quem
-     chega por `curl` não passou por ela. */
-  const fields: WaitlistFieldErrors = {};
-  if (name.length < 2) {
-    fields.name = "name_missing";
-  }
-  if (!EMAIL_PATTERN.test(email)) {
-    fields.email = "email_invalid";
-  }
-  /* Nacionalidade segue opcional — POST sem o campo passa, como antes —, mas
-     agora é uma lista fechada: aceitar qualquer texto de até 120 caracteres era
-     deixar o campo do lead valer o que o remetente quisesse. */
-  if (nationality !== "" && !isNationality(nationality)) {
-    fields.nationality = "nationality_invalid";
-  }
-
-  if (Object.keys(fields).length > 0) {
-    return erro("invalid_fields", 400, { fields });
-  }
-
-  try {
-    await saveWaitlistEntry({
-      name,
-      email,
-      telegram: telegram || undefined,
-      /* A guarda repetida é para o tipo, não para a regra: daqui para baixo a
-         string ou é um código da lista ou é vazia, porque o resto já voltou
-         400 — e assim `WaitlistEntry.nationality` recebe o tipo da lista sem
-         precisar de um `as`. */
-      nationality: isNationality(nationality) ? nationality : undefined,
-      phone: phone || undefined,
-      createdAt: new Date().toISOString(),
+  if (!decision.allowed) {
+    console.warn(
+      `[waitlist] limite de ${decision.strategy} atingido; 429 por ${decision.retryAfterSeconds}s`,
+    );
+    return erro("rate_limited", 429, {
+      /* O numero vem de quem negou — cada estrategia sabe quando a vaga volta.
+         Antes era "60" cravado, que mentia para as janelas longas. */
+      headers: { "Retry-After": String(decision.retryAfterSeconds) },
     });
+  }
+
+  try {
+    await saveWaitlistEntry(parsed.entry);
   } catch (error) {
     console.error("[waitlist] falha ao registrar cadastro", error);
     return erro("save_failed", 500);
   }
 
+  /* O MESMO 201 para cadastro novo e para e-mail repetido. Dizer "voce ja esta
+     na fila" transformaria a rota em consulta: qualquer um descobriria, um
+     e-mail por vez, quem esta na lista. */
   return Response.json({ ok: true }, { status: 201 });
 }

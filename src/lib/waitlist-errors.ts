@@ -20,28 +20,42 @@
  * — a busca é direta, sem tabela intermediária para ficar desatualizada.
  */
 
-export type WaitlistErrorCode =
+/**
+ * Os códigos em LISTA, e o tipo derivado dela — não o contrário.
+ *
+ * Era uma união escrita à mão, e união de tipos não existe em tempo de
+ * execução: o teste de paridade "todo código tem frase nos dois dicionários"
+ * não tinha como percorrer os códigos, e a trava do build só pegava o caminho
+ * contrário (frase sem código). Declarar o array ao lado da união daria duas
+ * listas para manter em acordo — e a que silenciosamente ficaria para trás
+ * seria justamente a que o teste lê. Com o array como fonte, um código novo
+ * entra num lugar só e o teste já cobra as duas traduções.
+ */
+export const WAITLIST_ERROR_CODES = [
   /** 429 — passou do limite de `src/lib/rate-limit.ts`. */
-  | "rate_limited"
+  "rate_limited",
   /** 413 — corpo maior que `MAX_BODY_BYTES`. */
-  | "too_large"
+  "too_large",
   /** 400 — o corpo não é um objeto JSON. */
-  | "unreadable_body"
+  "unreadable_body",
   /** 400 — algum campo passou de `MAX_FIELD_LENGTH`. */
-  | "field_too_long"
+  "field_too_long",
   /** 400 — veio com `fields`, um código por campo reprovado. */
-  | "invalid_fields"
-  /** 500 — `saveWaitlistEntry` lançou; o lead não chegou ao destino. */
-  | "save_failed"
+  "invalid_fields",
+  /** 500 — a gravação do cadastro lançou; o lead não entrou na fila. */
+  "save_failed",
   /** Nunca vem da rota: é o `catch` do `fetch`, quando não houve resposta. */
-  | "network"
+  "network",
   /** Resposta sem código que este build conheça. É também o fallback. */
-  | "unknown";
+  "unknown",
+] as const;
+
+export type WaitlistErrorCode = (typeof WAITLIST_ERROR_CODES)[number];
 
 /** Códigos por campo, dentro de `fields` na resposta de `invalid_fields`. */
-export type WaitlistFieldErrorCode =
-  | "name_missing"
-  | "email_invalid"
+export const WAITLIST_FIELD_ERROR_CODES = [
+  "name_missing",
+  "email_invalid",
   /**
    * Nacionalidade fora de `NATIONALITIES` (`src/lib/waitlist.ts`).
    *
@@ -49,7 +63,10 @@ export type WaitlistFieldErrorCode =
    * então este código chega de quem monta o POST na mão — e é por isso que o
    * formulário não desenha mensagem embaixo do `select`, só o resumo.
    */
-  | "nationality_invalid";
+  "nationality_invalid",
+] as const;
+
+export type WaitlistFieldErrorCode = (typeof WAITLIST_FIELD_ERROR_CODES)[number];
 
 /**
  * Os campos que a rota valida um por um. `telegram` e `phone` ela só limita no

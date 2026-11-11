@@ -59,6 +59,9 @@ ao navegador, e um restart já a enxerga.
 | `NEXT_PUBLIC_SITE_URL` | build | cai no domínio de produção escrito em `src/lib/site.ts` |
 | `NEXT_PUBLIC_ARTE_V` | gerada no build | não configurar; veja *Artes e cache* |
 | `WAITLIST_WEBHOOK_URL` | servidor | o lead morre no log do container |
+| `ADMIN_PASSWORD` | servidor | `/admin` fica desligada (503) — não há senha padrão |
+| `ADMIN_SESSION_SECRET` | servidor | idem: sem ela não há cookie de sessão a assinar |
+| `DATA_DIR` | servidor | o banco cai em `./data` — dentro do container, apagado no deploy |
 
 ### `NEXT_PUBLIC_TELEGRAM_URL` — hoje ausente no build de produção
 
@@ -123,6 +126,134 @@ e falha, a falha é propagada de propósito: a rota responde 500 e o visitante v
 o erro.
 
 Não é `NEXT_PUBLIC_*`: um restart do container já a enxerga.
+
+## Área do administrador
+
+### Como ligar
+
+Duas variáveis de servidor, e a área só existe com as duas:
+
+```bash
+ADMIN_PASSWORD=...                    # >= 12 caracteres
+ADMIN_SESSION_SECRET=$(openssl rand -base64 32)   # >= 32 caracteres
+```
+
+**Não há senha padrão, e isso é decisão, não esquecimento.** Sem as duas,
+`/admin/*` mostra uma tela dizendo o que falta e `/api/admin/*` responde `503
+{"code":"admin_unconfigured"}`, com um `console.warn` no log. Uma credencial de
+fábrica numa tela que lista nome, e-mail e telefone de quem se cadastrou é o
+tipo de atalho que vira incidente.
+
+As duas são de servidor (sem `NEXT_PUBLIC_`): **um restart do container já as
+enxerga**, não precisa de build. Trocar `ADMIN_SESSION_SECRET` invalida na hora
+todas as sessões abertas — é o que se faz se a senha vazar.
+
+### Onde fica e o que se vê
+
+`https://pedrinho.wone.bot/admin` → `/admin/login` (senha, 12 h de sessão) →
+`/admin`:
+
+- os três contadores da fila: **aguardando convite**, **convidados**, **total**;
+- a tabela: nome, e-mail, telegram, país, telefone, data de entrada (em
+  `America/Sao_Paulo`) e status;
+- filtro por status, busca por nome/e-mail e paginação de 50 — tudo em `GET`,
+  com o estado na URL, então cada vista é um link que se guarda e se compartilha;
+- **Marcar convidado** / **Voltar para pendente**, que é toda a administração
+  que existe: o convite em si (e-mail, Telegram) está fora de escopo;
+- **Exportar CSV** e **Sair**.
+
+Área interna, só em português, sem `useContent` — e é por isso que ela não está
+nos dois dicionários.
+
+### A exportação CSV
+
+`GET /api/admin/waitlist/export` entrega a fila **inteira** (sem filtro: um CSV
+parcial com o mesmo nome é indistinguível depois, na pasta de downloads), em
+`text/csv; charset=utf-8` com `Cache-Control: no-store`. Três detalhes que não
+são preciosismo — cada um é um jeito conhecido de a planilha abrir errado:
+
+- **BOM de UTF-8** no início: sem ele o Excel do Windows lê o arquivo como ANSI
+  e os acentos aparecem quebrados na primeira coluna que alguém vê;
+- **escape RFC 4180** (`\r\n`, campo com vírgula/aspas/quebra entre aspas,
+  aspas de dentro dobradas): um nome `Silva, Jr.` sem aspas desloca todas as
+  colunas daquela linha;
+- **apóstrofo na frente de `=`, `+`, `-` e `@`**: célula que começa com esses
+  caracteres é *fórmula* para Excel e Sheets, e existem fórmulas que fazem
+  pedido de rede. Como o conteúdo vem de um formulário público, sem o apóstrofo
+  bastaria alguém se cadastrar como `=WEBSERVICE(...)` para a planilha exfiltrar
+  a si mesma ao ser aberta. A planilha não mostra o apóstrofo: ela só passa a
+  tratar a célula como texto (é também o que faz o telefone com DDI, `+55…`,
+  não virar erro de fórmula).
+
+### Por que SQLite, e por que `DATA_DIR` é a variável que mais importa
+
+A fila vive em `${DATA_DIR:-./data}/wone.db`, no `node:sqlite` nativo do Node
+(nada a compilar no Nixpacks, zero dependência nova). O webhook continua lá como
+**notificação**; o banco é o registro.
+
+**Em produção isto exige um volume persistente.** No Easypanel: *Volumes → Add →
+Mount path* `/app/data`, e `DATA_DIR=/app/data`. Sem o volume, o diretório vive
+dentro do container: o banco inteiro — todos os cadastros — é apagado no próximo
+deploy, e **nada aparece em lugar nenhum**. A área continua respondendo, a
+tabela só fica vazia. É o mesmo tipo de defeito silencioso do
+`WAITLIST_WEBHOOK_URL` ausente, com a diferença de que aqui já havia dado certo
+uma vez.
+
+### A porta, em duas camadas
+
+O `src/proxy.ts` (`proxy.ts` é a convenção desta versão do Next; `middleware`
+está deprecado) atende `/admin/:path*` e `/api/admin/:path*`: confere a
+assinatura e a validade do cookie, redireciona a página para o login guardando
+o destino em `?next=` (filtrado — só caminho que começa em `/admin`, senão
+`/admin/login?next=//evil.com` faria a nossa própria tela empurrar quem acabou
+de autenticar para fora), responde `401` JSON na API e põe `X-Robots-Tag:
+noindex, nofollow` em **toda** resposta da área.
+
+E o proxy **não** é a única barreira: cada página, Server Action e rota começa
+chamando a DAL de `src/lib/admin/` (`requireAdmin` / `requireAdminFromHeaders`).
+O guia de segurança desta versão do Next pede isso com todas as letras — Server
+Action não é rota própria (viaja como POST para a rota onde foi usada), então um
+matcher editado ou uma ação movida de arquivo tiram a cobertura do proxy sem
+avisar ninguém.
+
+O login tem freio próprio: 5 tentativas **erradas** por IP em 15 min (senha
+certa não consome cota, senão quem entra e sai cinco vezes num dia de trabalho
+se tranca para fora sozinho), mais um balde global. Negado = "Muitas tentativas.
+Aguarde N s.". A senha é comparada em tempo constante, sobre hashes SHA-256 —
+o hash não é para guardar a senha (ela está em variável de ambiente, em claro):
+é o que dá aos dois lados o mesmo tamanho, porque `timingSafeEqual` lança quando
+os tamanhos diferem, e a exceção já denunciaria o tamanho da senha certa.
+
+## Testes
+
+```bash
+pnpm test       # unidade + integração + regressão (Vitest)
+pnpm test:e2e   # Playwright (sobe um `next dev` só dele, na porta 3100)
+pnpm test:all   # os dois
+```
+
+Três camadas, em `tests/`:
+
+- **`tests/unit/`** — o que é função pura: estratégias e política de rate limit
+  com relógio falso, assinatura/validade/adulteração do token de sessão,
+  validação do cadastro, store em memória, escape do CSV.
+- **`tests/integration/`** — as peças montadas: rotas de verdade (`POST
+  /api/waitlist`, a listagem e o CSV do admin), o `proxy.ts` com `NextRequest`
+  de verdade, a decisão do login contra uma política falsa.
+- **`tests/regression/`** — contratos que já existiam e não podem quebrar:
+  paridade pt/en de `form.errors`, `NATIONALITIES` × `form.countries`, o
+  `maxLength` do formulário × o da rota, o `robots.txt` proibindo `/api/` e
+  `/admin/`, e os cabeçalhos de segurança do `next.config.ts`.
+- **`tests/e2e/`** — a história inteira num Chromium: o visitante se cadastra
+  pela landing, `/admin` sem sessão redireciona, o login entra, o cadastro
+  aparece na tabela e "marcar convidado" muda o chip e o filtro. Sobe um
+  `next dev` com `DATA_DIR` em pasta temporária e credenciais de teste
+  (`playwright.config.ts`), para não tocar o banco de quem está desenvolvendo.
+
+Antes da primeira corrida do e2e: `pnpm exec playwright install chromium`
+(~170 MB). O e2e usa `next dev` e não `next build` por um motivo registrado:
+nesta máquina o Turbopack falha ao criar o worker do PostCSS (`0xc0000142`) por
+falta de memória.
 
 ## Deploy (Easypanel)
 

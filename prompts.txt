@@ -1519,3 +1519,12 @@ ultimas vezes que olhei o codigo do projeto. percebi que no celular o globo
 não concluia o zoom até a torre, no final de todos os zooms, como no
 navegador do pc. confira pra mim se está tudo em ordem. trabalhe e trabalhe
 com louvor. bom trabalho.
+
+[174] 2026-11-11
+===============================================================================
+"Fazer com que o sistema de form de registro presente na landing page funcione
+corretamente, os usuários aguardando convite devem aparecer apenas em telas
+acessíveis por um administrador, rate limit multi estratégico e testes
+unitários, regressivos e de integração são obrigatórios" palavras do meu cto,
+faça isso pra mim e me explique o oque fez e fora alterado. trabalhe, bom
+trabalho.
