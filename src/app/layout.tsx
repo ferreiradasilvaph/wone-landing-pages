@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/i18n";
 import { SITE_URL } from "@/lib/site";
+import { WAITLIST_URL_META, WAITLIST_URL_PLACEHOLDER } from "@/lib/waitlist-url";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,6 +42,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: DESCRIPTION,
+  /* A canônica é a raiz do domínio público (`metadataBase`): quando a landing
+     passa a ser servida em `wone.bot/`, é esse o endereço oficial — não o do
+     subdomínio onde ela nasceu. */
+  alternates: { canonical: "/" },
+  /* A meta que o build do PAINEL preenche com a URL da API da lista de espera
+     (ele troca o placeholder em `landing.html`); veja `lib/waitlist-url.ts`. */
+  other: { [WAITLIST_URL_META]: WAITLIST_URL_PLACEHOLDER },
   openGraph: {
     type: "website",
     locale: "pt_BR",

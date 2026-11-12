@@ -8,6 +8,7 @@ import {
   waitlistMessage,
   type WaitlistFieldErrors,
 } from "@/lib/waitlist-errors";
+import { urlDoWaitlist } from "@/lib/waitlist-url";
 import { CtaButton } from "./CtaButton";
 import { TextLink } from "./TextLink";
 
@@ -127,7 +128,8 @@ export function WaitlistForm({
     setFieldCodes({});
 
     try {
-      const response = await fetch("/api/waitlist", {
+      /* O destino depende de onde a página está servida — veja `lib/waitlist-url.ts`. */
+      const response = await fetch(urlDoWaitlist(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -146,13 +148,18 @@ export function WaitlistForm({
       /* Tudo `unknown`: é JSON de rede. `waitlistMessage` é que decide o que
          fazer com um valor que não seja um código conhecido. */
       const body = (await response.json().catch(() => ({}))) as {
+        ok?: unknown;
         code?: unknown;
         fields?: Record<string, unknown>;
       };
 
-      if (!response.ok) {
+      /* `response.ok` sozinho não basta: na raiz do wone.bot, se a URL da API não tiver sido gravada,
+         o POST cai no index.html do painel — 200 com HTML — e o visitante leria "você está na fila"
+         sem nada ter sido gravado. Sucesso é SÓ o `{ ok: true }` que a rota devolve; qualquer outra
+         coisa é erro (sem código conhecido, a frase genérica). */
+      if (!response.ok || body.ok !== true) {
         setFieldCodes(body.fields ?? {});
-        setErrorCode(body.code);
+        setErrorCode(body.code ?? "unknown");
         setStatus("error");
         return;
       }

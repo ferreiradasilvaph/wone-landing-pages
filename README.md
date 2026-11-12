@@ -20,6 +20,49 @@ parte do comportamento visível em produção — cache, performance, imagem que
 atualiza — não é decidida pelo código deste repositório, e sim por três chaves
 no painel do Cloudflare. Quem não sabe disso perde uma tarde. Nós perdemos.
 
+## A raiz do wone.bot (export estático)
+
+Desde 12/11/2026 esta landing é também a página de `https://wone.bot/` — servida
+pelo **painel** da Wone (repo `kwbot-web`), não por este container. O painel
+fica com `/login` e todo o resto; o botão **Login** do header (`<a href="/login">`,
+rótulo em `src/i18n/*.ts`, chave `header.login`) é a porta de entrada dele.
+
+```bash
+pnpm exportar-raiz             # → ./out (NEXT_PUBLIC_SITE_URL=https://wone.bot)
+pnpm exportar-raiz --webpack   # se o Turbopack morrer por memória
+```
+
+O script (`scripts/exportar-raiz.mjs`) copia o projeto para `.export-tmp-*`
+**sem** `src/app/admin`, `src/app/api`, `src/proxy.ts` e `tests/` (o export do
+Next não aceita rota de servidor, Server Action nem proxy; e o typecheck do
+build varre os testes, que importam justamente isso), instala o `node_modules`
+da cópia com `pnpm install --prefer-offline`, builda com `WONE_EXPORT=1` (que
+liga `output: "export"` e fixa a raiz do Turbopack na cópia — ver
+`next.config.ts`) e traz só o `out/` de volta. A árvore de trabalho e o `.next/`
+do dev não são tocados. Depois, no painel: `npm run importar-landing`.
+
+Duas coisas que só existem nesse modo:
+
+- **A URL da lista de espera vem do painel.** O `layout` emite
+  `<meta name="wone-waitlist-url" content="__WONE_WAITLIST_URL__">`; o build do
+  painel troca o placeholder pela API do ambiente dele, e o formulário lê a meta
+  em runtime (`src/lib/waitlist-url.ts`). Sem meta — aqui no pedrinho — o
+  destino segue `/api/waitlist`.
+- **A área `/admin` e a `POST /api/waitlist` deste repo não vão para a raiz.**
+  Lá, o cadastro vai para a API da Wone (`kwbot-server`, `POST /api/waitlist`,
+  mesmo contrato). O admin da fila continua aqui, no pedrinho, até ter o seu no
+  painel.
+
+Os `headers()` do `next.config.ts` não valem no export (o Next só avisa): quem
+os envia na raiz é o `serve.json` do painel, com os mesmos cinco cabeçalhos.
+
+E `robots.ts`/`sitemap.ts` não entram no export: o Next exige `dynamic =
+"force-static"` neles nesse modo, e essa linha, nesta versão (16.3.7), derruba a
+pré-renderização de TODAS as páginas com `Invariant: Expected workStore to be
+initialized` (medido: o build limpo passa, com a linha cai). O script tira os
+dois da cópia e escreve `public/robots.txt` e `public/sitemap.xml` com o mesmo
+conteúdo. Se mudar as regras lá, mude no script também.
+
 ## Rodar local
 
 Pré-requisitos reais, não os genéricos: **Node ≥ 20.9** (o `next@16.3.7` declara

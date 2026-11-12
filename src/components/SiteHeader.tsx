@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react
 import { Menu, X } from "lucide-react";
 import { useContent } from "@/i18n";
 import { CtaButton } from "./CtaButton";
+import { HEADER_LINK } from "./cta";
 import { WoneLogo } from "./WoneMark";
 import { LanguageToggle } from "./LanguageToggle";
 
@@ -145,7 +146,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState<"fechado" | "aberto" | "fechando">("fechado");
   const [activeSection, setActiveSection] = useState("");
-  const { nav, hero } = useContent();
+  const { nav, hero, header } = useContent();
 
   /** O fio de progresso de leitura, escrito por `transform` fora do React. */
   const fioRef = useRef<HTMLSpanElement>(null);
@@ -372,7 +373,10 @@ export function SiteHeader() {
                      valor "false" é anunciado por alguns leitores como se
                      houvesse estado ali. */
                   {...(isActive ? { "aria-current": true as const } : null)}
-                  className={`text-[15px] font-medium transition-colors ${
+                  /* `whitespace-nowrap`: com o "Login" na barra (11/11/2026), entre 1024 e ~1100px o
+                     nav ficava sem folga e "Como funciona" quebrava em duas linhas. O rótulo não
+                     quebra; quem cede é a logo, que já encolhe por desenho (`min-w-0`). */
+                  className={`whitespace-nowrap text-[15px] font-medium transition-colors ${
                     isActive ? "text-cream" : "text-muted hover:text-cream"
                   }`}
                 >
@@ -405,6 +409,20 @@ export function SiteHeader() {
             <div className="hidden sm:block">
               <LanguageToggle />
             </div>
+
+            {/* O "LOGIN" DO PAINEL — pedido do CTO (11/11/2026): a landing passa a
+                ser a raiz do wone.bot e o painel fica em `/login`. É `<a>` cru,
+                como a logo: `/login` não é rota desta aplicação, é do painel
+                (um SPA à parte, servido pelo mesmo domínio), e `next/link` só
+                serve para navegar dentro do Next. Quem já tem sessão no painel
+                é levado direto ao dashboard por ele — esta página não sabe nem
+                precisa saber se o visitante está logado.
+                Só a partir de `sm`: a 390px a barra já mede 360 nos 358px de
+                conteúdo (ver a conta na logo), e um botão a mais estoura.
+                Abaixo disso ele é o primeiro item do menu móvel. */}
+            <a href="/login" className={`${HEADER_LINK} hidden shrink-0 whitespace-nowrap sm:inline-flex`}>
+              {header.login}
+            </a>
 
             {/* Visível em todos os tamanhos: o mesmo rótulo do hero e do submit,
                 três vezes na página, é o que fixa qual é a ação do site. */}
@@ -460,6 +478,15 @@ export function SiteHeader() {
                 {link.label}
               </a>
             ))}
+            {/* O lugar do "Login" abaixo de `sm`: primeiro depois das seções,
+                acima do CTA — o painel é um destino, não a chamada da página. */}
+            <a
+              href="/login"
+              onClick={fecharMenu}
+              className="rounded-field px-3 py-3 text-base text-cream/80 transition-colors hover:bg-ink-800 hover:text-cream"
+            >
+              {header.login}
+            </a>
             <CtaButton
               href="#fila-de-espera"
               size="bar"

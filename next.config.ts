@@ -64,7 +64,31 @@ const ARTE_SEMPRE_FRESCA = [{ key: "Cache-Control", value: "no-cache" }];
  */
 const VERSAO_DA_ARTE = String(Date.now());
 
+/**
+ * O EXPORT ESTÁTICO, só quando pedido.
+ *
+ * `WONE_EXPORT=1` é como `scripts/exportar-raiz.mjs` constrói a versão que o
+ * painel da Wone serve na raiz do `wone.bot`: HTML, CSS e JS prontos, sem
+ * servidor Next — o `out/` entra no `public/` do painel. Nesse modo não há
+ * `/api/*`, `/admin` nem `proxy.ts` (o script os deixa de fora do build), e os
+ * `headers()` abaixo viram um aviso do Next (quem os envia lá é o `serve.json`
+ * do painel). O deploy do pedrinho (`next start`) não muda: sem a variável,
+ * este bloco não existe.
+ */
+const EXPORT_ESTATICO: Pick<NextConfig, "output" | "turbopack"> =
+  process.env.WONE_EXPORT === "1"
+    ? {
+        output: "export",
+        /* A raiz do Turbopack é a pasta do build, e não a do `pnpm-lock.yaml` mais alto. O export roda
+           numa cópia dentro deste repo (`.export-tmp-*`), e sem isto o Turbopack subia até o lockfile
+           daqui, tomava o repo inteiro como raiz e enxergava o `src/proxy.ts` REAL — que a cópia deixa
+           de fora de propósito (o export não tem servidor). */
+        turbopack: { root: process.cwd() },
+      }
+    : {};
+
 const nextConfig: NextConfig = {
+  ...EXPORT_ESTATICO,
   env: { NEXT_PUBLIC_ARTE_V: VERSAO_DA_ARTE },
 
   /* `experimental.inlineCss` foi testado e revertido.

@@ -99,6 +99,15 @@ export const pt = {
     { label: "FAQ", href: "#faq" },
   ],
 
+  /**
+   * O botão de entrar do painel, no header. "Login" é o texto decidido pelo
+   * dono (11/11/2026) e pode mudar: mora aqui, não no componente. O destino é
+   * `/login` — rota do PAINEL da Wone, não desta landing (veja `SiteHeader`).
+   */
+  header: {
+    login: "Login",
+  },
+
   hero: {
     /**
      * Kicker da primeira dobra: posicionamento · cobertura, com o ponto-médio

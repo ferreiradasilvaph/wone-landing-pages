@@ -33,5 +33,16 @@ export const CTA = `${BASE} px-6 py-3.5 text-[15px]`;
 export const CTA_BAR = `${BASE} px-5 py-2.5 text-sm`;
 export const CTA_OBJECT = `${BASE} h-9 px-4 text-[13px]`;
 
+/**
+ * O link "Login" do header: a mesma altura do `CTA_BAR`, em creme e sem fundo,
+ * para que o único botão laranja da barra continue sendo a chamada da lista de
+ * espera. Ganha o fundo `ink-800` só no hover, como o botão do menu móvel.
+ * Sem `display`, como as outras: na barra ele é `hidden sm:inline-flex`, e um
+ * `inline-flex` aqui dentro venceria o `hidden` (medido a 390px: o link ficava
+ * na barra, espremendo a logo).
+ */
+export const HEADER_LINK =
+  "items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-cream/80 transition-colors hover:bg-ink-800 hover:text-cream";
+
 export const TEXT_LINK =
   "inline-flex items-center text-[15px] font-semibold text-brand underline decoration-1 decoration-brand/40 underline-offset-[6px] transition-colors hover:text-brand-soft";

@@ -13,6 +13,11 @@ export const en: Content = {
     { label: "FAQ", href: "#faq" },
   ],
 
+  /** O mesmo rótulo nos dois idiomas; veja `pt.ts`. */
+  header: {
+    login: "Login",
+  },
+
   hero: {
     /** Abaixo de `sm` entra a versão curta; veja `pt.ts`. */
     /* Continente no lugar dos quatro nomes desde 15/10; veja `pt.ts`. */
