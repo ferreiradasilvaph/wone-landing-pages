@@ -44,7 +44,13 @@ export function CampoHome() {
       const formas = await new Promise<import("./formas").Formas>((resolve) => {
         const sincrono = async () => resolve(geraFormas(n, await mascaraNoFio(logo)));
         try {
-          const worker = new Worker(new URL("./formas.worker.ts", import.meta.url), { type: "module" });
+          /* h7-E: SEM `{ type: "module" }`. Com ele, o Turbopack deste Next
+             (16.3.7) não reconhecia a expressão como worker e emitia o `.ts`
+             CRU como arquivo de mídia (`/_next/static/media/formas.worker.*.ts`,
+             servido como `video/mp2t`): o worker falhava sempre e a geração
+             caía no fio principal. Como worker clássico ele vira um pacote
+             próprio, com os módulos importados por `importScripts`. */
+          const worker = new Worker(new URL("./formas.worker.ts", import.meta.url));
           ref.worker = worker;
           worker.onmessage = (e) => resolve(e.data);
           worker.onerror = () => void sincrono();

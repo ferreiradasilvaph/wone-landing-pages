@@ -30,6 +30,12 @@ import { atributosPalco } from "@/components/field/palco";
 export function FeaturesSection() {
   const { features } = useContent();
   const [active, setActive] = useState(0);
+  /* Onde o carrossel aparece: `lg` para cima e fora da consulta da cena presa
+     (a mesma divisão do CSS, `.rec-*` em `globals.css`). `false` no servidor e
+     na hidratação. */
+  const largo = usePresaMedia("(min-width: 1024px)");
+  const presa = usePresaMedia();
+  const carrossel = largo && !presa;
 
   /** Os dez `<span>` de título do índice: é neles que o marcador se mede. */
   const titulosRef = useRef<(HTMLElement | null)[]>([]);
@@ -193,8 +199,14 @@ export function FeaturesSection() {
       />
 
       </div>
+      {/* h7-E, DESEMPENHO: o carrossel só existe onde ele aparece (de `lg` para
+          cima, fora da cena presa). Ele e a lista presa eram ~450 elementos
+          escondidos por CSS no celular — hidratados assim mesmo, na mesma
+          tarefa que o resto da página. O HTML do servidor leva a PILHA (todos
+          os títulos e descrições, que é o que o celular mostra); o carrossel
+          monta depois da hidratação, bem abaixo da primeira dobra. */}
       <div className="rec-carrossel mt-10 lg:mt-14">
-        <FeatureCarousel active={active} onSelect={setActive} />
+        {carrossel && <FeatureCarousel active={active} onSelect={setActive} />}
       </div>
       <ListaEmpilhada />
       <ListaPresa />
@@ -246,7 +258,7 @@ function PilhaItem({ id, index, titulo, descricao }: { id: string; index: number
         <FeatureMockup id={id} index={index} isCenter />
       </Fade>
       <Fade as="h3" atraso={80} className="mt-5 flex items-baseline gap-3">
-        <span className="tnum font-mono text-[12px] text-brand">{String(index + 1).padStart(2, "0")}</span>
+        <span className="tnum text-[13px] font-semibold text-brand">{String(index + 1).padStart(2, "0")}</span>
         <span className="t-h3 text-cream">{titulo}</span>
       </Fade>
       <Fade as="p" atraso={140} className="mt-2 text-[15px] leading-[1.5] text-muted">
@@ -292,6 +304,11 @@ function ListaPresa() {
          aparecem em volta do vidro, como uma auréola. */
       {...atributosPalco({ forma: "marca", x: 0.19, y: -0.04, escala: 1.3, opacidade: 0.6 })}
     >
+      {/* h7-E: o miolo só monta na cena presa. A altura do trilho vem do CSS
+          (`--rec-n` × 45vh), não do conteúdo: montar depois não desloca nada;
+          fora dela o trilho é `display: none` e o miolo eram ~240 elementos
+          hidratados à toa. */}
+      {presa && (
       <div className="rec-quadro">
         <div>
         <ol className="rec-lista">
@@ -307,7 +324,7 @@ function ListaPresa() {
                   onClick={() => irPara(i)}
                   className="flex w-full cursor-pointer items-baseline gap-4 py-2.5 pr-3 pl-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
-                  <span className={`tnum font-mono text-[12px] ${on ? "text-brand" : "text-faint"}`}>
+                  <span className={`tnum text-[13px] font-semibold ${on ? "text-brand" : "text-faint"}`}>
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className={`text-[17px] font-semibold transition-colors duration-300 ${on ? "text-cream" : "text-faint"}`}>
@@ -350,13 +367,14 @@ function ListaPresa() {
                 <FeatureMockup id={item.id} index={i} isCenter={i === ativo} />
               </div>
               <div className="mt-6 flex items-baseline gap-3">
-                <span className="tnum font-mono text-[13px] text-brand">{String(i + 1).padStart(2, "0")}</span>
+                <span className="tnum text-[13px] font-semibold text-brand">{String(i + 1).padStart(2, "0")}</span>
                 <p className="t-h3 text-cream">{item.title}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
+      )}
       <BotaoPular visivel={cena.presa} aoPular={cena.pular} />
     </div>
   );

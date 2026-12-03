@@ -1038,13 +1038,20 @@ export function HeroGlobe({
     const noOcioso = () => {
       if (!vivo) return;
       marcos.idle = performance.now();
-      /* O TESTE DE WEBGL ACONTECE AQUI, E SÓ AQUI (etapa 6).
-         Criar um contexto de prova custa de 1 a 15 ms em alguns Androids — o
-         driver inicializa a GPU na primeira chamada —, e até a etapa 6 ele era
-         feito na MONTAGEM do efeito, ou seja em qualquer rolagem que trouxesse
-         o hero de volta. Agora ele roda dentro do `requestIdleCallback`, com o
-         `load` já disparado: o navegador escolhe o instante, e o resultado fica
-         memorizado para sempre (ver `temWebGL`). */
+      /* O TESTE DE WEBGL (etapa 6: nunca na montagem; o resultado fica
+         memorizado em `temWebGL`). Criar um contexto de prova custa de 1 a 15
+         ms em alguns Androids — o driver inicializa a GPU na primeira chamada —
+         e 40–60 ms no Chrome sem GPU do Lighthouse (160–240 ms de bloqueio na
+         conta de CPU 4×). h7-E: no celular ele espera O GESTO, como a própria
+         cena 3D: quem não rola não precisa da resposta. No desktop continua
+         aqui, no ócio depois do `load`. */
+      const comWebGL = (segue: () => void) => () => {
+        if (vivo && temWebGL()) segue();
+      };
+      if (modo === "celular") {
+        esperaLcp(() => esperaGesto(comWebGL(esperaEntrada)));
+        return;
+      }
       if (!temWebGL()) return;
       esperaLcp(() => esperaGesto(esperaEntrada));
     };

@@ -109,25 +109,72 @@ export function simbolo(moeda: Moeda): string {
   return REGRA[moeda]?.simbolo ?? "";
 }
 
-/* `Intl.NumberFormat` custa alguns décimos de milissegundo para construir, e a
-   tabela de Pagamentos reconstrói a linha a cada troca de país. Sete entradas
-   de cache resolvem para sempre. */
-const cache = new Map<Moeda, Intl.NumberFormat>();
+/* ---------------------------------------------------------------------------
+   SEM `Intl.NumberFormat` (h7-E, desempenho).
+
+   O primeiro `new Intl.NumberFormat` de cada locale carrega os dados do ICU
+   daquele locale: medido no perfil do celular (CPU 4×), ~55–75 ms de tarefa
+   longa no meio da HIDRATAÇÃO — sete locales, e a página formata preço na
+   primeira dobra. As sete moedas usam só duas grafias (ponto ou vírgula de
+   milhar, a outra de decimal), então a conta é feita à mão, com o MESMO
+   resultado do `Intl` do servidor (que é o que pintou o HTML e o que a
+   hidratação tem de repetir). `tests/unit/money.test.ts` compara as duas
+   coisas em milhares de valores, nas sete moedas.
+
+   Arredondamento: o do `Intl` — metade para longe do zero, sobre a
+   representação DECIMAL curta do número (`String(999.995)` é "999.995", e o
+   `Intl` dá 1.000,00 ali, enquanto `toFixed` daria 999,99).
+   --------------------------------------------------------------------------- */
+const SEPARADORES: Record<Moeda, readonly [milhar: string, decimal: string]> = {
+  BRL: [".", ","],
+  USD: [",", "."],
+  EUR: [".", ","],
+  GBP: [",", "."],
+  MXN: [",", "."],
+  ARS: [".", ","],
+  COP: [".", ","],
+};
+
+/** Os dígitos de `abs` (≥ 0) com `casas` decimais, arredondados como o `Intl`. */
+function digitos(abs: number, casas: number): [inteiro: string, fracao: string] {
+  let s = String(abs);
+  /* Notação científica (abaixo de 1e-6 ou de 1e21 para cima): fora de qualquer
+     preço; `toFixed` resolve o pequeno, e o grande já é inteiro. */
+  if (s.includes("e")) s = abs < 1 ? abs.toFixed(20) : BigInt(Math.round(abs)).toString();
+  const [int, frac = ""] = s.split(".");
+  if (frac.length <= casas) return [int, frac.padEnd(casas, "0")];
+  const corte = (int + frac.slice(0, casas)).split("");
+  if (frac.charCodeAt(casas) >= 53 /* "5" */) {
+    let i = corte.length - 1;
+    while (i >= 0) {
+      if (corte[i] === "9") {
+        corte[i] = "0";
+        i -= 1;
+      } else {
+        corte[i] = String(Number(corte[i]) + 1);
+        break;
+      }
+    }
+    if (i < 0) corte.unshift("1");
+  }
+  const todos = corte.join("");
+  const nInt = todos.length - casas;
+  return [todos.slice(0, nInt).replace(/^0+(?=\d)/, ""), todos.slice(nInt)];
+}
+
+function formata(valor: number, moeda: Moeda, casas: number): string {
+  const [milhar, decimal] = SEPARADORES[moeda];
+  const negativo = valor < 0 || Object.is(valor, -0);
+  const [int, frac] = digitos(Math.abs(valor), casas);
+  const agrupado = int.replace(/\B(?=(\d{3})+(?!\d))/g, milhar);
+  return `${negativo ? "-" : ""}${agrupado}${casas > 0 ? decimal + frac : ""}`;
+}
 
 /** Só os dígitos, com o separador da moeda. Sem símbolo. Código desconhecido
  *  devolve string vazia, pela mesma razão de `simbolo`. */
 export function numero(valor: number, moeda: Moeda): string {
   if (!REGRA[moeda]) return "";
-  let fmt = cache.get(moeda);
-  if (!fmt) {
-    const { locale, casas } = REGRA[moeda];
-    fmt = new Intl.NumberFormat(locale, {
-      minimumFractionDigits: casas,
-      maximumFractionDigits: casas,
-    });
-    cache.set(moeda, fmt);
-  }
-  return fmt.format(valor);
+  return formata(valor, moeda, REGRA[moeda].casas);
 }
 
 /** O preço inteiro, símbolo COLADO ao número: `$650`, e não `$ 650`.
@@ -156,17 +203,14 @@ export function dinheiro(valor: number, moeda: Moeda): string {
    mora neste arquivo. Um regex no chamador quebraria em iene (zero casas) e
    em dinar (três).
    ------------------------------------------------------------------------ */
-const cacheInteiro = new Map<Moeda, Intl.NumberFormat>();
-
 /** O total arredondado, sem casas decimais: `$4.062`. */
 export function dinheiroTotal(valor: number, moeda: Moeda): string {
   if (!REGRA[moeda]) return "";
-  let fmt = cacheInteiro.get(moeda);
-  if (!fmt) {
-    fmt = new Intl.NumberFormat(REGRA[moeda].locale, {
-      maximumFractionDigits: 0,
-    });
-    cacheInteiro.set(moeda, fmt);
-  }
-  return `${simbolo(moeda)}${fmt.format(valor)}`;
+  return `${simbolo(moeda)}${formata(valor, moeda, 0)}`;
 }
+
+/** O locale de referência de cada moeda (o que o `Intl` usaria): só para o
+ *  teste que confere a conta à mão contra ele. */
+export const LOCALE_DA_MOEDA: Record<Moeda, string> = Object.fromEntries(
+  Object.entries(REGRA).map(([m, r]) => [m, r.locale]),
+) as Record<Moeda, string>;

@@ -83,20 +83,10 @@ export function depoisDoLcp({ gesto = false, sinal }: { gesto?: boolean; sinal?:
   });
 }
 
-/** WebGL disponível? Um contexto de prova, uma vez, liberado em seguida. */
-let webgl: boolean | null = null;
-export function temWebGL() {
-  if (webgl !== null) return webgl;
-  try {
-    const c = document.createElement("canvas");
-    const gl = c.getContext("webgl2") ?? c.getContext("webgl");
-    webgl = !!gl;
-    (gl as WebGLRenderingContext | null)?.getExtension("WEBGL_lose_context")?.loseContext();
-  } catch {
-    webgl = false;
-  }
-  return webgl;
-}
+/** WebGL disponível? h7-E: o MESMO teste memorizado do hero (`cena.ts`) — eram
+ *  dois, e cada um criava o seu contexto de prova (40–60 ms cada no Chrome sem
+ *  GPU do Lighthouse). */
+export { temWebGL } from "@/components/hero/cena";
 
 /** Celular, para o portão: tela estreita OU ponteiro grosso. */
 export function ehCelular() {
