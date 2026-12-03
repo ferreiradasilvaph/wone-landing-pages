@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { depoisDoLcp } from "@/lib/depoisDoLcp";
+import { depoisDoLcp, ehCelular } from "@/lib/depoisDoLcp";
 
 /**
  * h7-D — A ALTURA REAL DE CADA SEÇÃO QUE NASCE FORA DO LAYOUT.
@@ -44,12 +44,43 @@ export function AlturasDasSecoes() {
   useEffect(() => {
     if (!("contentVisibility" in document.documentElement.style)) return;
     const ctrl = new AbortController();
-    depoisDoLcp({ sinal: ctrl.signal }).then(async () => {
-      const secoes = Array.from(new Set(document.querySelectorAll<HTMLElement>(SELETOR)));
-      for (const el of secoes) {
+    /** As que ainda não foram desenhadas nenhuma vez (altura provisória). */
+    const pendentes = new Set(document.querySelectorAll<HTMLElement>(SELETOR));
+    let forcando = false;
+
+    /* O CLIQUE NUMA ÂNCORA ANTES DE TERMINAR. O "Entrar na lista" do hero é o
+       primeiro gesto mais comum, e o salto até a fila atravessa a página toda:
+       com alturas provisórias pelo caminho ele pousaria errado (as seções vão
+       ganhando a altura real durante a rolagem, e o alvo foge). Então, no clique
+       — na fase de captura, antes do Lenis e da navegação nativa —, o que falta
+       é desenhado de uma vez (um layout inteiro, o preço antigo, uma vez só) e
+       o salto calcula sobre alturas reais. Depois de a rolagem andar, tudo volta
+       ao `auto`, já com a altura guardada. */
+    const noClique = (e: MouseEvent) => {
+      if (forcando || pendentes.size === 0) return;
+      const a = (e.target as Element | null)?.closest?.('a[href^="#"]');
+      if (!a || (a.getAttribute("href") ?? "").length < 2) return;
+      forcando = true;
+      const lista = Array.from(pendentes);
+      pendentes.clear();
+      for (const el of lista) el.style.contentVisibility = "visible";
+      window.setTimeout(() => {
+        for (const el of lista) el.style.contentVisibility = "";
+        forcando = false;
+      }, 2500);
+    };
+    document.addEventListener("click", noClique, { capture: true });
+
+    /* No celular, só depois do primeiro GESTO (o mesmo portão do 3D lá): com a
+       CPU lenta cada seção custa 50–200 ms de layout, e quem não tocou na
+       página não vai saltar para uma âncora (e se o gesto for o clique numa,
+       quem resolve é o `noClique` acima). */
+    depoisDoLcp({ sinal: ctrl.signal, gesto: ehCelular() }).then(async () => {
+      for (const el of Array.from(pendentes)) {
         if (ctrl.signal.aborted) return;
         await ocio();
-        if (ctrl.signal.aborted) return;
+        if (ctrl.signal.aborted || !pendentes.has(el)) continue;
+        pendentes.delete(el);
         /* Só quem está de fato sob a regra nesta largura (o trilho de "Como
            funciona", por exemplo, não está no desktop largo). */
         if (getComputedStyle(el).contentVisibility !== "auto") continue;
@@ -59,7 +90,10 @@ export function AlturasDasSecoes() {
         el.style.contentVisibility = "";
       }
     });
-    return () => ctrl.abort();
+    return () => {
+      ctrl.abort();
+      document.removeEventListener("click", noClique, { capture: true });
+    };
   }, []);
 
   return null;

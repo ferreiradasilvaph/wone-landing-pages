@@ -91,8 +91,14 @@ export function FeaturesSection() {
 
   /* A troca de card é o que move o marcador. `features` entra na lista porque
      trocar de idioma troca a largura dos dez rótulos. */
+  /* h7-D: no próximo quadro, e não no corpo do efeito. Na montagem a medida
+     caía no meio da hidratação e forçava um recálculo de estilo síncrono
+     (92 ms com CPU 4× no perfil); no quadro ele coincide com o que o próprio
+     quadro já faria. Um quadro de atraso numa troca de card não se vê — o
+     marcador desliza 300 ms de qualquer jeito. */
   useEffect(() => {
-    posicionaMarcador();
+    const id = requestAnimationFrame(posicionaMarcador);
+    return () => cancelAnimationFrame(id);
   }, [features, posicionaMarcador]);
 
   /* Mudou a largura da janela, mudou o lugar do item — e a grade 5×2 do índice
