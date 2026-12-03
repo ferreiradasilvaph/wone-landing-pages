@@ -2089,3 +2089,20 @@ main + footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 1000px;
 }
+
+/* Dentro das três que ficaram de fora, os BLOCOS que podem: os de
+   "Pagamentos" menos o pino (`fixed`), a pilha de recursos do celular e o
+   trilho de "Como funciona" — este só fora da cena presa do desktop largo,
+   onde o palco escalado pelo JS chega perto das bordas dele e seria recortado. */
+[data-section="pagamentos"] > div > div:not(.pino-pais),
+.rec-pilha {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 800px;
+}
+
+@media not all and (min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .hiw-trilho {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 800px;
+  }
+}

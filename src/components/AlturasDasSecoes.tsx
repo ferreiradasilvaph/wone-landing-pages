@@ -28,6 +28,9 @@ const SELETOR = [
   '[data-section="fila-de-espera"]',
   "body > footer",
   "main + footer",
+  '[data-section="pagamentos"] > div > div:not(.pino-pais)',
+  ".rec-pilha",
+  ".hiw-trilho",
 ].join(",");
 
 const quadro = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -47,6 +50,9 @@ export function AlturasDasSecoes() {
         if (ctrl.signal.aborted) return;
         await ocio();
         if (ctrl.signal.aborted) return;
+        /* Só quem está de fato sob a regra nesta largura (o trilho de "Como
+           funciona", por exemplo, não está no desktop largo). */
+        if (getComputedStyle(el).contentVisibility !== "auto") continue;
         el.style.contentVisibility = "visible";
         await quadro();
         await quadro();

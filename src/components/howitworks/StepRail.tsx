@@ -52,7 +52,14 @@ export function StepRail({ show }: { show: StepShow }) {
      trazido para dentro da faixa — e só dela: `scrollIntoView` moveria a página
      inteira, que é o que ninguém pediu. Com movimento reduzido, sem deslize. */
   const stripRef = useRef<HTMLDivElement>(null);
+  /* h7-D: na montagem, com o primeiro passo, não há o que centralizar (a faixa
+     já nasce no começo) — e medir aqui, no meio da hidratação, forçava estilo e
+     layout síncronos: 110 ms com CPU 4× no perfil. Só a partir da troca. */
+  const montou = useRef(false);
   useEffect(() => {
+    const primeira = !montou.current;
+    montou.current = true;
+    if (primeira && active === 0) return;
     const strip = stripRef.current;
     const tab = document.getElementById(`hiw-tab-${active}`);
     if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
