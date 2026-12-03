@@ -5,11 +5,9 @@ import localFont from "next/font/local";
  *
  * Por que ela: o logotipo "wone" é traço único, geométrico e de cantos
  * redondos (círculos fechados no "o", arcos no "n", ver `WoneMark`), e o
- * planeta de partículas é uma esfera — a Unbounded é uma geométrica LARGA, de
+ * planeta em traço é uma esfera — a Unbounded é uma geométrica LARGA, de
  * bojos quase circulares e terminais arredondados. Ela conversa com as duas
- * peças sem imitar nenhuma. Larga também quer dizer que uma frase pequena
- * ocupa área, e é isso que faz o enxame de pontos (`FraseEnxame`) ler bem:
- * hastes grossas e abertas dão pontos de sobra para cada letra.
+ * peças sem imitar nenhuma.
  *
  * h7-E, DESEMPENHO: de `next/font/google` (a variável inteira, 200–900, 50.892
  * bytes de woff2 PRÉ-CARREGADOS no caminho crítico) para dois arquivos locais
@@ -21,7 +19,7 @@ import localFont from "next/font/local";
  * Licença SIL OFL 1.1 (sem nome reservado), gravada na tabela `name` dos
  * próprios arquivos (IDs 13 e 14), como a OFL permite.
  *
- *  - 600 (`--font-unbounded`): título, frase do enxame, números dos
+ *  - 600 (`--font-unbounded`): título, frase do país (cartão da órbita), números dos
  *    benefícios, fechamento. Pré-carregado: o `<h1>` é a primeira dobra.
  *  - 500 (`--font-unbounded-500`): só o kicker do hero, e só a partir de `sm`
  *    (no celular ele é Geist). SEM pré-carga: o celular nunca o baixa.

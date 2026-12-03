@@ -9,7 +9,6 @@ import {
   CHEGOU_FORA,
   COSTA,
   entrega,
-  GAMA_SRGB,
   PAIS_NUCLEO,
   PULSO_MS,
   temWebGL,
@@ -59,8 +58,7 @@ import {
   type Estado,
   type Ponto,
 } from "./voo";
-import { dadosDoPlaneta, janelaDoPlaneta, rasterizaPlaneta } from "./planeta2d";
-import { PAISES_CAMPO } from "../field/formas";
+import { pintaPlaneta } from "./tracos";
 
 /* --------------------------------------------------------------------------
    O GLOBO DO PALCO
@@ -160,17 +158,11 @@ const FLASH_MS = 1000;
  * proíbe.
  */
 /**
- * Quantos pontos tem a cauda da bolinha e o quanto cada um fica para trás, em
- * fração da perna.
- *
- * A cauda é CURTA de propósito: quem conta a história do trajeto agora é o
- * RASTRO (o arco desenhado atrás dela), e uma cauda longa em cima do rastro
- * engrossaria a linha em vez de dar velocidade. 2% da perna por ponto são 1,7°
- * de arco na perna mais longa e 0,13° na mais curta — a bolinha vira cometa só
- * quando há viagem para isso, o que é exatamente a leitura certa.
+ * O SINAL do voo (L1, traço de luz): no lugar da bolinha com cauda de pontos,
+ * o trecho final do rastro aceso em creme — `SINAL_U` da perna atrás da cabeça
+ * —, como o sinal que corre no anel do logo.
  */
-const BOLA_CAUDA = 4;
-const BOLA_PASSO = 0.02;
+const SINAL_U = 0.12;
 /**
  * O RASTRO: quantos segmentos no arco e quanto tempo ele leva para apagar
  * depois do pouso.
@@ -491,10 +483,9 @@ const CLIQUE_SECO_MS = 300;
    "Os pontos acendem numa onda de BAIXO PARA CIMA e depois voltam ao brilho
    normal." É uma linha horizontal — o front — que sobe do pé do planeta (y =
    2R, a base da caixa) até o topo (y = 0) em 1,1 s, na MESMA curva da
-   coreografia do CSS. Abaixo dela o planeta já está pronto, no brilho de
-   sempre; acima dela ainda não existe nada; e na faixa logo abaixo do front os
-   pontos valem 1,8× de alfa — é a crista, o que faz a onda ser onda e não uma
-   cortina subindo.
+   coreografia do CSS. Abaixo dela o planeta já está pronto; acima dela ainda
+   não existe nada (L1: o traço é revelado por recorte, sem a crista de alfa
+   que as partículas tinham).
 
    Quem a arma é a classe `wone-entrando` do `<html>`, a mesma do CSS: com
    movimento reduzido ela não existe e o globo nasce no primeiro quadro completo,
@@ -508,8 +499,6 @@ const CLIQUE_SECO_MS = 300;
 
 /** Duração da travessia do front, em ms. Fecha com a escada do CSS (~1,2 s). */
 const ONDA_MS = 1100;
-/** Altura da crista, em fração do diâmetro. */
-const ONDA_BANDA = 0.12;
 
 /**
  * `cubic-bezier(0.2, 0.7, 0.2, 1)` resolvida em JavaScript — a MESMA curva que
@@ -702,7 +691,7 @@ export function HeroGlobe({
   alvoRef,
 }: {
   /** Na ordem de `payments.table.countries` — sete desde 15/10. */
-  pins: { code: string; city: string; chip: string }[];
+  pins: { code: string; city: string; chip: string; frase?: string }[];
   activeIndex: number;
   /** `true` só depois de o relógio começar a andar e sem movimento reduzido. */
   animated: boolean;
@@ -934,6 +923,8 @@ export function HeroGlobe({
    * laço, que simplesmente deixa de entregar quadros.
    */
   const [tres, setTres] = useState(false);
+  /** L1: o celular já pode voar no 2D (passado o LCP, sem esperar gesto). */
+  const [livre, setLivre] = useState(false);
 
   useEffect(() => {
     if (tres || modo === "parado" || !running) return;
@@ -1049,7 +1040,13 @@ export function HeroGlobe({
         if (vivo && temWebGL()) segue();
       };
       if (modo === "celular") {
-        esperaLcp(() => esperaGesto(comWebGL(esperaEntrada)));
+        esperaLcp(() => {
+          /* L1 (o CTO: "no celular, o globo só gira quando eu clico nele"):
+             passado o LCP o planeta em traço VOA no canvas 2D, sem gesto. O
+             gesto continua abrindo a cena 3D (o mergulho em São Paulo). */
+          setLivre(true);
+          esperaGesto(comWebGL(esperaEntrada));
+        });
         return;
       }
       if (!temWebGL()) return;
@@ -1121,7 +1118,7 @@ export function HeroGlobe({
    * exatamente o que sempre foi, e é por isso que o LCP e o CLS de lá não se
    * mexem: nada muda no caminho crítico.
    */
-  const voa = running && (modo === "laco" || mostra3d);
+  const voa = running && (modo === "laco" || mostra3d || (modo === "celular" && livre));
 
   /* O `Hero` precisa saber disto para calar o relógio de 3 s dele: dois donos
      do tempo é o defeito que o modelo de voo foi escrito para apagar. */
@@ -1174,28 +1171,8 @@ export function HeroGlobe({
     /** Celular: a nuvem leve, dpr 1, sem pino. */
     const celular = modo === "celular";
 
-    /* O PLANETA DE PARTÍCULAS para o 2D: a MESMA nuvem do 3D (`planeta.ts`),
-       memorizada — a cena 3D, quando chegar, recebe esta e não gera outra. */
-    const planeta = dadosDoPlaneta(celular);
     /** O fator de raio do planeta na caixa (ver `PLANETA_K`). */
     const kPlaneta = celular ? PLANETA_K_LEVE : PLANETA_K;
-    /** A gama do alfa do 3D: com o compositor do desktop, 35% de 2,4. */
-    const expoAlfa = celular ? 1 : 1 + (GAMA_SRGB - 1) * 0.35;
-    /** O desktop soma a luz em linear, como o compositor do 3D (ver `CORES_2D_LIN`). */
-    const somaLinear = !celular;
-    /* O ACUMULADOR DE LUZ do desenho (ver `particulas`): refeito só quando a
-       janela muda de tamanho, zerado a cada quadro. */
-    const acumula: { img: ImageData | null; soma: Float32Array } = {
-      img: null,
-      soma: new Float32Array(0),
-    };
-    /* O ÚLTIMO QUADRO RASTERIZADO (acabamento P6, custo do 2D): a câmera, o
-       foco e o relógio do pulso. Com a câmera PARADA (a espera da entrada, o
-       pouso sem cursor) a única coisa que anda é o pulso dos sete países, uma
-       senoide de 2,9 s de período — refazê-la a 60 Hz era rasterizar 30 mil
-       pontos para mexer em algumas centenas. Câmera igual e menos de 50 ms
-       de pulso: o quadro reusa a imagem que já está pronta. */
-    const ultimoRaster = { chave: "", tempo: -1 };
 
     const palco = cena();
     palco.codigos = lista;
@@ -1334,7 +1311,9 @@ export function HeroGlobe({
      * dela seria uma realocação por quadro — o caminho mais caro que existe num
      * canvas 2D. Então é um número por montagem do laço.
      */
-    const dpr = celular ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    /* L1: traço fino em dpr 1 num telefone de dpr 3 sai borrado; as linhas
+       custam por vértice, não por pixel, e o teto de 2 no celular é barato. */
+    const dpr = Math.min(window.devicePixelRatio || 1, celular ? 2 : 1.5);
 
     function mede() {
       const lado = box!.clientWidth;
@@ -1532,123 +1511,69 @@ export function HeroGlobe({
         }
       }
 
-      /* A BOLINHA. A cabeça está na coordenada que o MODELO deu (`bola`), e
-         atrás dela vêm três pontos a 2% da perna cada, interpolados na
-         polilinha do rastro — quatro `fill` de um arco, o custo de quatro
-         pontos da nuvem que tem 5.102.
-         Os raios são em px de tela (`fio`): uma bolinha de 2,7px é uma bolinha
-         de 2,7px no detalhe de 1,35× e no mínimo de 1,11×. */
-      for (let q = 0; q < BOLA_CAUDA; q += 1) {
-        let p: { sx: number; sv: number; z2: number };
-        if (q === 0) {
-          p = projeta(bolaBase[0], bolaBase[1], bolaBase[2]);
-        } else {
-          if (!temRastro && fase === "voo") break;
-          const u = uBola - q * BOLA_PASSO;
-          if (u < 0) break;
-          const f = u * RASTRO_PASSOS;
+      /* O SINAL (L1): o trecho final do arco, de `uBola − SINAL_U` até a
+         cabeça, em creme e mais grosso — a luz que viaja pelo traço, como no
+         anel do logo. Só no voo: no pouso o rastro apaga sozinho. */
+      if (temRastro && fase === "voo") {
+        const u0 = Math.max(0, uBola - SINAL_U);
+        const passos = 6;
+        let ant: { sx: number; sv: number; z2: number } | null = null;
+        for (let s = 0; s <= passos; s += 1) {
+          const u = u0 + ((uBola - u0) * s) / passos;
+          const f = Math.min(RASTRO_PASSOS, u * RASTRO_PASSOS);
           const s0 = Math.min(RASTRO_PASSOS, f | 0);
           const s1 = Math.min(RASTRO_PASSOS, s0 + 1);
           const w = f - s0;
-          p = projeta(
-            rastro[s0 * 3] + (rastro[s1 * 3] - rastro[s0 * 3]) * w,
-            rastro[s0 * 3 + 1] + (rastro[s1 * 3 + 1] - rastro[s0 * 3 + 1]) * w,
-            rastro[s0 * 3 + 2] + (rastro[s1 * 3 + 2] - rastro[s0 * 3 + 2]) * w,
-          );
+          const p =
+            s === passos
+              ? projeta(bolaBase[0], bolaBase[1], bolaBase[2])
+              : projeta(
+                  rastro[s0 * 3] + (rastro[s1 * 3] - rastro[s0 * 3]) * w,
+                  rastro[s0 * 3 + 1] + (rastro[s1 * 3 + 1] - rastro[s0 * 3 + 1]) * w,
+                  rastro[s0 * 3 + 2] + (rastro[s1 * 3 + 2] - rastro[s0 * 3 + 2]) * w,
+                );
+          if (ant && ant.z2 > 0 && p.z2 > 0) {
+            /* Cada pedaço mais claro que o anterior: o sinal acende na frente. */
+            const k = s / passos;
+            ctx!.beginPath();
+            ctx!.moveTo(ant.sx, ant.sv);
+            ctx!.lineTo(p.sx, p.sv);
+            ctx!.globalAlpha = Math.min(1, 0.25 + 0.75 * k * k) * g.ganho;
+            ctx!.strokeStyle = PAIS_NUCLEO;
+            ctx!.lineWidth = 1.2 + 1.2 * k;
+            ctx!.lineCap = "round";
+            ctx!.stroke();
+          }
+          ant = p;
         }
-        if (p.z2 <= 0) continue;
-        const cauda = 1 - q / BOLA_CAUDA;
-        ctx!.beginPath();
-        ctx!.arc(p.sx, p.sv, (1.1 + 1.6 * cauda) * cauda, 0, TAU);
-        ctx!.globalAlpha = Math.min(1, 0.95 * cauda * cauda) * g.ganho;
-        /* Creme na cabeça, como o pino: é o mesmo gesto chegando. */
-        ctx!.fillStyle = q === 0 ? PAIS_NUCLEO : COSTA;
-        ctx!.fill();
       }
       ctx!.globalAlpha = 1;
     }
 
     /**
-     * O PLANETA DE PARTÍCULAS NO CANVAS 2D (pedido do dono, 03/12).
+     * O PLANETA EM TRAÇO NO CANVAS 2D (L1, "traço de luz").
      *
-     * "O globo começa com o molde antigo e só depois muda para o novo que
-     * criamos, corrija isso." O molde antigo era ESTE canvas: a espiral de terra
-     * firme de `globeDots.ts` num disco do tamanho da caixa, com oceano, aro,
-     * halo e marca d'água em CSS. Ele pintava sozinho até o 3D montar (depois do
-     * LCP no desktop, depois de um gesto no celular), e a passagem para o
-     * planeta de partículas trocava forma, tamanho, aro e marca de uma vez.
+     * O MESMO planeta que a imagem estática e a cena 3D desenham: as costas, o
+     * graticulado, o aro e o sinal de `tracos.ts`, na mesma projeção
+     * ortográfica e com o MESMO raio (`K · escala · R`, ver `PLANETA_K`). O
+     * crossfade de 600 ms para o 3D é um traço sobre o mesmo traço.
      *
-     * Agora o 2D desenha O MESMO planeta que o 3D: a mesma nuvem (`planeta.ts`,
-     * subamostrada no desktop), a mesma projeção ortográfica com o MESMO raio
-     * (`K · escala · R`, ver `PLANETA_K`), a mesma cor de repouso do shader do
-     * campo (`glslGlobo.globoRepouso`, aqui pré-calculada por ponto), a mesma
-     * queda de profundidade (o lado de trás a 28%), o mesmo pulso dos sete países
-     * e o mesmo esmaecimento na borda do canvas. A mistura é aditiva
-     * (`lighter`), como no 3D. O crossfade de 600 ms passa a ser um ponto
-     * ficando mais nítido e mais denso — e nada mais.
-     *
-     * O CUSTO: no desktop um ponto a cada `PASSO_2D` (15 mil de 30 mil), em
-     * baldes de cor × alfa (um `fill` por balde), e só enquanto o 3D não está
-     * pronto — medido no dev a 1528×732: 6,8 ms por quadro em média, 20 ms no
-     * pior. No celular os 9 mil, parados até o primeiro gesto.
+     * O CUSTO: ~2.900 vértices projetados e oito `stroke` por quadro, e só
+     * enquanto o 3D não está pronto (no celular sem gesto, o tempo todo).
      */
-    function particulas(
-      cy: number,
-      sy: number,
-      cp: number,
-      sp: number,
-      front: number,
-      crista: number,
-    ) {
+    function tracos(cy: number, sy: number, cp: number, sp: number) {
       const g = geo.current!;
-      /* A JANELA É A CAIXA INTEIRA, fixa (acabamento P6). Ela acompanhava o
-         raio do quadro, e no voo — a escala muda a cada quadro — isso
-         realocava o `ImageData` e o acumulador (até 9,5 MB) a CADA quadro: o
-         voo custava o dobro do pouso. Com as linhas sujas do rasterizador o
-         vazio da caixa não custa conversão, e a janela não muda mais. */
-      const janela = janelaDoPlaneta(g.raio, g.raio, g.dpr, canvas!.width);
-      if (!acumula.img || acumula.img.width !== janela.lado) {
-        acumula.img = ctx!.createImageData(janela.lado, janela.lado);
-        acumula.soma = new Float32Array(janela.lado * janela.lado * 3);
-        ultimoRaster.chave = "";
-      }
-      const foco1 =
-        PAISES_CAMPO.indexOf((lista[ativo.current] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
-      const chave = `${cy},${sy},${cp},${sp},${rp},${front},${crista},${foco1},${janela.x0}`;
-      if (
-        chave === ultimoRaster.chave &&
-        palco.tempo >= ultimoRaster.tempo &&
-        palco.tempo - ultimoRaster.tempo < 0.05
-      ) {
-        ctx!.putImageData(acumula.img, janela.x0, janela.x0);
-        return;
-      }
-      ultimoRaster.chave = chave;
-      ultimoRaster.tempo = palco.tempo;
-      rasterizaPlaneta(
-        {
-          planeta,
-          cy,
-          sy,
-          cp,
-          sp,
-          R: g.raio,
-          rp,
-          dpr: g.dpr,
-          escala,
-          tempo: palco.tempo,
-          foco1,
-          expoAlfa,
-          somaLinear,
-          ganho: g.ganho,
-          front,
-          crista,
-        },
-        janela,
-        acumula.soma,
-        acumula.img.data,
-      );
-      ctx!.putImageData(acumula.img, janela.x0, janela.x0);
+      pintaPlaneta(ctx!, {
+        cy,
+        sy,
+        cp,
+        sp,
+        R: g.raio,
+        rp,
+        ativo: lista[ativo.current] ?? "",
+        ganho: g.ganho,
+        tempo: palco.tempo,
+      });
     }
 
     /**
@@ -1692,12 +1617,11 @@ export function HeroGlobe({
       rp = R * kPlaneta * escala;
       revela = Math.min(1, (escala - 1) / (ZOOM_DETALHE - 1));
 
-      /* A ONDA: o front em px da caixa (lado = 2R), do pé ao topo. A rede
-         obedece à mesma régua por recorte; as partículas, ponto a ponto. */
+      /* A ONDA: o front em px da caixa (lado = 2R), do pé ao topo. O traço
+         e a rede obedecem à mesma régua, por recorte. */
       const p = progresso();
       const ondando = p < 1;
       const front = ondando ? (1 - curva(p)) * g.lado : 0;
-      const crista = ondando ? ONDA_BANDA * g.lado : 0;
 
       /** Recorta tudo acima do front enquanto a onda sobe. */
       const sob = (pinta: () => void) => {
@@ -1717,9 +1641,11 @@ export function HeroGlobe({
       ctx!.clearRect(0, 0, g.lado, g.lado);
 
       if (planeta2d) {
-        particulas(cy, sy, cp, sp, front, crista);
-        /* A rede POR CIMA das partículas, como no 3D. */
-        sob(() => malha(cy, sy, cp, sp));
+        /* O planeta em traço e, por cima, a rede — a ordem do 3D. */
+        sob(() => {
+          tracos(cy, sy, cp, sp);
+          malha(cy, sy, cp, sp);
+        });
       }
       ctx!.globalAlpha = 1;
 
@@ -1929,7 +1855,10 @@ export function HeroGlobe({
      * o planeta parado no enquadramento de pouso.
      */
     function pousoDe(i: number) {
-      return lista[i] === CIDADE_MERGULHO ? DURACAO_SP_MS : POUSO_MS;
+      /* L1: sem a cena 3D (o celular antes do gesto, a máquina sem WebGL) não
+         há mergulho para ver — São Paulo pousa como as outras, e o tour não
+         fica 17 s parado num planeta imóvel. */
+      return lista[i] === CIDADE_MERGULHO && palco.avanca ? DURACAO_SP_MS : POUSO_MS;
     }
 
     /**
@@ -1971,7 +1900,7 @@ export function HeroGlobe({
          a cena 3D ficaria cravada no enquadre de São Paulo enquanto o canvas
          2D voa para o México. O planeta congelava por 2,3 s em cima de uma
          cidade que a câmera já tinha deixado. */
-      if (lista[voando.de] !== CIDADE_MERGULHO || voando.fase !== "pouso") {
+      if (lista[voando.de] !== CIDADE_MERGULHO || voando.fase !== "pouso" || !palco.avanca) {
         sp.ativo = false;
         return;
       }
@@ -3098,14 +3027,14 @@ export function HeroGlobe({
             `.globe-foto`). Sai no quadro em que o canvas pinta. */}
         <span aria-hidden className="globe-foto" />
 
-        {/* O planeta de partículas no 2D (ver `particulas`): vazio e
-            transparente até o primeiro quadro, que é a hidratação. */}
+        {/* O planeta em traço no 2D (ver `tracos`): vazio e transparente
+            até o primeiro quadro, que é a hidratação. */}
         <canvas ref={tela} className="absolute inset-0 h-full w-full" />
 
         {/* O PLANETA EM 3D, etapa 1 (pedido do dono, 17/10).
 
-            LOGO DEPOIS do canvas 2D, no mesmo enquadramento e com a mesma nuvem:
-            durante os 600 ms do crossfade os dois pintam os mesmos pontos.
+            LOGO DEPOIS do canvas 2D, no mesmo enquadramento e com as mesmas
+            costas: durante os 600 ms do crossfade os dois pintam o mesmo traço.
 
             Antes do portão abrir este nó não existe e o chunk não é baixado —
             `next/dynamic` adia o download até o componente RENDERIZAR. */}

@@ -139,36 +139,7 @@ export const CHEGOU_FORA = 0.52;
  * quando ninguém diz nada, e um dia alguém acrescenta um segundo efeito seletivo
  * nesta cena sem saber que a 10 já estava tomada.
  */
-/**
- * A GAMA DO ALFA quando o compositor de pos-processamento esta de pe.
- *
- * Mora no contrato pela mesma razao de CAMADA_BRILHO: e um numero que DOIS
- * modulos precisam combinar — o shader dos pontos de terra e o das nuvens —,
- * e um deles vive num chunk tardio. Com o compositor, o three renderiza para
- * um alvo LINEAR, a mistura de alfa muda de espaco, e elevar o alfa a 2,4
- * antes de misturar devolve o mesmo planeta que o caminho sem compositor.
- */
-export const GAMA_SRGB = 2.4;
-
 export const CAMADA_BRILHO = 11;
-
-/**
- * O nome do nó das nuvens (h7-D): o `HeroGlobe3D` só acende o canvas depois de
- * achá-lo na cena, para os shaders delas compilarem com o canvas ainda apagado.
- */
-export const NOME_NUVENS = "nuvens";
-
-/**
- * A BORDA DO CANVAS DO PLANETA, em fração do raio da caixa (= 1 em NDC): os
- * pontos esmaecem de `BORDA_DENTRO` a `BORDA_FORA` da DISTÂNCIA AO CENTRO.
- *
- * Era uma moldura QUADRADA (o máximo de |x| e |y|), e no modo cinema a borda
- * de cima do canvas aparecia no halo como uma linha reta suave (rodada 3,
- * item 8). Num círculo não há aresta reta para aparecer. Os dois pintores —
- * o `particulas()` do 2D e o shader do 3D — leem estes dois números.
- */
-export const BORDA_DENTRO = 0.84;
-export const BORDA_FORA = 0.99;
 
 /** Quanto dura o pulso do pino no pouso, em ms. */
 export const PULSO_MS = 600;
@@ -178,40 +149,6 @@ export const PULSO_MS = 600;
  * ponto escolhido; aqui ele marca o POUSO, e cresce com a escala.
  */
 export const ZOOM_ANEL = 22;
-
-/**
- * A NUVEM DE TERRA FIRME, montada UMA vez pelo `HeroGlobe` a partir dos deltas
- * de `globeDots.ts` e lida pelos dois pintores.
- *
- * O 3D NÃO a remonta, e isso é a mesma regra da paleta levada a sério: quem
- * decide se um ponto é terra, costa ou país é o gerador, e refazer a peneira do
- * lado do 3D seria uma segunda verdade sobre a geografia — com o custo extra de
- * 0,4 ms e 180 kB de `Float32Array` duplicados.
- */
-export type Nuvem = {
-  /** Vetores na base da projeção, prontos para girar. */
-  bx: Float32Array;
-  by: Float32Array;
-  bz: Float32Array;
-  /** Raio base do ponto (fleck + costa), antes do fator de luz. */
-  rb: Float32Array;
-  /** Parcela de alfa que a costa acrescenta. */
-  ac: Float32Array;
-  /** Força do tingimento, 0 fora dos sete países. */
-  tingimento: Float32Array;
-  /** Índice do país tingido, ou 255 (nenhum). Só vale com `tingimento > 0`. */
-  pais: Uint8Array;
-  /**
-   * O RUÍDO do ponto, 0 a 1 — `noise(indice + 0,25)`, o mesmo número que o 2D
-   * já usa para variar o raio.
-   *
-   * Ele está guardado (e não recalculado) porque o 3D precisa dele para a COR e
-   * para o ALFA de cada ponto, e recuperá-lo de `rb` seria desfazer uma conta de
-   * três termos. 20 kB a mais numa nuvem que já tem 180 — e o índice da espiral,
-   * que é a semente, não sobrevive à montagem.
-   */
-  fleck: Float32Array;
-};
 
 /**
  * O ESTADO DO QUADRO, publicado pelo laço do 2D e consumido pelo 3D.
@@ -461,9 +398,8 @@ export type Cena = {
     /** As visibilidades, todas derivadas da ESCALA. */
     pontos: number;
     mapa: number;
-    /* h7-C: `predios`, `logo`, `detalhe` e `fachada` saíram — eram da cena
-       sólida, e a cidade em partículas se monta pelo `zoom` (ver `BANDAS` em
-       `cidadePontos`). Quem quiser saber a fase no espião de testes lê
+    /* A cidade em traço se monta pelo `zoom` (ver `BANDAS` em
+       `cidadeTraco`). Quem quiser saber a fase no espião de testes lê
        `fase` e `zoom`. */
     /**
      * O PALCO da linha do tempo (ver `linhaSP`): 0 no pouso, 1 nas quatro
@@ -475,7 +411,6 @@ export type Cena = {
   };
 
   /* ------------------------------------------------------------- a ponte */
-  nuvem: Nuvem | null;
   /**
    * O `advance` do react-three-fiber, registrado pela cena 3D quando ela monta.
    * `null` = não há 3D, e o 2D pinta o planeta como sempre fez.
@@ -589,7 +524,6 @@ const ESTADO: Cena = {
     mapa: 0,
     palco: 0,
   },
-  nuvem: null,
   avanca: null,
   pronto: false,
   quadros: 0,

@@ -1,26 +1,23 @@
 /**
- * Gera a IMAGEM ESTÁTICA do planeta de partículas do hero — o MESMO primeiro
- * quadro que o canvas 2D pinta na hidratação (rodada 3, item 3: "antes da
- * hidratação não há partículas").
+ * Gera a IMAGEM ESTÁTICA do planeta em traço do hero — o MESMO primeiro quadro
+ * que o canvas 2D pinta na hidratação (L1, "traço de luz").
  *
  *   node scripts/gerar-planeta.mjs
  *
- * Escreve `public/images/planeta-hero.webp` (desktop) e
+ * Escreve `public/images/planeta-hero.avif` e `.webp` (desktop) e
  * `public/images/planeta-hero-celular.webp` (abaixo de 1024). O desenho NÃO é
- * copiado: o script importa `src/components/hero/planeta2d.ts` — a nuvem, a
- * paleta e o rasterizador que o `HeroGlobe` usa por quadro — e pede o quadro de
- * repouso (guinada 0, inclinação 0, escala 1, o Brasil em foco, relógio da cena
- * em 0). Mudou o planeta? Rode de novo.
+ * copiado: o script importa `src/components/hero/tracos.ts` — as costas, o
+ * graticulado, as cores e o pintor que o `HeroGlobe` usa por quadro — e o
+ * chama com um PINCEL que escreve SVG no lugar do canvas, no quadro de
+ * repouso (guinada 0, inclinação 0, escala 1, o Brasil em foco, relógio em 0).
+ * Mudou o traço? Rode de novo.
  *
  * A imagem cobre a CAIXA inteira do globo (`.hero-globo`), quadrada, com o
  * planeta no mesmo raio (`PLANETA_K`). Ela é OPACA sobre preto e entra na
- * página com `mix-blend-mode: screen` (ver `.globe-foto` em `hero.css`): preto
- * não soma nada, e o resto soma luz como o canvas — sem canal alfa, que numa
- * nuvem de pontos dobraria o peso do arquivo.
+ * página com `mix-blend-mode: screen` (ver `.globe-foto` em `hero.css`).
  *
- * O `sharp` é o que vem com o Next (o mesmo de `gerar-icones.mjs`). O `.ts` é
- * lido pelo próprio Node (remoção de tipos, Node 23.6+); o gancho abaixo só
- * resolve o atalho `@/` e os imports sem extensão do projeto.
+ * O `sharp` é o que vem com o Next. O `.ts` é lido pelo próprio Node (remoção
+ * de tipos); o gancho abaixo só resolve o atalho `@/` e os imports sem extensão.
  */
 import { createRequire, registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -58,53 +55,65 @@ registerHooks({
 });
 
 const hero = (arq) => pathToFileURL(path.join(src, "components", "hero", arq)).href;
-const { dadosDoPlaneta, janelaDoPlaneta, rasterizaPlaneta } = await import(hero("planeta2d.ts"));
-const { EUROPEUS, PLANETA_K, PLANETA_K_LEVE, rede, REDE_PASSOS, REDE_PERNAS } = await import(
-  hero("globeMath.ts"),
-);
-const { GAMA_SRGB } = await import(hero("cena.ts"));
-const { PAISES_CAMPO } = await import(
-  pathToFileURL(path.join(src, "components", "field", "formas.ts")).href
-);
+const { pintaPlaneta } = await import(hero("tracos.ts"));
+const { EUROPEUS, PLANETA_K, PLANETA_K_LEVE, rede, REDE_PASSOS, REDE_PERNAS } = await import(hero("globeMath.ts"));
 
 /**
- * As duas variantes, com os MESMOS números do `HeroGlobe` (ver `mede()` e o
- * começo do efeito de desenho): no celular a nuvem leve, K maior, ganho 0,85,
- * alfa sem gama e soma em sRGB; no desktop a nuvem cheia, gama de 35% e soma
- * em linear.
- *
- * O LADO é o da caixa em px de CSS, a dpr 1. No celular é a caixa de verdade
- * (`min(34rem, 100vw)` = 390 num telefone de 390). No desktop a caixa varia de
- * ~880 (1280×720) a ~1120 (1440×900); 1000 é o meio, e a imagem é esticada
- * para a caixa — vale por menos de um segundo, até o canvas pintar.
- *
- * O FORMATO E A QUALIDADE são medidos contra o alvo de ~25 kB do desktop:
- * WebP a 1000 px passava de 30 kB em qualquer qualidade que ainda mostrasse
- * pontos; AVIF q40 a 1000 px dá ~20 kB e é, a olho, o mesmo quadro. O WebP de
- * 800 px é o reserva para navegador sem AVIF (`image-set` em `hero.css`). No
- * celular o WebP é menor que o AVIF.
+ * As variantes, com os MESMOS números do `HeroGlobe`: no celular K maior e
+ * ganho 0,85. O LADO é o da caixa em px de CSS; no desktop a caixa varia de
+ * ~880 a ~1120 e 1000 é o meio (a imagem é esticada, e vale por menos de um
+ * segundo, até o canvas pintar). Traço fino comprime bem: AVIF no desktop,
+ * WebP de reserva e no celular.
  */
-/* A COMPENSAÇÃO por variante (ver o comentário no laço). No desktop ela subiu
-   de 1,08 para 1,15 no acabamento P6: o 2D ganhou 9% de alfa linear para
-   empatar com o 3D (`ALFA_2D_LINEAR`), e a imagem saía 3,5% abaixo do
-   primeiro quadro do canvas — medido a 1528×732, luz própria no disco 21,7
-   (imagem) contra 24,0 (canvas), descontado o fundo de 14,7. 1,19 passou do
-   ponto (+3,2%, medido); 1,15 é o ajuste fino dessa segunda medida. */
-const COMPENSA_DESKTOP = 1.15;
-const COMPENSA_CELULAR = 1.08;
-
 const VARIANTES = [
-  { arquivo: "planeta-hero.avif", lado: 1000, leve: false, formato: "avif", qualidade: 40 },
-  { arquivo: "planeta-hero.webp", lado: 800, leve: false, formato: "webp", qualidade: 50 },
-  { arquivo: "planeta-hero-celular.webp", lado: 390, leve: true, formato: "webp", qualidade: 60 },
+  { arquivo: "planeta-hero.avif", lado: 1000, leve: false, formato: "avif", qualidade: 50 },
+  { arquivo: "planeta-hero.webp", lado: 800, leve: false, formato: "webp", qualidade: 70 },
+  { arquivo: "planeta-hero-celular.webp", lado: 780, leve: true, formato: "webp", qualidade: 70 },
 ];
 
-/**
- * A REDE, como o `malha()` do `HeroGlobe` a traça no quadro de repouso: as
- * sete pernas no laranja da marca, 1,9 px, 0,14 de alfa nas das Américas e
- * 0,30 nas que tocam a Europa, só o trecho da face da frente (z > 0).
- */
-function redeSvg(L, R, rp, ganho) {
+/** O pincel SVG: o pedaço do canvas 2D que `pintaPlaneta` usa. */
+function pincelSvg(escala) {
+  let d = "";
+  const partes = [];
+  const n = (v) => (v * escala).toFixed(2);
+  return {
+    globalAlpha: 1,
+    strokeStyle: "#000",
+    lineWidth: 1,
+    lineCap: "round",
+    lineJoin: "round",
+    beginPath() {
+      d = "";
+    },
+    moveTo(x, y) {
+      d += `M${n(x)} ${n(y)}`;
+    },
+    lineTo(x, y) {
+      d += `L${n(x)} ${n(y)}`;
+    },
+    arc(x, y, r, a0, a1) {
+      const cheio = Math.abs(a1 - a0) >= Math.PI * 2 - 1e-6;
+      if (cheio) {
+        d += `M${n(x + r)} ${n(y)}A${n(r)} ${n(r)} 0 1 1 ${n(x - r)} ${n(y)}A${n(r)} ${n(r)} 0 1 1 ${n(x + r)} ${n(y)}`;
+        return;
+      }
+      const grande = a1 - a0 > Math.PI ? 1 : 0;
+      d += `M${n(x + r * Math.cos(a0))} ${n(y + r * Math.sin(a0))}A${n(r)} ${n(r)} 0 ${grande} 1 ${n(x + r * Math.cos(a1))} ${n(y + r * Math.sin(a1))}`;
+    },
+    stroke() {
+      if (!d) return;
+      partes.push(
+        `<path d="${d}" fill="none" stroke="${this.strokeStyle}" stroke-opacity="${this.globalAlpha.toFixed(3)}" stroke-width="${(this.lineWidth * escala).toFixed(2)}" stroke-linecap="${this.lineCap}" stroke-linejoin="${this.lineJoin}"/>`,
+      );
+    },
+    svg() {
+      return partes.join("");
+    },
+  };
+}
+
+/** A rede, como o `malha()` do `HeroGlobe` a traça no repouso. */
+function redeSvg(R, rp, ganho, escala) {
   const pts = rede();
   const n = REDE_PASSOS + 1;
   const caminhos = { fraca: "", forte: "" };
@@ -117,76 +126,33 @@ function redeSvg(L, R, rp, ganho) {
         caneta = false;
         continue;
       }
-      const x = (R + pts[i] * rp).toFixed(1);
-      const y = (R - pts[i + 1] * rp).toFixed(1);
-      d += `${caneta ? "L" : "M"}${x} ${y}`;
+      d += `${caneta ? "L" : "M"}${((R + pts[i] * rp) * escala).toFixed(1)} ${((R - pts[i + 1] * rp) * escala).toFixed(1)}`;
       caneta = true;
     }
     const europa = EUROPEUS.has(perna[0]) || EUROPEUS.has(perna[1]);
     caminhos[europa ? "forte" : "fraca"] += d;
   });
   const linha = (d, alfa) =>
-    `<path d="${d}" fill="none" stroke="#ff7700" stroke-width="1.9" stroke-opacity="${(alfa * ganho).toFixed(3)}" stroke-linejoin="round"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${L}">${linha(caminhos.fraca, 0.14)}${linha(caminhos.forte, 0.3)}</svg>`;
+    `<path d="${d}" fill="none" stroke="#ff7700" stroke-width="${(1.9 * escala).toFixed(2)}" stroke-opacity="${(alfa * ganho).toFixed(3)}" stroke-linejoin="round"/>`;
+  return linha(caminhos.fraca, 0.14) + linha(caminhos.forte, 0.3);
 }
 
 for (const v of VARIANTES) {
+  /* O lado em px de CSS da caixa (o celular é desenhado a 2×, como o canvas). */
+  const css = v.leve ? 390 : v.lado;
+  const escala = v.lado / css;
+  const R = css / 2;
+  const rp = R * (v.leve ? PLANETA_K_LEVE : PLANETA_K);
+  const ganho = v.leve ? 0.85 : 1;
+  const p = pincelSvg(escala);
+  pintaPlaneta(p, { cy: 1, sy: 0, cp: 1, sp: 0, R, rp, ativo: "BRL", ganho, tempo: 0 });
   const L = v.lado;
-  const R = L / 2;
-  const k = v.leve ? PLANETA_K_LEVE : PLANETA_K;
-  const rp = R * k;
-  const janela = janelaDoPlaneta(R, rp, 1, L);
-  const soma = new Float32Array(janela.lado * janela.lado * 3);
-  const px = new Uint8ClampedArray(janela.lado * janela.lado * 4);
-  rasterizaPlaneta(
-    {
-      planeta: dadosDoPlaneta(v.leve),
-      cy: 1,
-      sy: 0,
-      cp: 1,
-      sp: 0,
-      R,
-      rp,
-      dpr: 1,
-      escala: 1,
-      tempo: 0,
-      foco1: PAISES_CAMPO.indexOf("BRL") + 1,
-      expoAlfa: v.leve ? 1 : 1 + (GAMA_SRGB - 1) * 0.35,
-      somaLinear: !v.leve,
-      ganho: v.leve ? 0.85 : 1,
-      front: 0,
-      crista: 0,
-    },
-    janela,
-    soma,
-    px,
-  );
-
-  /* Sobre PRETO (premultiplicado): é a luz que o canvas soma à página.
-     COMPENSAÇÃO de 8%, medida: a compressão (AVIF q40) e a reamostragem para
-     a caixa real apagam os pontos finos, e a 1528×732 a imagem saía 7% mais
-     escura que o primeiro quadro do canvas (35,1 contra 37,8 de luminância
-     média no disco). */
-  const COMPENSA = v.leve ? COMPENSA_CELULAR : COMPENSA_DESKTOP;
-  const rgb = Buffer.alloc(L * L * 3);
-  for (let y = 0; y < janela.lado; y += 1) {
-    for (let x = 0; x < janela.lado; x += 1) {
-      const i = (y * janela.lado + x) * 4;
-      const a = px[i + 3] / 255;
-      const o = ((y + janela.x0) * L + x + janela.x0) * 3;
-      rgb[o] = Math.min(255, Math.round(px[i] * a * COMPENSA));
-      rgb[o + 1] = Math.min(255, Math.round(px[i + 1] * a * COMPENSA));
-      rgb[o + 2] = Math.min(255, Math.round(px[i + 2] * a * COMPENSA));
-    }
-  }
-
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${L}"><rect width="100%" height="100%" fill="#000"/>${p.svg()}${redeSvg(R, rp, ganho, escala)}</svg>`;
   const destino = path.join(raiz, "public", "images", v.arquivo);
-  await sharp(rgb, { raw: { width: L, height: L, channels: 3 } })
-    .composite([{ input: Buffer.from(redeSvg(L, R, rp, v.leve ? 0.85 : 1)), blend: "over" }])
+  await sharp(Buffer.from(svg))
+    .flatten({ background: "#000" })
     [v.formato](
-      v.formato === "avif"
-        ? { quality: v.qualidade, effort: 9 }
-        : { quality: v.qualidade, effort: 6, smartSubsample: true },
+      v.formato === "avif" ? { quality: v.qualidade, effort: 9 } : { quality: v.qualidade, effort: 6, smartSubsample: true },
     )
     .toFile(destino);
   console.log(`${v.arquivo}: ${L}×${L}, ${(statSync(destino).size / 1024).toFixed(1)} kB`);

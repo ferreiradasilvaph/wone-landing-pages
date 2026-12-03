@@ -31,15 +31,15 @@ import { PLANETA_K, PLANETA_K_LEVE } from "./globeMath";
  * anel abraça o limbo, com pílulas menores e sem cartão (lá quem nomeia o país
  * é a `StageStatus`).
  *
- * CUSTO: só `transform` e `opacity` nos sete nós, e um canvas para a trilha
- * pontilhada e o fio. O `z-index` de cada chip (atrás ou na frente do
+ * CUSTO: só `transform` e `opacity` nos sete nós, e um canvas para a órbita
+ * em traço (com o sinal correndo) e o fio. O `z-index` de cada chip (atrás ou na frente do
  * planeta) só é escrito na virada. Pausado fora da tela, com a aba oculta e
  * com movimento reduzido (aí um quadro só, parado).
  *
  * MODO CINEMA: tudo apaga por `1 − cine` e some no mergulho; volta depois.
  */
 
-type Pin = { code: string; city: string; chip: string };
+type Pin = { code: string; city: string; chip: string; frase?: string };
 
 const TAU = Math.PI * 2;
 /** Onde o país da vez para: na frente do anel, puxado para a esquerda. */
@@ -280,17 +280,55 @@ export function OrbitaBandeiras({ pins, activeIndex }: { pins: readonly Pin[]; a
       ctx.clearRect(0, 0, an.lado, an.lado);
 
       if (geral >= 0.01) {
-        /* A TRILHA: pontos do mesmo material do planeta; a metade de trás
-           some atrás do disco. */
-        const N = an.celular ? 90 : 150;
-        ctx.fillStyle = "#ffffe3";
-        for (let k = 0; k < N; k += 1) {
-          const p = ponto((k / N) * TAU + fase * 0.25, an);
-          let a = 0.12 + 0.36 * (p.d + 1) * 0.5;
-          if (p.d < 0) a *= suave(Math.hypot(p.x - an.cx, p.y - an.cy), an.rp * 0.92, an.rp * 1.06);
-          if (a < 0.01) continue;
-          ctx.globalAlpha = a * geral;
-          ctx.fillRect(p.x - 0.7, p.y - 0.7, 1.4, 1.4);
+        /* A ÓRBITA (L1): uma elipse em TRAÇO contínuo, mais acesa na frente e
+           escondida pelo disco atrás dele — em seis faixas de alfa, um
+           `stroke` por faixa. E um SINAL claro correndo nela, o gesto do logo. */
+        const N = an.celular ? 96 : 160;
+        const FAIXAS = 6;
+        ctx.lineWidth = 1;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#ffffe3";
+        for (let f = 0; f < FAIXAS; f += 1) {
+          ctx.beginPath();
+          let caneta = false;
+          for (let k = 0; k <= N; k += 1) {
+            const p = ponto((k / N) * TAU, an);
+            let a = 0.1 + 0.3 * (p.d + 1) * 0.5;
+            if (p.d < 0) a *= suave(Math.hypot(p.x - an.cx, p.y - an.cy), an.rp * 0.92, an.rp * 1.06);
+            const nessa = Math.min(FAIXAS - 1, Math.floor((a / 0.4) * FAIXAS)) === f && a >= 0.01;
+            if (!nessa) {
+              caneta = false;
+              continue;
+            }
+            if (caneta) ctx.lineTo(p.x, p.y);
+            else {
+              /* Começa no vértice anterior, para as faixas não deixarem fresta. */
+              const ant = ponto(((k - 1) / N) * TAU, an);
+              ctx.moveTo(ant.x, ant.y);
+              ctx.lineTo(p.x, p.y);
+            }
+            caneta = true;
+          }
+          ctx.globalAlpha = ((f + 0.5) / FAIXAS) * 0.4 * geral;
+          ctx.stroke();
+        }
+        if (!reduzido) {
+          const s0 = (t / 1000) * 0.55;
+          const PASSOS = 10;
+          for (let k = 0; k < PASSOS; k += 1) {
+            const a = ponto(s0 + (k / PASSOS) * 0.5, an);
+            const b = ponto(s0 + ((k + 1) / PASSOS) * 0.5, an);
+            let v = ((k + 1) / PASSOS) ** 2;
+            if (b.d < 0) v *= suave(Math.hypot(b.x - an.cx, b.y - an.cy), an.rp * 0.92, an.rp * 1.06);
+            if (v < 0.01) continue;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.globalAlpha = 0.85 * v * geral;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+          ctx.lineWidth = 1;
         }
 
         /* O FIO DE LUZ do país da vez até o ponto dele no globo. */
@@ -316,20 +354,24 @@ export function OrbitaBandeiras({ pins, activeIndex }: { pins: readonly Pin[]; a
             ctx.globalAlpha = forca;
             ctx.lineWidth = 1.25;
             ctx.stroke();
-            /* A centelha que corre do planeta ao chip. */
+            /* O SINAL que corre do planeta ao chip: um trecho claro do fio. */
             const s = ((t / 1400) % 1 + 1) % 1;
-            const sx = px + (p.x - px) * s;
-            const sy = py + (p.y - py) * s;
+            const s1 = Math.min(1, s + 0.14);
             ctx.globalAlpha = forca * Math.sin(s * Math.PI);
-            ctx.fillStyle = "#ffffe3";
+            ctx.strokeStyle = "#ffffe3";
+            ctx.lineWidth = 1.8;
+            ctx.lineCap = "round";
             ctx.beginPath();
-            ctx.arc(sx, sy, 1.6, 0, TAU);
-            ctx.fill();
+            ctx.moveTo(px + (p.x - px) * s, py + (p.y - py) * s);
+            ctx.lineTo(px + (p.x - px) * s1, py + (p.y - py) * s1);
+            ctx.stroke();
+            /* E no pé do fio, um anel em traço (não um ponto). */
             ctx.globalAlpha = forca;
-            ctx.fillStyle = "#ff7700";
+            ctx.strokeStyle = "#ff7700";
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.arc(px, py, 2.2, 0, TAU);
-            ctx.fill();
+            ctx.arc(px, py, 3.4, 0, TAU);
+            ctx.stroke();
           }
         }
         ctx.globalAlpha = 1;
@@ -416,6 +458,9 @@ export function OrbitaBandeiras({ pins, activeIndex }: { pins: readonly Pin[]; a
             <FlagMark code={pin.code} className="h-[15px] w-[22px]" />
           </span>
           <span className="orbita-cartao vidro-raso">
+            {/* L1: a frase do país (antes o enxame gigante sobre o planeta)
+                mora aqui, discreta, na fonte de exibição. */}
+            {pin.frase ? <span className="orbita-frase">{pin.frase}</span> : null}
             <span className="flex items-center gap-1.5">
               <FlagMark code={pin.code} className="h-3 w-[18px]" />
               <span className="text-[13px] leading-4 font-medium text-cream">{pin.city}</span>

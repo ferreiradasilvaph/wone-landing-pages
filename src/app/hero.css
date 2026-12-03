@@ -77,7 +77,8 @@
       100vw - 2 * var(--borda) - var(--texto) - var(--vao) + var(--sangria)
     );
     /* h7-C, A FAIXA DA FRASE: entre a barra e o topo do planeta no pouso
-       mora a frase do país (`FraseEnxame`). Com o planeta em 86% da altura
+       morava a frase do país (o enxame; na L1 ela foi para o cartão da
+       órbita, e a faixa ficou como respiro). Com o planeta em 86% da altura
        útil, numa janela baixa (1528×732, 1280×720) sobravam 47 px — a frase
        encostava na barra e no planeta. Agora a faixa tem piso de 80 px
        (`--faixa-frase`), pago em duas partes: o planeta DESCE 1rem
@@ -161,18 +162,18 @@
 /* --------------------------------------------------------------------------
    O PLANETA ANTES DA HIDRATAÇÃO (rodada 3, item 3)
 
-   Até aqui o primeiro paint tinha só o brilho, os pontos dos pinos e o cartão
-   de São Paulo: as partículas só existiam depois do JavaScript. Agora o lugar
-   do planeta nasce com uma IMAGEM do mesmo primeiro quadro que o canvas 2D
-   pinta — gerada por `scripts/gerar-planeta.mjs` com o MESMO rasterizador
-   (`planeta2d.ts`), na mesma orientação e no mesmo raio (`PLANETA_K`), do
-   tamanho da caixa. Ela sai no quadro em que o canvas pinta pela primeira vez
-   (o laço põe `data-pintou` na caixa): a troca é de um planeta pelo mesmo.
+   O lugar do planeta nasce com uma IMAGEM do mesmo primeiro quadro que o
+   canvas 2D pinta — gerada por `scripts/gerar-planeta.mjs` com o MESMO pintor
+   de traço (`pintaPlaneta`, em `tracos.ts`), na mesma orientação e no mesmo
+   raio (`PLANETA_K`), do tamanho da caixa. Ela sai no quadro em que o canvas
+   pinta pela primeira vez (o laço põe `data-pintou` na caixa): a troca é de
+   um planeta pelo mesmo.
 
    OPACA SOBRE PRETO, com `screen`: preto não soma nada, e o resto soma luz
-   como o canvas aditivo. Um canal alfa numa nuvem de pontos dobraria o peso.
+   como o canvas aditivo.
 
-   AVIF de ~20 kB no desktop, com WebP de reserva; WebP de ~8 kB no celular.
+   L1: AVIF de ~10 kB no desktop, com WebP de reserva; WebP de ~17 kB no
+   celular (desenhado a 2×: traço fino em 1× sai borrado).
    CLS zero por construção: é um fundo de um nó absoluto, sem caixa própria.
 
    POR QUE `border-image` E NÃO `background-image`. Um fundo de CSS é
@@ -319,10 +320,8 @@
      até 72% do raio da vigia e transparente nela. `closest-side` faz 100% do
      gradiente valer meio lado da caixa — o mesmo raio que `circle(50%)` dava.
 
-     h7-C: este é o ÚNICO esmaecimento da borda. O shader da cidade
-     (`SaoPauloPontos`) tinha outro, de 55% a 100% do disco, e os dois se
-     multiplicavam — a cidade ocupava um disco visivelmente menor que o do
-     planeta. Cheio até 78% e transparente na vigia. */
+     h7-C: este é o ÚNICO esmaecimento da borda (a cidade em traço não tem
+     outro). Cheio até 78% e transparente na vigia. */
   -webkit-mask-image: radial-gradient(
     circle closest-side,
     #000 calc(var(--vigia, 50%) * 2 * 0.78),
@@ -895,54 +894,31 @@ html.wone-entrando .hero-sublinha::after {
 }
 
 /* --------------------------------------------------------------------------
-   A FRASE DO PAÍS, ESCRITA PELO ENXAME (h7-B, `FraseEnxame`)
-
-   A caixa vai da barra (65px) até o CENTRO do planeta, com a largura da área
-   dele: a frase mora na faixa entre a barra e o topo do planeta no pouso, e o
-   resto da caixa é o caminho dos pontos, que sobem da superfície do planeta.
-   `screen` soma a luz dos pontos à do planeta embaixo, como o canvas aditivo.
-   Absoluta e fora do fluxo: CLS zero por construção. Apaga no cinema (o
-   `opacity` da rolagem é escrito no nó pelo componente; este é o do canvas, e
-   os dois se multiplicam).
+   A FRASE DO PAÍS (L1): saiu o enxame gigante sobre o planeta, que competia
+   com o título e era a peça mais "site de partículas" do hero. A frase mora
+   agora no CARTÃO do país da vez, na órbita: uma linha pequena na fonte de
+   exibição, em âmbar, com um fio de luz embaixo — o traço da marca.
    -------------------------------------------------------------------------- */
-@media (min-width: 1024px) {
-  .frase-enxame {
-    top: 65px;
-    left: calc(var(--centro-x) - var(--area) / 2);
-    width: var(--area);
-    height: calc(var(--centro-y) - 65px);
-    container-type: inline-size;
-  }
-
-  .frase-enxame > * {
-    opacity: calc(1 - var(--cine, 0));
-  }
-
-  /* h7-C: sem `mix-blend-mode: screen` — o canvas desenha um véu escuro
-     atrás das letras (ver `FraseEnxame`), e sombra em `screen` não escurece.
-     Os pontos creme e laranja sobre o preto saem iguais nos dois modos. */
-}
-
-/* Movimento reduzido: a frase parada, em texto, na mesma fonte e no mesmo
-   lugar (o corpo é a mesma conta do enxame: a frase mais longa, 13,9em, em
-   94% da largura). */
-.frase-parada {
-  /* h7-C: centrada na faixa entre a barra e o topo do planeta, e com o mesmo
-     teto do enxame (maiúsculas em metade da faixa). */
-  --faixa: calc(var(--centro-y, 50svh) - 65px - var(--planeta, 0px) / 2);
-  position: absolute;
-  inset-inline: 0;
-  top: calc(var(--faixa) / 2);
-  translate: 0 -50%;
-  margin: 0;
-  text-align: center;
-  white-space: nowrap;
+.orbita-frase {
+  position: relative;
+  padding-bottom: 6px;
   font-family: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  font-size: min(calc(92cqi / 14.6), calc(var(--faixa) * 0.42 / 0.74), 2.75rem);
-  line-height: 1;
-  color: var(--cream);
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: #ffab4a;
+}
+
+.orbita-frase::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(to right, rgb(255 119 0 / 0.85), rgb(255 255 227 / 0.25) 70%, transparent);
 }
 
 /* --------------------------------------------------------------------------

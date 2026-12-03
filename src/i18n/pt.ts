@@ -110,8 +110,8 @@ export const pt = {
 
   hero: {
     /**
-     * A frase do país da vez, escrita pelo enxame de partículas em cima do
-     * planeta (`FraseEnxame`, rodada h7-B): uma frase por país da Wone, cada
+     * A frase do país da vez, no cartão da órbita de bandeiras (rodada L1;
+     * antes era o enxame de partículas da h7-B): uma frase por país da Wone, cada
      * uma NO IDIOMA DO PAÍS. Era uma lista em rodízio próprio (a faixa pixel);
      * agora cada frase leva o `code` da moeda — a mesma chave de
      * `payments.table.countries` —, e a frase que aparece é a do país em que o

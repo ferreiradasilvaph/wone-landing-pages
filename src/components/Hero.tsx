@@ -14,8 +14,6 @@ import { useOnScreen } from "@/lib/useOnScreen";
 import { CtaButton } from "./CtaButton";
 import { chipDe, metodoDe, precoDe } from "./hero/paises";
 import { HeroGlobe } from "./hero/HeroGlobe";
-import { FraseEnxame } from "./hero/FraseEnxame";
-import { atributosPalco } from "./field/palco";
 import { StageStatus } from "./hero/StageStatus";
 import { IntegrationBand } from "./IntegrationBand";
 import { TextLink } from "./TextLink";
@@ -295,8 +293,10 @@ function HeroMiolo() {
           hero.stage.cities.find((cidade) => cidade.code === item.code)?.city ??
           item.name,
         chip: chipDe(item, precos),
+        /* L1: a frase do país mora no cartão da órbita (o enxame saiu). */
+        frase: hero.faixaPaises.find((f) => f.code === item.code)?.texto,
       })),
-    [paises, hero.stage.cities, precos],
+    [paises, hero.stage.cities, hero.faixaPaises, precos],
   );
 
   /**
@@ -317,11 +317,9 @@ function HeroMiolo() {
       ref={secao}
       id="topo"
       data-section="topo"
-      /* O campo de partículas, no hero, é só POEIRA DE ESPAÇO a meia força: o
-         planeta da abertura é o `HeroGlobe`, e o campo não pode competir com
-         ele. Sem fundo próprio desde a etapa 1 da reforma: o preto é o do
-         `body`, e o campo aparece entre os dois. */
-      {...atributosPalco({ forma: "espaco", opacidade: 0.45, mo: 0.35 })}
+      /* L1, TRAÇO DE LUZ: o hero não tem mais a poeira de espaço do campo de
+         partículas atrás do planeta — o fundo é o preto do `body`, e quem
+         desenha aqui é só o traço. */
       className="hero-cena relative flex min-h-[100svh] flex-col overflow-x-clip"
     >
       {/* `hero-cena` é quem declara `--globo` (ver `hero.css`): o lado do globo
@@ -573,12 +571,6 @@ function HeroMiolo() {
         {/* O palco inteiro em texto, montado no servidor. */}
         <p className="sr-only">{resumo}</p>
       </div>
-
-      {/* A FRASE DO PAÍS escrita pelo enxame (h7-B), no lugar da faixa pixel:
-          DEPOIS do palco no DOM, para os pontos dela somarem luz por cima do
-          topo do planeta de onde saem. Só a partir de `lg`; nasce depois do
-          LCP (ver `FraseEnxame`). */}
-      <FraseEnxame frases={hero.faixaPaises} codigo={pais.code} />
 
       {/* Irmã do container, não filha: a faixa atravessa a tela inteira. */}
       <div className="relative z-10 mt-2 lg:mt-0">

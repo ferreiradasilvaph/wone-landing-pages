@@ -10,7 +10,7 @@
  * Este arquivo é PURO: não conhece DOM, React nem three. Ele devolve, para um
  * instante em ms desde o começo da parada, a escala da câmera, a obliquidade,
  * a órbita e as VISIBILIDADES das camadas. Quem desenha (o `HeroGlobe3D` e a
- * cidade de pontos, `SaoPauloPontos`) só aplica.
+ * cidade em traço, `SaoPauloTraco`) só aplica.
  *
  * AS VISIBILIDADES SAEM DO ZOOM, NÃO DO TEMPO. É de propósito: o mesmo zoom
  * mostra a mesma coisa descendo e subindo, então a volta não precisa de uma
@@ -87,8 +87,8 @@ export type EstadoSP = {
   readonly mapa: number;
   /* h7-C: `predios`, `avenidas`, `logo`, `detalhe` e `fachada` saíram daqui.
      Eram as rampas da cena SÓLIDA (malha, texturas, placas), e a cidade em
-     partículas (`SaoPauloPontos`) monta cada camada pelo zoom contínuo, com
-     as faixas próprias de `BANDAS` em `cidadePontos` — ninguém mais lia estes
+     traço (`SaoPauloTraco`) monta cada camada pelo zoom contínuo, com as
+     faixas próprias de `BANDAS` em `cidadeTraco` — ninguém mais lia estes
      cinco números. */
   /**
    * O PALCO: 0 = o hero como sempre, 1 = o hero entregue ao planeta.
@@ -146,7 +146,7 @@ export const ZOOM_CIDADE = 405;
  * como brilho de rua espalhado, não como borrão de foto — e, a 0,9 km de
  * largura, dois terços do quadro são telhado e parede, não chão. Mesmo assim o
  * chão escurecia no fundo do mergulho (o `CHAO_NO_FUNDO` da antiga
- * `SaoPauloCena`, que a cidade de pontos `SaoPauloPontos` substituiu na h7-A).
+ * `SaoPauloCena`; hoje a cidade é a `SaoPauloTraco`).
  */
 export const ZOOM_TORRE = 9200;
 
@@ -176,7 +176,7 @@ export const ZOOM_TORRE = 9200;
  * de ~0,5 m/px a textura do chão — 1,95 m por texel no recorte de detalhe —
  * passa de "borrão de luz" a "quadrado de cor": é por isso que o chão escurece
  * mais 45% aqui (era o `CHAO_NA_FACHADA` da antiga `SaoPauloCena`, hoje
- * `SaoPauloPontos`) e quem carrega o
+ * `SaoPauloTraco`) e quem carrega o
  * quadro passam a ser os prédios e os postes.
  *
  * SEM RISCO DE LIMBO A 55°, e isso tinha de ser conferido antes de subir de 32°:
@@ -191,9 +191,9 @@ export const ZOOM_FACHADA = 34000;
 /**
  * Os 30 m que o chão de São Paulo sobe acima da superfície da esfera.
  *
- * É o `ALTURA_CHAO` de `cidadePontos.ts` (lido pela `SaoPauloPontos`),
+ * É o `ALTURA_CHAO` de `cidadeTraco.ts` (lido pela `SaoPauloTraco`),
  * DUPLICADO aqui de propósito: este arquivo é PURO (não conhece DOM nem three)
- * e a `SaoPauloPontos` é um componente de react-three-fiber — puxar a cidade
+ * e a `SaoPauloTraco` é um componente de react-three-fiber — puxar a cidade
  * para cá arrastaria o three para dentro do
  * modelo de tempo, que é a única coisa que este arquivo não pode deixar
  * acontecer. Se um dos dois mudar, o outro muda: os dois comentários se citam.
@@ -497,7 +497,7 @@ export const LIMIAR = {
      idem, `logo` 5.000–9.000, `detalhe` 1.500–3.000 e `fachada`
      12.000–26.000) saíram — ninguém os lia desde que a cidade virou
      partículas. As faixas de montagem da cidade moram em `BANDAS`
-     (`cidadePontos`). O histórico das escolhas está no git e no backup
+     (`cidadeTraco`). O histórico das escolhas está no git e no backup
      `wone-backups/2026-12-03/pre-h7C`. */
 } as const;
 
