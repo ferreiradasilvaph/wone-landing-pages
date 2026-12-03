@@ -153,6 +153,12 @@ export const GAMA_SRGB = 2.4;
 export const CAMADA_BRILHO = 11;
 
 /**
+ * O nome do nó das nuvens (h7-D): o `HeroGlobe3D` só acende o canvas depois de
+ * achá-lo na cena, para os shaders delas compilarem com o canvas ainda apagado.
+ */
+export const NOME_NUVENS = "nuvens";
+
+/**
  * A BORDA DO CANVAS DO PLANETA, em fração do raio da caixa (= 1 em NDC): os
  * pontos esmaecem de `BORDA_DENTRO` a `BORDA_FORA` da DISTÂNCIA AO CENTRO.
  *

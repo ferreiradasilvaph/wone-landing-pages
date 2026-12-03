@@ -25,7 +25,7 @@ import {
   Vector3,
 } from "three";
 
-import { cena, GAMA_SRGB, PAIS_NUCLEO } from "./cena";
+import { cena, GAMA_SRGB, NOME_NUVENS, PAIS_NUCLEO } from "./cena";
 import { solXYZ } from "./globeMath";
 /* --------------------------------------------------------------------------
    AS NUVENS (pedido do dono, 17/10: mais criatividade)
@@ -221,7 +221,7 @@ export default function HeroGlobeNuvens({ composto }: { composto: boolean }) {
   });
 
   return (
-    <mesh ref={no} renderOrder={1}>
+    <mesh ref={no} name={NOME_NUVENS} renderOrder={1}>
       <sphereGeometry args={[RAIO_NUVEM, 48, 32]} />
       <shaderMaterial
         vertexShader={nuvemVert}

@@ -201,7 +201,13 @@ export default function HeroGlobePos({
           é o que separa o quadro bom do ruim. Quarenta vezes o peso pela
           fração de nitidez que sobra é um negócio ruim; se o dono quiser a
           nitidez extra, a troca é uma palavra nesta linha. */}
-      {cidade ? <FXAA /> : <></>}
+      {/* h7-D: o FXAA fica SEMPRE na cadeia, e o que liga e desliga é a
+          opacidade da mistura dele (um uniforme). Montá-lo e desmontá-lo
+          recompilava a passada de efeitos duas vezes por mergulho — 80 a
+          300 ms de thread travada na entrada e na saída do mapa, medido. Com
+          `NORMAL` a 0 a mistura devolve a entrada intacta, `mix(x, y, 0) = x`:
+          fora da cidade o quadro é o mesmo de antes, bit a bit. */}
+      <FXAA blendFunction={BlendFunction.NORMAL} opacity={cidade ? 1 : 0} />
     </EffectComposer>
   );
 }

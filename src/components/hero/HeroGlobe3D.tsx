@@ -34,6 +34,7 @@ import {
   ARCO_PASSOS,
   CAMADA_BRILHO,
   GAMA_SRGB,
+  NOME_NUVENS,
   cena,
   type Cena,
   CHEGOU_DENTRO,
@@ -66,6 +67,7 @@ import { SP_MAPA } from "./spMapa";
 import { PAISES_CAMPO } from "../field/formas";
 import { FORMA_CURSOR_PADRAO, GLSL_GLOBO } from "../field/glslGlobo";
 import SaoPauloPontos from "./SaoPauloPontos";
+import { GUARDA, instalaGuarda } from "./guardaShader";
 
 /* --------------------------------------------------------------------------
    ETAPA 5 — O PÓS-PROCESSAMENTO, NUM CHUNK PRÓPRIO E SÓ NO DESKTOP
@@ -906,6 +908,11 @@ function Planeta({
   const nucleoNo = useRef<LineSegments2>(null);
   const flashNo = useRef<LineSegments2>(null);
   const avanca = useThree((estado) => estado.advance);
+  /** h7-D: o canvas já foi acendido (crossfade sobre o 2D)? */
+  const apareceu = useRef(false);
+  /** h7-D: a cena já está completa (compositor e nuvens montados)? */
+  const completaVista = useRef(false);
+  const montouEm = useRef(0);
 
   /**
    * TUDO O QUE A CENA TEM, montado UMA vez.
@@ -1138,8 +1145,16 @@ function Planeta({
      não terem código próprio. */
   useEffect(() => {
     const atual = cena();
-    atual.avanca = avanca;
+    /* h7-D: cada quadro entre `inicio` e `fim` da guarda dos shaders — é
+       assim que ela sabe se o quadro saiu inteiro (ver `guardaShader.ts`). */
+    atual.avanca = (segundos) => {
+      const g = GUARDA.atual;
+      g?.inicio();
+      avanca(segundos);
+      g?.fim();
+    };
     atual.marcos.montou = performance.now();
+    montouEm.current = atual.marcos.montou;
     return () => {
       atual.avanca = null;
       atual.pronto = false;
@@ -1655,7 +1670,9 @@ function Planeta({
          página. O passo tem teto — o primeiro quadro do r3f pode trazer um dt
          enorme, e a entrada não pode acontecer inteira nele. */
       const dtE = Math.min(0.05, Math.max(0, dtQuadro));
-      if (!ENTRADA.feita) {
+      /* h7-D: o relógio da entrada só parte quando o canvas ACENDE. Antes disso
+         os quadros existem só para a guarda compilar os shaders, invisíveis. */
+      if (!ENTRADA.feita && apareceu.current) {
         /* Pelo RELÓGIO DE PAREDE e não pelo dt do quadro: numa máquina que
            entrega 20 quadros por segundo a entrada tem de durar o mesmo 1,6 s,
            e não esticar junto com o teto do dt. */
@@ -1732,8 +1749,30 @@ function Planeta({
        um canvas que não desenhou nada seria um piscar de preto sobre o planeta
        2D. */
     quadros.current += 1;
-    if (quadros.current === 2) {
-      aoDesenhar();
+    /* h7-D: QUANDO ACENDER. Antes era no segundo quadro, e cada leva de
+       programas novos (a cena, o compositor que chega depois, as nuvens)
+       compilava em cima do canvas já aceso, travando a página. Agora o
+       compositor é pedido no PRIMEIRO quadro e o canvas só acende quando a cena
+       está completa (compositor assumiu a renderização — `priority > 0` — e as
+       nuvens montaram) e dois quadros seguidos saíram inteiros pela guarda. O
+       teto de 4 s é o seguro de um chunk que não chegue: aí acende com o que
+       tiver, como antes. */
+    if (!apareceu.current) {
+      const g = GUARDA.atual;
+      const completa =
+        leve ||
+        (estado.internal.priority > 0 && !!estado.scene.getObjectByName(NOME_NUVENS)) ||
+        performance.now() - montouEm.current > 4000;
+      if (completa !== completaVista.current) {
+        completaVista.current = completa;
+        g?.zera();
+      }
+      if (completa && quadros.current >= 2 && (!g || g.limpos() >= 2)) {
+        apareceu.current = true;
+        aoDesenhar();
+      }
+    }
+    if (quadros.current === 1) {
       /* A SELEÇÃO DO BRILHO (etapa 5), avisada UMA vez — daqui e não de um
          efeito porque é AQUI que os nós já existem com certeza, e porque tocar
          estes mesmos refs num efeito e mutá-los neste laço é o que o
@@ -2590,7 +2629,10 @@ export default function HeroGlobe3D({ leve = false }: { leve?: boolean }) {
         powerPreference: "high-performance",
         preserveDrawingBuffer: false,
       }}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, scene }) => {
+        /* h7-D: a guarda dos shaders (ver `guardaShader.ts`). */
+        GUARDA.atual?.desliga();
+        GUARDA.atual = instalaGuarda(gl, scene);
         /* O TETO DO SPRITE desta GPU, perguntado ao driver uma vez.
            `ALIASED_POINT_SIZE_RANGE` devolve [mínimo, máximo] em px de
            DISPOSITIVO: o padrão WebGL só garante 1, e um `gl_PointSize` acima

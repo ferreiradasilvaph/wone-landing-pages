@@ -29,14 +29,14 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   type Group,
   Matrix4,
-  type Points,
+  Points,
   Quaternion,
   ShaderMaterial,
   Sphere,
@@ -49,6 +49,7 @@ import { cena, GAMA_SRGB } from "./cena";
 import { ALTURA_CHAO, BANDAS, nuvemDaCidade, RAIO_TERRA, type Lote, type NuvemCidade } from "./cidadePontos";
 import { baseVector } from "./globeMath";
 import { SP_MAPA } from "./spMapa";
+import { precompila } from "./guardaShader";
 
 /** O teto do ponto, em px de CSS: o maior grão do planeta em repouso. */
 const TETO_PX = 3.6;
@@ -283,6 +284,27 @@ export default function SaoPauloPontos({
     [pecas],
   );
 
+  /* h7-D: A CIDADE SÓ ENTRA NO GRAFO COM O SHADER PRONTO. O programa dela é
+     compilado em paralelo pelo driver (ver `guardaShader.ts`), nas duas
+     variantes — direto na tela e dentro do compositor —, antes de o grupo
+     existir. Antes, o aquecimento abaixo pagava essa compilação na thread
+     principal, numa hora qualquer do giro do planeta. */
+  const gl = useThree((estado) => estado.gl);
+  const camera = useThree((estado) => estado.camera);
+  const cenaR3f = useThree((estado) => estado.scene);
+  const [compiladas, setCompiladas] = useState<typeof pecas>(null);
+  useEffect(() => {
+    if (!pecas) return;
+    let vivo = true;
+    const prova = new Points(pecas.massa, pecas.material);
+    precompila(gl, prova, camera, cenaR3f, { tela: true, textura: !leve }).then(() => {
+      if (vivo) setCompiladas(pecas);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [pecas, gl, camera, cenaR3f, leve]);
+
   /* Pela REF do nó, e não pelo retorno do `useMemo`: mutar o retorno de um
      hook é o que o compilador do React proíbe (o mesmo motivo do laço do
      `HeroGlobe3D`). */
@@ -320,7 +342,7 @@ export default function SaoPauloPontos({
     u.uGamaAlfa.value = composto ? GAMA_SRGB : 1;
   });
 
-  if (!pecas) return null;
+  if (!pecas || compiladas !== pecas) return null;
 
   return (
     <group

@@ -508,6 +508,8 @@ export class Campo {
   private h = 1;
   private v = new THREE.Vector3();
   private desenhou = false;
+  /** h7-D: os shaders já estão prontos no driver? */
+  private compilado = false;
   private pinoAtivo = false;
   private soltas: (() => void)[] = [];
 
@@ -615,6 +617,20 @@ export class Campo {
 
     this.redimensiona();
     this.liga();
+
+    /* h7-D: os dois programas (o campo e o rastro) compilam em PARALELO no
+       driver (`KHR_parallel_shader_compile`, pelo `compileAsync` do three) e o
+       laço não desenha antes disso. O primeiro `render` compilava na thread
+       principal: 135 ms de tarefa longa medidos no desktop a CPU 1×. O campo
+       nasce invisível (`uOpacidade` e `uEntrada` em zero), então esperar uns
+       quadros não aparece. */
+    this.renderer
+      .compileAsync(this.cena, this.camera)
+      .catch(() => undefined)
+      .then(() => {
+        this.compilado = true;
+        this.pedeQuadro();
+      });
   }
 
   /* ------------------------------------------------------------ eventos */
@@ -718,6 +734,7 @@ export class Campo {
   }
 
   private quadro() {
+    if (!this.compilado) return;
     const agora = performance.now();
     const dt = Math.min(0.05, (agora - this.ultimo) / 1000);
     this.ultimo = agora;
