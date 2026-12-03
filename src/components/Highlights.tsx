@@ -6,6 +6,7 @@ import { useContent, useLanguage } from "@/i18n";
 import { useContagem } from "@/lib/useContagem";
 import { Section } from "./Section";
 import { SectionHead } from "./SectionHead";
+import { FioAneis } from "./fio/figuras";
 
 /** Quanto dura a contagem das quatro figuras da grade de spec, em ms. */
 const CONTAGEM_MS = 900;
@@ -375,20 +376,23 @@ export function Highlights() {
   );
 
   return (
-    <Section anchor="destaques" luz="dir"
-      /* ACABAMENTO S4: a marca de partículas mora ATRÁS do painel da simulação,
-         um pouco maior que ele — os anéis aparecem em volta do vidro e, através
-         dele, a base escura os atenua (o texto do painel nunca disputa com eles).
-         No celular a marca fica atrás do painel também, mais fraca. */
-      stage={{ forma: "marca", ancora: "#highlight-panel", ajusta: true, escala: 1.22, opacidade: 0.62, ms: 1.05, mo: 0.4 }}
-    >
+    <Section anchor="destaques" luz="dir">
       <SectionHead
         id="destaques"
         kicker={highlights.kicker}
         titleLines={[titulo[0], titulo[1], titulo[2]]}
         lead={highlights.lead}
         variant="B"
-        aside={painel}
+        aside={
+          /* O FIO (L2): os anéis da marca em contorno se desenham ATRÁS do
+             painel da simulação, um pouco maiores que ele — aparecem em volta
+             do vidro e, através dele, a base escura os atenua (o texto do
+             painel nunca disputa com eles). */
+          <div className="relative isolate h-full">
+            <FioAneis />
+            {painel}
+          </div>
+        }
       >
         {grade}
       </SectionHead>

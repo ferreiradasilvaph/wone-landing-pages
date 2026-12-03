@@ -17,7 +17,7 @@
  * que chega depois por `next/dynamic`, recebe a mesma — sem gerar duas vezes.
  */
 
-import { geraGlobo } from "../field/formas";
+import { geraGlobo } from "./globoNuvem";
 import { baseVector } from "./globeMath";
 
 /** Partículas do planeta: desktop / celular. Ver `HeroGlobe3D`. */

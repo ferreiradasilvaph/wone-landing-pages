@@ -9,8 +9,8 @@ import { OperationStage } from "@/components/howitworks/OperationStage";
 import { StepFacts } from "@/components/howitworks/StepFacts";
 import { StepRail } from "@/components/howitworks/StepRail";
 import { STEP_COUNT, useStepShow } from "@/components/howitworks/useStepShow";
-import { BotaoPular, saida, usePresaMedia, useTrilhoPreso } from "@/components/presa/CenaPresa";
-import { atributosPalco } from "@/components/field/palco";
+import { saida, usePresaMedia, useTrilhoPreso } from "@/components/presa/CenaPresa";
+import { FioCaminho } from "@/components/fio/figuras";
 
 /** Fração do trilho gasta na ENTRADA (o quadro encolhendo até virar cartão). */
 const INTRO = 0.2;
@@ -125,12 +125,9 @@ export function HowItWorksSection() {
       anchor="como-funciona"
       luz="esq"
       className="overflow-x-clip"
-      /* h7-E: o FUNIL de partículas que girava ao lado da tese saiu (era a
-         forma da referência). No lugar, o campo fica só como poeira de fundo,
-         fraca, no cabeçalho da seção; a figura de "como funciona" é o palco. */
     >
       <div ref={blockRef} {...show.pauseHandlers}>
-        <div {...atributosPalco({ forma: "espaco", opacidade: 0.3, mo: 0.18 })}>
+        <div>
         <SectionHead
           variant="D"
           id="como-funciona"
@@ -143,7 +140,17 @@ export function HowItWorksSection() {
           /* O trilho nas colunas 7-12, na linha do kicker: é o controle do
              palco, e fica à vista junto da tese. O palco não cabe aqui — a tela
              grande sozinha pede 640px, e o fio precisa dos 1216 do container. */
-          aside={<StepRail show={showRail} />}
+          aside={
+            <>
+              <StepRail show={showRail} />
+              {/* O FIO (L2): o caminho da operação, um nó por passo; o trecho
+                  laranja anda até o passo ativo e o sinal corre por cima. Só
+                  do `lg` para cima, no vão que o trilho deixa sob ele. */}
+              <div aria-hidden className="relative isolate mt-10 hidden aspect-[660/200] lg:block">
+                <FioCaminho passo={show.active} className="inset-0 h-full w-full" />
+              </div>
+            </>
+          }
         >
           {/* `min-h-11` vai no próprio `<a>`: o link de texto mede a altura da
               linha (23px medidos a 1440 e a 412), abaixo dos 44px de alvo de
@@ -168,7 +175,6 @@ export function HowItWorksSection() {
           </div>
         </div>
         <StepFacts show={show} />
-        <BotaoPular visivel={cena.presa} aoPular={cena.pular} />
       </div>
     </Section>
   );

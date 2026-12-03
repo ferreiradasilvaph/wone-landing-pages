@@ -60,7 +60,7 @@ import {
   type Ponto,
 } from "./voo";
 import { dadosDoPlaneta, janelaDoPlaneta, rasterizaPlaneta } from "./planeta2d";
-import { PAISES_CAMPO } from "../field/formas";
+import { PAISES_GLOBO } from "./globoNuvem";
 import { pintaPlaneta, TRACO_SOBRE } from "./tracos";
 
 /* --------------------------------------------------------------------------
@@ -1601,7 +1601,7 @@ export function HeroGlobe({
         ultimoRaster.chave = "";
       }
       const foco1 =
-        PAISES_CAMPO.indexOf((lista[ativo.current] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
+        PAISES_GLOBO.indexOf((lista[ativo.current] ?? "") as (typeof PAISES_GLOBO)[number]) + 1;
       const chave = `${cy},${sy},${cp},${sp},${rp},${front},${crista},${foco1},${janela.x0}`;
       if (
         chave === ultimoRaster.chave &&

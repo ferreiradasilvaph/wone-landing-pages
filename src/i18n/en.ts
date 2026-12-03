@@ -1049,8 +1049,6 @@ export const en: Content = {
     pause: "pause",
     play: "play",
     simulation: "Simulation",
-    /** O botão que salta as cenas presas ao scroll (reforma, etapa 2). */
-    skip: "Skip this part",
     of: "of",
   },
 

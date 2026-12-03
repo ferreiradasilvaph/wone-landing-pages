@@ -11,7 +11,6 @@ import { AwardsPrefaceSection } from "@/components/sections/AwardsPrefaceSection
 import { AwardsSection } from "@/components/sections/AwardsSection";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { WaitlistSection } from "@/components/sections/WaitlistSection";
-import { CampoHome } from "@/components/field/CampoHome";
 import { RolagemSuave } from "@/components/RolagemSuave";
 
 /**
@@ -25,24 +24,16 @@ import { RolagemSuave } from "@/components/RolagemSuave";
  * Também não é mais um componente de cliente: nada aqui lê estado ou
  * dicionário, então o arquivo não entra no JavaScript enviado ao navegador.
  *
- * A ordem dos fundos é a alternância da página, e só se lê aqui: ink-950 (hero)
- * → --floor (o prefácio da vitrine) → ink-850 → ink-950 → ink-850 → ink-950 →
- * ink-850 → ink-800 (o bloco invertido) → --floor (a vitrine) → ink-950 →
- * ink-850 → ink-950 (rodapé).
- * Nenhuma régua entre seções: a fronteira é a troca de tom. O chão quente
- * aparece duas vezes, e só nessas duas: o prefácio e a vitrine são a mesma
- * coisa dita em dois lugares, e o fundo é o que diz isso sem uma palavra.
- *
- * ETAPA 1 DA REFORMA: os tons ficaram translúcidos e, entre eles e o `body`,
- * mora o campo de partículas (`CampoHome`), que troca de forma conforme a
- * seção à vista (`data-stage`, posto por cada `Section`). Os dois enfeites de
- * página inteira — campo e rolagem suave — são montados aqui, uma vez, e nenhum
- * dos dois pinta nada no HTML do servidor.
+ * O fundo é um só, o preto do `body`; cada seção acende só a sua luz (`.luz*`)
+ * e leva o seu trecho do FIO DA WONE (rodada L2): a linha de luz que nasce dos
+ * anéis da marca, desce pela margem e, em cada seção, desenha uma figura do
+ * assunto dela (`components/fio/`). Até a L2 morava aqui um campo de
+ * partículas WebGL de página inteira (céu de estrelas, a marca e um globo em
+ * pontos) — saiu: fora do hero, nenhuma partícula.
  */
 export default function Home() {
   return (
     <>
-      <CampoHome />
       <RolagemSuave />
       <SiteHeader />
       <main>

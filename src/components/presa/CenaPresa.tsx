@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { ChevronDown } from "lucide-react";
-import { useContent } from "@/i18n";
 import { rolarPara } from "@/lib/rolar";
 
 /**
@@ -40,17 +38,18 @@ export type QuadroPresa = {
 
 /**
  * O laço de leitura de um trilho preso. Chama `aoQuadro` num rAF a cada
- * rolagem/redimensionamento (só enquanto `ligado`) e devolve:
- *  - `presa`: o quadro está preso agora (para o botão de pular);
- *  - `irPara(f)`: rola até a fração `f` do trilho;
- *  - `pular()`: rola até o fim da seção.
+ * rolagem/redimensionamento (só enquanto `ligado`) e devolve `irPara(f)`, que
+ * rola até a fração `f` do trilho.
+ *
+ * L2: o botão flutuante "pular esta parte" saiu (o conceito e o texto eram os
+ * da referência); com ele saíram o estado `presa` e o `pular()`. A cena de
+ * "Como funciona" encurtou, e Recursos deixou de ser cena presa.
  */
 export function useTrilhoPreso(
   trilho: RefObject<HTMLElement | null>,
   ligado: boolean,
   aoQuadro: (q: QuadroPresa) => void,
 ) {
-  const [presa, setPresa] = useState(false);
   const cb = useRef(aoQuadro);
   useEffect(() => {
     cb.current = aoQuadro;
@@ -59,7 +58,6 @@ export function useTrilhoPreso(
   useEffect(() => {
     if (!ligado) return;
     let raf = 0;
-    let presaAgora = false;
     const quadro = () => {
       raf = 0;
       const el = trilho.current;
@@ -68,11 +66,6 @@ export function useTrilhoPreso(
       const r = el.getBoundingClientRect();
       const total = Math.max(1, r.height - vh);
       const p = Math.max(0, Math.min(1, -r.top / total));
-      const agora = r.top <= 1 && r.bottom >= vh - 1;
-      if (agora !== presaAgora) {
-        presaAgora = agora;
-        setPresa(agora);
-      }
       cb.current({ p, vw: window.innerWidth, vh });
     };
     const pede = () => {
@@ -85,7 +78,6 @@ export function useTrilhoPreso(
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", pede);
       window.removeEventListener("resize", pede);
-      setPresa(false);
     };
   }, [ligado, trilho]);
 
@@ -100,42 +92,11 @@ export function useTrilhoPreso(
     [trilho],
   );
 
-  const pular = useCallback(() => {
-    const el = trilho.current;
-    const secao = el?.closest("section");
-    if (!secao) return;
-    const r = secao.getBoundingClientRect();
-    rolarPara(window.scrollY + r.bottom);
-  }, [trilho]);
-
-  return { presa: ligado && presa, irPara, pular };
+  return { irPara };
 }
 
 /** Curva da casa (expo-out leve) para as entradas presas ao scroll. */
 export function saida(x: number) {
   const t = Math.max(0, Math.min(1, x));
   return 1 - Math.pow(1 - t, 3);
-}
-
-/**
- * O BOTÃO "PULAR ESTA PARTE": flutuante, no canto de baixo, só enquanto a cena
- * está presa. Leva ao fim da seção. Fora da cena ele sai da árvore de foco
- * (`inert`) além de sumir.
- */
-export function BotaoPular({ visivel, aoPular }: { visivel: boolean; aoPular: () => void }) {
-  const { ui } = useContent();
-  return (
-    <button
-      type="button"
-      onClick={aoPular}
-      inert={!visivel}
-      aria-hidden={!visivel}
-      className={`botao-pular fixed right-6 bottom-6 z-[60] inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-cream/15 bg-ink-850/80 px-5 text-[14px] font-medium text-cream shadow-[0_10px_30px_rgb(0_0_0/0.4)] backdrop-blur-md transition-[opacity,translate] duration-300 hover:border-brand/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-        visivel ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
-      }`}
-    >
-      {ui.skip}
-      <ChevronDown aria-hidden className="h-4 w-4" />
-    </button>
-  );
 }

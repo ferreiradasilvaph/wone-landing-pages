@@ -1,0 +1,450 @@
+/* ==========================================================================
+   O FIO DA WONE (rodada L2) — `components/fio/*` e a margem do `Section`.
+
+   Substitui o campo de partículas de página inteira. Tudo aqui é traço: o
+   `stroke-dashoffset` de 1 → 0 desenha (uma vez, ao entrar na tela) e o SINAL
+   é um traço claro curto correndo pelo caminho — só enquanto a figura está à
+   vista (`data-fio-vivo`). Nenhum laço de JavaScript; com movimento reduzido,
+   a figura nasce desenhada e o sinal some.
+   ========================================================================== */
+
+.fio {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+  z-index: -1;
+  --fio-w: 1.2;
+  --fio-sw: 2.6;
+}
+
+.fio-t {
+  fill: none;
+  stroke: rgb(255 255 227 / 0.24);
+  stroke-width: var(--fio-w);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--fio-dur, 2.6s) cubic-bezier(0.55, 0.05, 0.2, 1) var(--d, 0s);
+}
+
+[data-fio-on] .fio-t {
+  stroke-dashoffset: 0;
+}
+
+/* O sinal: o mesmo traço claro (#fff4dc) que corre pelos anéis do logotipo. */
+.fio-s {
+  fill: none;
+  stroke: #fff4dc;
+  stroke-width: var(--fio-sw);
+  stroke-linecap: round;
+  stroke-dasharray: var(--sl, 0.045) 1.3;
+  stroke-dashoffset: var(--sl, 0.045);
+  opacity: 0;
+  transition: opacity 0.8s ease 1.2s;
+  animation: fio-sinal var(--sv, 6s) linear var(--sd, 0s) infinite;
+  animation-play-state: paused;
+}
+
+[data-fio-on][data-fio-vivo] .fio-s {
+  opacity: 0.85;
+  animation-play-state: running;
+}
+
+@keyframes fio-sinal {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* As famílias de cor. Creme fino é a regra; âmbar é o que a figura aponta;
+   o gradiente da marca só nos anéis. */
+.fio-creme .fio-t {
+  stroke: rgb(255 255 227 / 0.26);
+}
+.fio-ambar .fio-t,
+.fio-t.fio-ambar {
+  stroke: rgb(255 171 74 / 0.6);
+}
+.fio-fraco .fio-t,
+.fio-t.fio-fraco {
+  stroke-opacity: 0.5;
+}
+.fio-marca {
+  opacity: 0.62;
+}
+.fio-guia .fio-t {
+  stroke: rgb(255 255 227 / 0.06);
+}
+
+/* O trecho que AVANÇA (Como funciona): laranja, até o nó do passo ativo. */
+.fio-p {
+  fill: none;
+  stroke: #ff7700;
+  stroke-width: calc(var(--fio-w) * 1.5);
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-fio-on] .fio-p {
+  stroke-dashoffset: calc(1 - var(--p, 0));
+}
+
+/* Os nós: anéis em traço; o alcançado acende. */
+.fio-no .fio-t {
+  stroke: rgb(255 255 227 / 0.38);
+  transition:
+    stroke-dashoffset var(--fio-dur, 2.6s) cubic-bezier(0.55, 0.05, 0.2, 1) var(--d, 0s),
+    stroke 0.5s ease,
+    opacity 0.5s ease;
+}
+.fio-no-on .fio-t {
+  stroke: #ff7700;
+}
+.fio-no .fio-no-halo {
+  opacity: 0;
+}
+.fio-no-on .fio-no-halo {
+  opacity: 0.45;
+}
+
+/* ---------------------------------------------------------- por figura */
+
+/* Destaques: os anéis um pouco maiores que o painel, atrás do vidro. */
+.fio-aneis {
+  --fio-w: 2.2;
+  --fio-sw: 6;
+  left: -15%;
+  top: 50%;
+  width: 130%;
+  height: auto;
+  aspect-ratio: 898 / 582;
+  transform: translateY(-50%);
+}
+
+.fio-caminho {
+  --fio-w: 1.3;
+  --fio-sw: 3;
+}
+
+.fio-regua {
+  --fio-w: 1;
+  --fio-sw: 2.4;
+}
+.fio-cota {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fio-globo {
+  --fio-w: 1;
+  --fio-sw: 2.8;
+}
+.fio-grade .fio-t {
+  stroke: rgb(255 255 227 / 0.1);
+}
+.fio-rotas .fio-t {
+  stroke: rgb(255 171 74 / 0.26);
+  transition:
+    stroke-dashoffset var(--fio-dur, 2.6s) cubic-bezier(0.55, 0.05, 0.2, 1) var(--d, 0s),
+    stroke 0.6s ease;
+}
+.fio-rotas .fio-rota-on {
+  stroke: rgb(255 119 0 / 0.95);
+  stroke-width: 1.6;
+}
+.fio-pulso {
+  fill: none;
+  stroke: rgb(255 119 0 / 0.7);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+[data-fio-on][data-fio-vivo] .fio-pulso {
+  animation: fio-pulso 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+[data-fio-on][data-fio-vivo] .fio-pulso-chega {
+  animation-delay: 0.9s;
+}
+@keyframes fio-pulso {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.fio-grafico {
+  --fio-w: 1.2;
+  --fio-sw: 3;
+}
+
+.fio-cofre {
+  --fio-w: 0.8;
+  --fio-sw: 2.2;
+}
+
+.fio-premio {
+  --fio-w: 1.3;
+  --fio-sw: 3.2;
+}
+
+.fio-calmo {
+  --fio-w: 1;
+  --fio-sw: 2.4;
+}
+
+.fio-fecho {
+  --fio-w: 2.4;
+  --fio-sw: 7;
+}
+
+/* ---------------------------------------------------------- as zonas */
+
+/* Análises: o gráfico nasce no vão entre o título e o painel e passa por
+   trás dele. */
+.fio-grafico-pos {
+  left: -3%;
+  width: 106%;
+  top: -5rem;
+  height: 13rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+@media (min-width: 1024px) {
+  .fio-grafico-pos {
+    top: -6.5rem;
+    height: 19rem;
+  }
+}
+
+/* Segurança: à direita do título (desktop); no canto do kicker (celular). */
+.seg-fio-zona {
+  top: -0.5rem;
+  right: -0.5rem;
+  width: 7.5rem;
+  height: 7.5rem;
+  opacity: 0.7;
+}
+@media (min-width: 1024px) {
+  .seg-fio-zona {
+    top: -1.5rem;
+    right: 4%;
+    width: 17rem;
+    height: 17rem;
+    opacity: 1;
+  }
+}
+
+/* Prêmios: o anel e o pin sob o lead, no vão até a vitrine. */
+.premio-fio-zona {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .premio-fio-zona {
+    display: block;
+    right: 2%;
+    top: 9.5rem;
+    width: 24rem;
+    height: 11.5rem;
+  }
+}
+
+/* FAQ: o fio passa pela zona vazia à direita do título. */
+.faq-fio-zona {
+  top: 0.5rem;
+  right: 0;
+  width: 42%;
+  height: 8rem;
+}
+
+/* ---------------------------------------------------------- o rodapé */
+
+.rodape-fio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rodape-fio-linha {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, rgb(255 255 227 / 0), rgb(255 255 227 / 0.16) 30%, rgb(255 171 74 / 0.5));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.6s cubic-bezier(0.55, 0.05, 0.2, 1);
+}
+[data-fio-on] .rodape-fio-linha {
+  transform: none;
+}
+/* O sinal da linha: uma caixa da largura da linha com o brilho na ponta
+   direita, deslizando de −100% a 0 — `transform` só. */
+.rodape-fio-linha::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(to right, rgb(255 244 220 / 0) calc(100% - 72px), #fff4dc);
+  transform: translateX(-100%);
+  opacity: 0;
+}
+[data-fio-on][data-fio-vivo] .rodape-fio-linha::after {
+  animation: rodape-sinal 5.5s cubic-bezier(0.45, 0, 0.55, 1) 1.6s infinite;
+}
+@keyframes rodape-sinal {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  92% {
+    opacity: 0.85;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 0;
+  }
+}
+
+.fio-assinatura {
+  --fio-w: 58;
+  --fio-sw: 20;
+  width: 3.4rem;
+  height: auto;
+  flex: none;
+  overflow: visible;
+}
+.fio-assinatura .fio-chevron .fio-t {
+  stroke: #ffffe3;
+  stroke-width: 48;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fio-s,
+  .fio-pulso,
+  .rodape-fio-linha::after {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   A MARGEM: o fio desce pela borda esquerda da página, de seção em seção,
+   ligando uma figura à outra. Um nó (um anel pequeno) na altura do kicker de
+   cada seção. Só no desktop (no celular ficam só as figuras).
+
+   O DESENHO SEGUE A LEITURA: com `animation-timeline` de rolagem (CSS, sem
+   JavaScript), o fio está desenhado até a altura do meio da tela, e a "pena"
+   (o sinal) é a ponta dele. `transform` só — compositor. Sem suporte à linha
+   do tempo de rolagem, o fio fica inteiro e parado.
+   -------------------------------------------------------------------------- */
+.fio-margem {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .fio-margem {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: max(14px, calc((100% - 80rem) / 2 - 2.75rem));
+    width: 1px;
+    pointer-events: none;
+    z-index: -1;
+    view-timeline-name: --fio-margem;
+  }
+
+  .fio-margem-linha {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgb(255 171 74 / 0.3), rgb(255 255 227 / 0.12) 60%, rgb(255 171 74 / 0.24));
+    transform-origin: top;
+  }
+
+  .fio-margem-no {
+    position: absolute;
+    left: -5px;
+    top: calc(var(--secao-y) + 0.2rem);
+    width: 11px;
+    height: 11px;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 171 74 / 0.7);
+    background: #000;
+  }
+  section[data-section][class*="secao-curta"] .fio-margem-no {
+    top: calc(var(--secao-y-curta) + 0.2rem);
+  }
+
+  /* Na seção em que o fio nasce, ele começa nos anéis, não na borda. */
+  .fio-margem[data-fio-margem="nasce"] {
+    top: calc(var(--secao-y-curta) + 0.5rem);
+  }
+
+  .fio-margem-nasce {
+    position: absolute;
+    left: -13px;
+    top: -14px;
+    width: 27px;
+    height: auto;
+  }
+
+  .fio-margem-pena {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .fio-margem-pena::after {
+    content: "";
+    position: absolute;
+    left: -1px;
+    bottom: 0;
+    width: 3px;
+    height: 64px;
+    border-radius: 3px;
+    background: linear-gradient(to bottom, rgb(255 244 220 / 0), #fff4dc);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .fio-margem-linha {
+      animation: fio-desce linear both;
+      animation-timeline: --fio-margem;
+      animation-range: cover 50vh cover calc(100% - 50vh);
+    }
+    .fio-margem-pena {
+      animation: fio-pena linear none;
+      animation-timeline: --fio-margem;
+      animation-range: cover 50vh cover calc(100% - 50vh);
+    }
+  }
+}
+
+@keyframes fio-desce {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes fio-pena {
+  from {
+    opacity: 1;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

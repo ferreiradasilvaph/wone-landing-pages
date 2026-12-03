@@ -1,15 +1,12 @@
 /**
- * O SHADER DO GLOBO DE PARTÍCULAS, em pedaços de GLSL compartilhados pelos
- * dois globos da página: o do campo (`campo.ts`, Pagamentos) e o planeta do
- * hero (`hero/HeroGlobe3D.tsx`). Reforma, etapa 2 — pedido do dono: "o globo do
- * hero deve ser igual ao globo na seção de pagamentos, a mesma lógica".
+ * O SHADER DO GLOBO DE PARTÍCULAS do hero (`HeroGlobe3D.tsx`), em pedaços de
+ * GLSL. Até a rodada L2 era compartilhado com o campo de partículas de página
+ * inteira (o globo de Pagamentos); o campo saiu e o arquivo veio para o hero,
+ * intocado no que desenha: a COR, o PULSO dos sete países, o FEIXE, o FOCO e
+ * o CALOR do cursor. Quem usa declara os uniformes `uCreme`, `uFrio`, `uAmbar`
+ * e `uLaranja` antes de incluir este trecho.
  *
- * Os dois materiais mudam só no que é da câmera (perspectiva no campo,
- * ortográfica no hero); a COR, o PULSO dos sete países, o FEIXE, o FOCO e o
- * CALOR do cursor saem daqui, letra por letra. Quem usa declara os uniformes
- * `uCreme`, `uFrio`, `uAmbar` e `uLaranja` antes de incluir este trecho.
- *
- * Leve de propósito (só strings): o hero importa daqui sem puxar o campo.
+ * Leve de propósito (só strings).
  */
 /**
  * A FORMA da área do cursor (pedido do dono): 0 = círculo, 1 = losango. É o

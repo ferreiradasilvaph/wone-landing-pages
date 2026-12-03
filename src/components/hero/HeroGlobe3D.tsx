@@ -64,8 +64,8 @@ import {
 } from "./globeMath";
 import { nuvemDoPlaneta } from "./planeta";
 import { SP_MAPA } from "./spMapa";
-import { PAISES_CAMPO } from "../field/formas";
-import { FORMA_CURSOR_PADRAO, GLSL_GLOBO } from "../field/glslGlobo";
+import { PAISES_GLOBO } from "./globoNuvem";
+import { FORMA_CURSOR_PADRAO, GLSL_GLOBO } from "./glslGlobo";
 import SaoPauloTraco from "./SaoPauloTraco";
 import { GUARDA, instalaGuarda } from "./guardaShader";
 import { linear } from "./cidadeTraco";
@@ -326,10 +326,10 @@ const atmosferaFrag = /* glsl */ `
    zooms até a torre na cidade de SP".
 
    Os 5.458 pontos em grade da espiral de Fibonacci saíram. O planeta agora é a
-   MESMA nuvem do globo do campo (`field/formas.ts`, `geraGlobo`: terra pela
-   máscara, mar fraco, graticule, halo de pontos soltos, aglomerados e feixes
-   nos sete países), com o MESMO sorteio e o MESMO shader de cor (os trechos de
-   `field/glslGlobo.ts`). O que é do hero continua do hero: a câmera ortográfica
+   nuvem de `globoNuvem.ts` (`geraGlobo`: terra pela máscara, mar fraco,
+   graticule, halo de pontos soltos, aglomerados e feixes nos sete países —
+   até a L2 ela vinha do campo de página inteira, que saiu), com o shader de
+   cor de `glslGlobo.ts`. O que é do hero continua do hero: a câmera ortográfica
    (é ela que mantém pinos, rede, cometa e o mergulho colados), o voo, o país da
    vez, o mergulho em São Paulo.
 
@@ -1291,7 +1291,7 @@ function Planeta({
       cidade.current = q.cidade;
       const mt = terra.current?.material as ShaderMaterial | undefined;
       /* Na ORDEM DE PAGAMENTOS (a do gerador), não na fila do voo. */
-      if (mt) mt.uniforms.uFoco.value = PAISES_CAMPO.indexOf((q.codigos[q.cidade] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
+      if (mt) mt.uniforms.uFoco.value = PAISES_GLOBO.indexOf((q.codigos[q.cidade] ?? "") as (typeof PAISES_GLOBO)[number]) + 1;
       montaFlash(q, cena3d, flash3d);
       c3.pinta(q.codigos[q.cidade] ?? "");
       /* A ONDA nasce no país novo e corre pela superfície (ver `globoOnda`). */
@@ -1362,7 +1362,7 @@ function Planeta({
       hoverK.current += (alvoHover - hoverK.current) * kh;
       if (q.hover >= 0) {
         mTerra.uniforms.uHover.value =
-          PAISES_CAMPO.indexOf((q.codigos[q.hover] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
+          PAISES_GLOBO.indexOf((q.codigos[q.hover] ?? "") as (typeof PAISES_GLOBO)[number]) + 1;
       }
       mTerra.uniforms.uHoverK.value = hoverK.current;
 

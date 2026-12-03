@@ -5,6 +5,7 @@ import { Section } from "./Section";
 import { SectionHead } from "./SectionHead";
 import { DashboardPreview } from "./DashboardPreview";
 import { Desdobra } from "./revelar/Desdobra";
+import { FioGrafico } from "./fio/figuras";
 
 /**
  * Análises: cabeçalho da variante A (título à esquerda, lead ao lado com a
@@ -23,7 +24,7 @@ export function AnalyticsSection() {
   const { analytics } = useContent();
 
   return (
-    <Section anchor="analises" luz="centro" stage={{ forma: "espaco", opacidade: 0.4 }}>
+    <Section anchor="analises" luz="centro">
       <SectionHead
         id="analises"
         variant="A"
@@ -34,7 +35,10 @@ export function AnalyticsSection() {
 
       {/* Do cabeçalho até a demo: 56px no desktop, 40 no celular (a régua da
           espec, igual em todas as seções). */}
-      <div className="mt-10 lg:mt-14">
+      <div className="relative isolate mt-10 lg:mt-14">
+        {/* O FIO (L2): vira a linha de um gráfico subindo, sobre três réguas —
+            nasce no vão entre o título e o painel e passa por trás dele. */}
+        <FioGrafico className="fio-grafico-pos" />
         {/* Reforma, etapa 2: o painel se desdobra com a rolagem. */}
         <Desdobra>
           <DashboardPreview />

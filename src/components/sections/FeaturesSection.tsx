@@ -3,26 +3,32 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "@/i18n";
 import { FeatureCarousel, FeatureMockup } from "@/components/FeatureCarousel";
-import { BotaoPular, usePresaMedia, useTrilhoPreso } from "@/components/presa/CenaPresa";
+import { usePresaMedia } from "@/components/presa/CenaPresa";
 import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
 import { Fade } from "@/components/revelar/Revelar";
-import { atributosPalco } from "@/components/field/palco";
+import { FioRegua } from "@/components/fio/figuras";
 
 /**
  * Os dez recursos, um por vez, no carrossel (variante C: cabeçalho invertido,
  * demo larga embaixo).
  *
  * O estado de qual card está no centro mora AQUI, e não no carrossel, porque
- * duas peças o usam: o carrossel e o índice 01–10 ao lado do título. O índice é
- * o que a referência põe na coluna estreita da variante invertida — uma lista
- * numerada que também é o sumário da seção: dá para ver os dez nomes sem
- * esperar o rodízio passar por eles.
+ * três peças o usam: o carrossel, o índice 01–10 ao lado do título e a régua
+ * do fio. O índice é uma lista numerada que também é o sumário da seção: dá
+ * para ver os dez nomes sem esperar o rodízio passar por eles.
  *
  * Desde 18/10 ele também é o lugar onde se VÊ o rodízio andar: o marcador de
  * 1px desliza do item que sai para o item que entra (leva 2). Antes, com o
  * carrossel passando de card sozinho a cada 4,5s, o que mudava de cor estava a
  * 600px do que se estava olhando e nada ligava uma coisa à outra.
+ *
+ * L2 — A COMPOSIÇÃO VOLTOU A SER A DA WONE. Na reforma o desktop largo tinha
+ * virado uma LISTA PRESA numerada com a prévia à direita (e um botão flutuante
+ * de pular) — a composição da página de referência, reprovada por semelhança.
+ * Saiu: em todo desktop vale a estrutura original (índice 5×2 ao lado do
+ * título, o carrossel largo embaixo), com o acabamento de vidro novo, e entre
+ * os dois o FIO vira régua técnica — a cota desliza até o recurso da vez.
  *
  * `overflow-x-clip` na seção é o que deixa o carrossel sangrar além do
  * container sem abrir barra de rolagem horizontal na página.
@@ -30,12 +36,9 @@ import { atributosPalco } from "@/components/field/palco";
 export function FeaturesSection() {
   const { features } = useContent();
   const [active, setActive] = useState(0);
-  /* Onde o carrossel aparece: `lg` para cima e fora da consulta da cena presa
-     (a mesma divisão do CSS, `.rec-*` em `globals.css`). `false` no servidor e
-     na hidratação. */
-  const largo = usePresaMedia("(min-width: 1024px)");
-  const presa = usePresaMedia();
-  const carrossel = largo && !presa;
+  /* Onde o carrossel aparece: `lg` para cima (a mesma divisão do CSS, `.rec-*`
+     em `globals.css`). `false` no servidor e na hidratação. */
+  const carrossel = usePresaMedia("(min-width: 1024px)");
 
   /** Os dez `<span>` de título do índice: é neles que o marcador se mede. */
   const titulosRef = useRef<(HTMLElement | null)[]>([]);
@@ -131,11 +134,6 @@ export function FeaturesSection() {
 
   return (
     <Section anchor="recursos" luz="dir" className="overflow-x-clip">
-      {/* ACABAMENTO S4: o campo tem um palco por trecho (cabeçalho, lista presa,
-          pilha do celular), e a seção em si não tem nenhum — uma forma na
-          seção inteira somaria peso com a da lista e deixaria o enxame em
-          redemoinho o tempo todo. */}
-      <div {...atributosPalco({ forma: "espaco", opacidade: 0.35, mo: 0.25 })}>
       <SectionHead
         variant="C"
         id="recursos"
@@ -146,15 +144,14 @@ export function FeaturesSection() {
           /* Duas colunas de cinco, não dez linhas de 24px: cada item precisa de
              44px de alvo (portão de acessibilidade), e dez linhas de 44 dariam
              440px de índice — mais alto que o palco que ele comanda. Em 5×2 o
-             bloco fecha em 220px, com os números em coluna como na referência.
+             bloco fecha em 220px.
 
              O `hidden lg:block` (e o `mt-1`) subiram da `<ol>` para o WRAPPER,
              que entrou por causa do marcador: filho de `<ol>` tem de ser
              `<li>`, então o fio não pode morar dentro da lista. O wrapper é o
              `relative` contra o qual as medidas são tomadas, e abaixo de lg ele
              é o que desliga o índice inteiro — a seção ali é uma coluna só, e o
-             índice sairia entre o título e o carrossel repetindo o que a barra
-             de progresso do próprio carrossel já diz. */
+             índice sairia entre o título e a pilha repetindo os mesmos nomes. */
           <div ref={trilhoRef} className="rec-indice relative mt-1 hidden lg:block">
             <ol className="grid grid-flow-col grid-rows-5 justify-start gap-x-8">
               {features.items.map((item, index) => {
@@ -198,18 +195,23 @@ export function FeaturesSection() {
         }
       />
 
+      {/* O FIO (L2): a régua técnica dos dez recursos, entre o cabeçalho e o
+          carrossel. A cota desliza até o recurso da vez. Só do `lg` para cima
+          (no celular a pilha já numera cada um). */}
+      <div aria-hidden className="relative isolate mt-10 hidden aspect-[1248/90] lg:block">
+        <FioRegua ativo={active} className="inset-0 h-full w-full" />
       </div>
+
       {/* h7-E, DESEMPENHO: o carrossel só existe onde ele aparece (de `lg` para
-          cima, fora da cena presa). Ele e a lista presa eram ~450 elementos
-          escondidos por CSS no celular — hidratados assim mesmo, na mesma
-          tarefa que o resto da página. O HTML do servidor leva a PILHA (todos
-          os títulos e descrições, que é o que o celular mostra); o carrossel
-          monta depois da hidratação, bem abaixo da primeira dobra. */}
-      <div className="rec-carrossel mt-10 lg:mt-14">
+          cima). Ele era ~450 elementos escondidos por CSS no celular —
+          hidratados assim mesmo, na mesma tarefa que o resto da página. O HTML
+          do servidor leva a PILHA (todos os títulos e descrições, que é o que
+          o celular mostra); o carrossel monta depois da hidratação, bem abaixo
+          da primeira dobra. */}
+      <div className="rec-carrossel mt-10 lg:mt-6">
         {carrossel && <FeatureCarousel active={active} onSelect={setActive} />}
       </div>
       <ListaEmpilhada />
-      <ListaPresa />
     </Section>
   );
 }
@@ -224,7 +226,7 @@ export function FeaturesSection() {
 function ListaEmpilhada() {
   const { features } = useContent();
   return (
-    <ol className="rec-pilha mt-10 flex-col gap-10" {...atributosPalco({ forma: "espaco", opacidade: 0.35, mo: 0.25 })}>
+    <ol className="rec-pilha mt-10 flex-col gap-10">
       {features.items.map((item, i) => (
         <PilhaItem key={item.id} id={item.id} index={i} titulo={item.title} descricao={item.description} />
       ))}
@@ -265,117 +267,5 @@ function PilhaItem({ id, index, titulo, descricao }: { id: string; index: number
         {descricao}
       </Fade>
     </li>
-  );
-}
-
-/**
- * RECURSOS COMO LISTA PRESA (reforma, etapa 2) — só na consulta da cena presa
- * (`QUERY_PRESA`, desktop largo e alto, com movimento); fora dela continua o
- * carrossel. O CSS decide qual dos dois aparece (`.rec-*` em `globals.css`),
- * então o HTML do servidor é o mesmo nos dois lados.
- *
- * Itens numerados à esquerda; a descrição do ativo aparece numa área reservada
- * logo abaixo da lista (troca por opacidade + desfoque, sem mudar altura); à
- * direita a prévia — a MESMA placa do carrossel (`FeatureMockup`) — troca com
- * fade, escala e desfoque. O item ativo segue a rolagem, e clicar num item rola
- * até o trecho dele.
- */
-function ListaPresa() {
-  const { features } = useContent();
-  const itens = features.items;
-  const presa = usePresaMedia();
-  const trilho = useRef<HTMLDivElement>(null);
-  const [ativo, setAtivo] = useState(0);
-  const cena = useTrilhoPreso(trilho, presa, ({ p }) => {
-    const i = Math.min(itens.length - 1, Math.floor(p * itens.length));
-    setAtivo((a) => (a === i ? a : i));
-  });
-  const irPara = (i: number) => cena.irPara((i + 0.5) / itens.length);
-
-  return (
-    <div
-      ref={trilho}
-      className="rec-trilho"
-      style={{ ["--rec-n" as string]: itens.length }}
-      /* A marca de partículas mora ATRÁS do cartão de demonstração, no centro
-         da coluna da direita (o quadro é `sticky`, então frações da janela
-         servem: x 0,19 é o meio da coluna de 7fr na régua de 80rem, e −0,04 é
-         o meio do quadro abaixo do header). Maior que o cartão: os anéis
-         aparecem em volta do vidro, como uma auréola. */
-      {...atributosPalco({ forma: "marca", x: 0.19, y: -0.04, escala: 1.3, opacidade: 0.6 })}
-    >
-      {/* h7-E: o miolo só monta na cena presa. A altura do trilho vem do CSS
-          (`--rec-n` × 45vh), não do conteúdo: montar depois não desloca nada;
-          fora dela o trilho é `display: none` e o miolo eram ~240 elementos
-          hidratados à toa. */}
-      {presa && (
-      <div className="rec-quadro">
-        <div>
-        <ol className="rec-lista">
-          {itens.map((item, i) => {
-            const on = i === ativo;
-            return (
-              <li key={item.id} className="rec-item item item-traco" data-on={on ? "" : undefined}>
-                <button
-                  type="button"
-                  aria-current={on ? "true" : undefined}
-                  aria-expanded={on}
-                  aria-controls={`rec-desc-${item.id}`}
-                  onClick={() => irPara(i)}
-                  className="flex w-full cursor-pointer items-baseline gap-4 py-2.5 pr-3 pl-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  <span className={`tnum text-[13px] font-semibold ${on ? "text-brand" : "text-faint"}`}>
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className={`text-[17px] font-semibold transition-colors duration-300 ${on ? "text-cream" : "text-faint"}`}>
-                    {item.title}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-        {/* ACABAMENTO P6 (CLS): a descrição do ativo NÃO abre mais dentro do item
-            (o acordeão empurrava os vizinhos a cada troca — 0,005 de CLS por
-            troca, contado na rolagem). Agora as dez descrições moram empilhadas
-            numa ÁREA RESERVADA abaixo da lista (`.rec-descs`, uma célula de grid:
-            a altura é a da mais longa) e só trocam por opacidade/desfoque. A
-            lista tem altura fixa; nada se desloca. */}
-        <div className="rec-descs">
-          {itens.map((item, i) => (
-            <p
-              key={item.id}
-              id={`rec-desc-${item.id}`}
-              className="rec-desc pr-4 pl-[3.25rem] text-[15px] leading-[1.5] text-muted"
-              data-on={i === ativo ? "" : undefined}
-              aria-hidden={i === ativo ? undefined : true}
-            >
-              {item.description}
-            </p>
-          ))}
-        </div>
-        </div>
-        <div aria-hidden className="rec-previa">
-          {itens.map((item, i) => (
-            <div
-              key={item.id}
-              className="rec-cartao vidro p-6"
-              data-on={i === ativo ? "" : undefined}
-              data-feat={i === ativo && presa ? "1" : "0"}
-            >
-              <div className="rec-mock">
-                <FeatureMockup id={item.id} index={i} isCenter={i === ativo} />
-              </div>
-              <div className="mt-6 flex items-baseline gap-3">
-                <span className="tnum text-[13px] font-semibold text-brand">{String(i + 1).padStart(2, "0")}</span>
-                <p className="t-h3 text-cream">{item.title}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      )}
-      <BotaoPular visivel={cena.presa} aoPular={cena.pular} />
-    </div>
   );
 }

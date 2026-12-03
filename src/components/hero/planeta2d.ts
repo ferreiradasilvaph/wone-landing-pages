@@ -21,7 +21,7 @@ const LARANJA = "#ff7700";
    O shader do 3D pinta cada ponto com `globoRepouso(h)` (âmbar embaixo, um frio
    discreto no meio, creme no alto, tudo puxado para o creme), as brasas em
    laranja, os aglomerados dos sete países em laranja cheio e os feixes do
-   âmbar ao laranja (ver `field/glslGlobo.ts`). Aqui a mesma conta é feita UMA
+   âmbar ao laranja (ver `hero/glslGlobo.ts`). Aqui a mesma conta é feita UMA
    vez por ponto, em espaço linear como no three, e a cor cai num de dez
    baldes: seis degraus de altura, a brasa, o aglomerado e dois tons de feixe.
    O alfa, que muda com o giro (profundidade, borda, pulso), cai em oito

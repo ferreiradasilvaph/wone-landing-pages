@@ -1546,8 +1546,6 @@ export const pt = {
     pause: "pausar",
     play: "retomar",
     simulation: "Simulação",
-    /** O botão que salta as cenas presas ao scroll (reforma, etapa 2). */
-    skip: "Pular esta parte",
     of: "de",
   },
 

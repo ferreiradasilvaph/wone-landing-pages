@@ -190,7 +190,7 @@ export function AwardsPrefaceSection() {
   };
 
   return (
-    <Section anchor="premios-previa" luz="quente" short stage={{ forma: "espaco", opacidade: 0.5 }}>
+    <Section anchor="premios-previa" luz="quente" short fio="nasce">
       <SectionHead
         variant="A"
         id="premios-previa"

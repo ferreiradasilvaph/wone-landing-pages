@@ -3,9 +3,8 @@
 import { useContent } from "@/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 import { TextLink } from "./TextLink";
-import { WoneLogo, WonePalavra } from "./WoneMark";
-import { atributosPalco } from "./field/palco";
-
+import { WoneLogo } from "./WoneMark";
+import { AssinaturaRodape } from "./fio/figuras";
 
 /**
  * Link de rodapé: 14px.
@@ -78,9 +77,8 @@ export function SiteFooter() {
   ].filter((item) => item.href !== "");
 
   return (
-    /* Sem fundo próprio desde a etapa 1 da reforma (o preto é o do `body`, e o
-       campo de partículas aparece a 15%). */
-    <footer className="relative overflow-hidden pt-16" {...atributosPalco({ forma: "espaco", opacidade: 0.15 })}>
+    /* Sem fundo próprio desde a etapa 1 da reforma: o preto é o do `body`. */
+    <footer className="relative overflow-hidden pt-16 pb-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
           className={`grid gap-8 md:gap-10 ${
@@ -204,15 +202,12 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* O "wone" DO PÉ (h7-E): o traço único do próprio logotipo
-          (`WonePalavra`), da largura do conteúdo, a 7% de creme. Até a h7-D era
-          "WONE" em Geist Pixel — a tipografia da referência, não a da Wone —,
-          e saiu junto com a família. A janela de recorte mostra ~70% da altura
-          das letras, como se a palavra afundasse no chão da página; é vetor
-          dentro do HTML, com proporção fixa: nenhum pedido de rede, nenhum
-          deslocamento. Decorativo: o nome já está no logotipo lá em cima. */}
-      <div className="mx-auto mt-8 h-[clamp(3.5rem,11vw,11rem)] max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-8">
-        <WonePalavra className="rodape-marca block h-auto w-full" />
+      {/* A ASSINATURA (L2): o fio da Wone atravessa o pé da página e termina
+          fechando os anéis da marca, pequenos. Até aqui era a palavra "wone"
+          gigante cortada na base (h7-E) — a composição da referência, e saiu.
+          Decorativo: o nome já está no logotipo lá em cima. */}
+      <div className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <AssinaturaRodape />
       </div>
     </footer>
   );

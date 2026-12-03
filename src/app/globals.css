@@ -4,6 +4,7 @@
 @import "./aparelho.css";
 @import "./leva1.css";
 @import "./leva2.css";
+@import "./fio.css";
 
 /* ==========================================================================
    Wone — sistema visual
@@ -1497,27 +1498,6 @@ html.wone-entrando .facts-ent-base {
 }
 
 /* --------------------------------------------------------------------------
-   O canvas do campo (`field/CampoHome.tsx`).
-
-   `z-index: -1` no contexto da raiz: pinta DEPOIS do fundo do `body` (que o
-   navegador propaga para a tela) e ANTES de qualquer bloco do conteúdo. Nasce
-   transparente e entra em 1,6 s quando o primeiro quadro está desenhado.
-   -------------------------------------------------------------------------- */
-.campo-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.6s var(--ease-out-expo);
-}
-.campo-canvas[data-on] {
-  opacity: 1;
-}
-
-/* --------------------------------------------------------------------------
    Lenis (`RolagemSuave.tsx`). A rolagem suave nativa do `html` brigaria com a
    dele; com a classe `.lenis` no `<html>` ela sai.
    -------------------------------------------------------------------------- */
@@ -1644,11 +1624,6 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
    granulada onde a partícula passava; a marca agora tem zona própria (ver
    `WaitlistSection`) e o título é creme chapado sobre o preto. */
 
-/* O "wone" do rodapé: o traço do logotipo (`WonePalavra`), a 7% de creme. */
-.rodape-marca {
-  color: color-mix(in oklab, var(--cream) 7%, transparent);
-}
-
 /* --------------------------------------------------------------------------
    REFORMA, ETAPA 2 — PAGAMENTOS: chips de país e o pino do globo de partículas
    (`pagamentos/PaisesFoco.tsx`, `pagamentos/PinoPais.tsx`).
@@ -1679,45 +1654,19 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
   }
 }
 
+/* L2: o pino não é mais `fixed` nem segue um globo WebGL quadro a quadro: ele
+   mora DENTRO da caixa do globo em linha (`FioGlobo`), na posição do país
+   projetada uma vez (`--px`/`--py`, em % da caixa). O anel do país é traço
+   do próprio SVG. */
 .pino-pais {
-  transition: opacity 260ms linear;
-  will-change: transform, opacity;
-}
-
-.pino-pais-ponto {
   position: absolute;
-  left: -4px;
-  top: -4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: #ffffe3;
-  box-shadow: 0 0 0 2px #ff7700, 0 0 14px 2px rgb(255 119 0 / 0.55);
+  left: var(--px);
+  top: var(--py);
+  width: 0;
+  height: 0;
 }
 
-.pino-pais-anel {
-  position: absolute;
-  left: -14px;
-  top: -14px;
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
-  border: 1px solid rgb(255 119 0 / 0.7);
-  animation: pino-anel 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-@keyframes pino-anel {
-  from {
-    transform: scale(0.4);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-
-/* O fio sobe do ponto até o pé do cartão, laranja embaixo e creme em cima. */
+/* O fio sobe do país até o pé do cartão, laranja embaixo e creme em cima. */
 .pino-pais-fio {
   position: absolute;
   left: -0.5px;
@@ -1742,6 +1691,11 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
   animation: cartao-pais 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.pino-pais-esq .pino-pais-cartao {
+  left: auto;
+  right: -12px;
+}
+
 @keyframes cartao-pais {
   from {
     filter: blur(8px);
@@ -1757,7 +1711,6 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
 
 @media (prefers-reduced-motion: reduce) {
   .chip-pais-barra,
-  .pino-pais-anel,
   .pino-pais-cartao,
   .linha-foco {
     animation: none;
@@ -1777,9 +1730,11 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
 }
 
 @media (min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  /* L2: 340vh → 270vh. O botão flutuante "pular esta parte" saiu (era o da
+     referência); sem ele, a cena presa encurtou para não pedir paciência. */
   .hiw-trilho {
     position: relative;
-    height: 340vh;
+    height: 270vh;
     margin-top: 2rem;
   }
 
@@ -1819,13 +1774,10 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
 }
 
 /* --------------------------------------------------------------------------
-   REFORMA, ETAPA 2 — RECURSOS COMO LISTA PRESA (`FeaturesSection`)
-   Mesma consulta de `QUERY_PRESA`. Fora dela a lista nem aparece e o
-   carrossel de sempre continua.
+   RECURSOS (`FeaturesSection`). A lista presa do desktop largo (reforma,
+   etapa 2) saiu na L2: era a composição da referência. Fica a divisão
+   carrossel (lg+) × pilha (celular).
    -------------------------------------------------------------------------- */
-.rec-trilho {
-  display: none;
-}
 
 /* ETAPA 3, A6 — no celular (abaixo de `lg`) a LISTA EMPILHADA toma o lugar do
    carrossel. A placa de prévia tem altura própria (no carrossel ela é 45% do
@@ -1853,142 +1805,6 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
 
   .rec-pilha-previa:empty {
     display: none;
-  }
-}
-
-@media (min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
-  .rec-carrossel,
-  .rec-indice {
-    display: none !important;
-  }
-
-  .rec-trilho {
-    display: block;
-    position: relative;
-    height: calc(var(--rec-n, 10) * 45vh);
-    margin-top: 2rem;
-  }
-
-  .rec-quadro {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    padding-top: 64px;
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 2rem;
-    align-items: center;
-  }
-
-  .rec-lista {
-    border-top: 1px solid var(--line, rgb(255 255 255 / 0.08));
-  }
-
-  .rec-item {
-    border-bottom: 1px solid var(--line, rgb(255 255 255 / 0.08));
-  }
-
-  /* ACABAMENTO P6 (CLS): as descrições não abrem mais dentro do item. Ficam
-     empilhadas numa célula de grid abaixo da lista — a área tem a altura da
-     mais longa desde o primeiro quadro — e só a do ativo aparece. Troca só por
-     opacidade/desfoque/transform: nenhum vizinho se desloca. */
-  .rec-descs {
-    display: grid;
-    margin-top: 1.25rem;
-  }
-
-  .rec-desc {
-    grid-area: 1 / 1;
-    opacity: 0;
-    visibility: hidden;
-    filter: blur(6px);
-    transform: translateY(6px);
-    transition:
-      opacity var(--t-medio, 380ms) ease,
-      filter var(--t-medio, 380ms) ease,
-      transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 0s linear var(--t-medio, 380ms);
-  }
-
-  .rec-desc[data-on] {
-    opacity: 1;
-    visibility: visible;
-    filter: blur(0);
-    transform: none;
-    transition-delay: 0s;
-  }
-
-  /* ACABAMENTO S4: o cartão ganhou PALCO. Era 26rem de largura perdido no
-     meio de uma coluna de 691px; agora ocupa a coluna (34rem), o conteúdo da
-     demonstração sobe 30% por `zoom` (a maquete foi desenhada para o card de
-     16rem do carrossel — `zoom` reescala a caixa inteira, com o texto nítido),
-     e o vidro inclina numa perspectiva curta, com um pedestal de luz embaixo. */
-  .rec-previa {
-    position: relative;
-    height: min(34rem, calc(100vh - 140px));
-    display: grid;
-    place-items: center;
-    perspective: 1600px;
-    perspective-origin: 30% 40%;
-  }
-
-  .rec-previa::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 2%;
-    width: min(34rem, 90%);
-    height: 4.5rem;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in oklab, var(--brand) 26%, transparent),
-      color-mix(in oklab, var(--brand) 7%, transparent) 55%,
-      transparent
-    );
-    pointer-events: none;
-  }
-
-  .rec-cartao {
-    grid-area: 1 / 1;
-    width: min(34rem, 100%);
-    opacity: 0;
-    transform: rotateY(-14deg) rotateX(6deg) scale(0.94) translateY(16px);
-    filter: blur(10px);
-    transition:
-      opacity 420ms ease,
-      transform 640ms cubic-bezier(0.22, 1, 0.36, 1),
-      filter 420ms ease;
-    pointer-events: none;
-  }
-
-  .rec-cartao[data-on] {
-    opacity: 1;
-    transform: rotateY(-7deg) rotateX(3deg);
-    filter: blur(0);
-  }
-
-  /* Altura igual nos dez (a maquete mais curta não deixa o cartão encolher
-     a cada troca) e a maquete enche o que sobra acima do título. */
-  .rec-cartao {
-    display: flex;
-    flex-direction: column;
-    height: min(23rem, calc(100vh - 230px));
-  }
-
-  .rec-mock {
-    zoom: 1.3;
-    flex: 1;
-    min-height: 0;
-  }
-
-  .rec-mock > div {
-    height: 100%;
-  }
-
-  .rec-item {
-    border-radius: 0;
   }
 }
 

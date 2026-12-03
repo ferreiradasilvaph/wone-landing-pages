@@ -7,6 +7,7 @@ import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
 import { TEXT_LINK } from "@/components/cta";
 import { TELEGRAM_URL, WaitlistForm } from "@/components/WaitlistForm";
+import { FioFecho } from "@/components/fio/figuras";
 
 /**
  * O fecho: o que acontece depois do cadastro, em três linhas "termo —
@@ -128,30 +129,6 @@ export function WaitlistSection() {
     <Section
       anchor="fila-de-espera"
       luz="centro"
-      /* A marca da Wone em partículas, ATRÁS DO TÍTULO PIXEL (etapa 3, A5):
-         ela segue o centro dele na tela (`ancora`) e mede 0,54 — a ~0,9 de
-         antes ela descia até os campos Nome e E-mail do formulário. A 0,54
-         ela mede ~190 px de altura a 1528×732, contra 109 do título. No
-         celular (`ms`) 0,48: a 0,6 ela cobria a lista "Cadastro/Levas". */
-      /* ACABAMENTO S4: a marca SAIU de trás do título pixel. Lá ela embolava
-         com as letras (o `difference` invertia a letra onde a partícula
-         clareava, e "A LEVA É POR ORDEM." ficava ilegível e marrom). Agora ela
-         tem zona própria, na coluna da esquerda, abaixo da lista — o espaço
-         que o formulário, mais alto, deixava vazio. No celular a zona some e a
-         marca fica fraca atrás do painel do formulário. */
-      stage={{
-        forma: "marca",
-        ancora: ".fila-campo-zona",
-        ajusta: true,
-        escala: 0.8,
-        opacidade: 0.85,
-        mx: 0,
-        /* No celular a marca desce para trás do painel do formulário: a −0,12
-           ela caía em cima de "chega por e-mail", na lista. */
-        my: -0.34,
-        ms: 0.55,
-        mo: 0.22,
-      }}
     >
       {/* O FECHAMENTO (h7-E): as três frases de `cta.titleLines`, todas à
           vista, na Unbounded — a fonte de exibição do hero —, uma por linha,
@@ -218,9 +195,13 @@ export function WaitlistSection() {
             </div>
           ))}
         </dl>
-        {/* A zona da marca de partículas (ver o `stage` da seção). Vazia de
-            texto por definição; só existe a partir de `lg`. */}
-        <div aria-hidden className="fila-campo-zona mt-10 hidden h-56 lg:block" />
+        {/* O FECHO DO FIO (L2): a linha que desceu a página inteira chega pela
+            esquerda e fecha os anéis da marca, com o sinal entrando neles. Na
+            coluna da esquerda, abaixo da lista — o espaço que o formulário,
+            mais alto, deixava vazio. No celular, menor, depois da lista. */}
+        <div aria-hidden className="fila-fio-zona relative isolate mt-10 h-40 lg:h-56">
+          <FioFecho className="inset-0 h-full w-full" />
+        </div>
       </SectionHead>
     </Section>
   );

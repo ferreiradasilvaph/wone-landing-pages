@@ -7,9 +7,9 @@ import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
 import { TrackingFlow } from "@/components/TrackingFlow";
 import { useContagem } from "@/lib/useContagem";
-import { atributosPalco } from "@/components/field/palco";
 import { PaisesChips, usePaisEmFoco } from "@/components/pagamentos/PaisesFoco";
 import { PinoPais } from "@/components/pagamentos/PinoPais";
+import { FioGlobo } from "@/components/fio/figuras";
 
 /* O CURSO DA CASCATA DAS GARANTIAS, em ms: 3 × 80 de atraso entre os quatro
    numerais, mais os 480 que cada um leva para assentar de laranja em `faint`. É
@@ -46,34 +46,18 @@ export function PaymentsSection() {
   const garantias = useRef<HTMLOListElement>(null);
   const { t, animar } = useContagem(garantias, GARANTIAS_MS, { amount: 0.3 });
 
-  /* A PRIMEIRA DOBRA (reforma, etapa 2): cabeçalho e chips à esquerda, o globo
-     de partículas à direita, com palco próprio. Um contador só (`ativo`) manda
-     no chip aceso, no país que o globo traz à frente e no ponto da tabela. */
+  /* A PRIMEIRA DOBRA (reforma, etapa 2; globo em linha desde a L2): cabeçalho
+     e chips à esquerda, o globo à direita. Um contador só (`ativo`) manda no
+     chip aceso, na rota que acende no globo e no ponto da tabela. */
   const dobra = useRef<HTMLDivElement>(null);
   const foco = usePaisEmFoco(dobra, payments.table.countries.length);
+  const codigos = payments.table.countries.map((c) => c.code);
 
   return (
     <Section anchor="pagamentos" luz="dir">
       <div
         ref={dobra}
         /* O globo dos sete países, À DIREITA e grande: a dobra é dele. */
-        /* ACABAMENTO S4: o globo segue a ZONA reservada à direita do
-           cabeçalho (`.pag-globo-zona`), e não mais uma fração fixa da janela.
-           Era a fração fixa que o deixava parado no lugar enquanto a tabela
-           subia por cima dele; ancorado, ele sobe junto com o cabeçalho e sai
-           de cena antes de a tabela chegar. */
-        {...atributosPalco({
-          forma: "globo",
-          ancora: ".pag-globo-zona",
-          ajusta: true,
-          x: 0.03,
-          escala: 0.78,
-          opacidade: 0.95,
-          mx: 0,
-          my: 0.18,
-          ms: 0.6,
-          mo: 0.14,
-        })}
         className="lg:flex lg:min-h-[min(44rem,calc(100svh-7rem))] lg:items-center"
       >
         <div className="w-full">
@@ -84,7 +68,20 @@ export function PaymentsSection() {
             title={payments.title}
             caps
             lead={payments.lead}
-            aside={<div aria-hidden className="pag-globo-zona hidden h-full min-h-[26rem] lg:block" />}
+            aside={
+              /* O FIO (L2): o globo em linha — meridianos, paralelos e as rotas
+                 de São Paulo até cada país; a do país da vez acende e o sinal
+                 corre por ela. No celular ele vem depois dos chips, menor e sem
+                 o cartão (os chips já dizem o país). */
+              <div className="pag-globo-zona flex h-full items-center justify-center pt-6 lg:pt-0">
+                <div className="relative isolate aspect-square w-full max-w-[17rem] lg:max-w-[31rem]">
+                  <FioGlobo codigos={codigos} ativo={foco.ativo} className="inset-0 h-full w-full" />
+                  <div className="hidden lg:contents">
+                    <PinoPais indice={foco.ativo} />
+                  </div>
+                </div>
+              </div>
+            }
           >
             <PaisesChips
               ativo={foco.ativo}
@@ -95,12 +92,8 @@ export function PaymentsSection() {
           </SectionHead>
         </div>
       </div>
-      <PinoPais ligado />
 
-      {/* A tabela, logo abaixo. SEM forma própria no campo desde o acabamento
-          S4: o globo atrás dela, mesmo apagado, cruzava as linhas e a nota
-          "Checkout próprio em cada país"; agora o globo sai com o cabeçalho e
-          a tabela é um painel de vidro sobre o preto. */}
+      {/* A tabela, logo abaixo: um painel de vidro sobre o preto. */}
       <div className="mt-10 lg:mt-6">
         <CheckoutBoard destaque={foco.ativo} aoEscolher={foco.setAtivo} />
       </div>

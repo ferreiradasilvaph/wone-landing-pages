@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { FlagMark } from "@/components/FlagMark";
 import { useContent } from "@/i18n";
-import { focarPais } from "@/components/field/ponte";
 
 /** O rodízio dos países em foco, em ms. */
 export const RODIZIO_MS = 2600;
@@ -11,21 +10,17 @@ export const RODIZIO_MS = 2600;
 /**
  * O CONTADOR ÚNICO dos países em foco de Pagamentos (reforma, etapa 2).
  *
- * Um número só manda em três coisas: o chip aceso, o país que o globo de
- * partículas gira até a frente (`focarPais`) e a linha destacada da tabela. O
- * rodízio anda sozinho a cada 2,6 s enquanto a primeira dobra da seção está
- * ≥ 35% à vista; passar o mouse, focar ou clicar num chip FIXA o país, e sair
- * do grupo devolve o rodízio. Com movimento reduzido o rodízio não anda (o
- * foco só muda pela mão de quem lê).
- *
- * Quando a seção sai da tela, o foco é solto (−1): o globo do campo volta a
- * girar livre nas outras seções.
+ * Um número só manda em três coisas: o chip aceso, a rota que acende no globo
+ * em linha (`FioGlobo`, rodada L2) e a linha destacada da tabela. O rodízio
+ * anda sozinho a cada 2,6 s enquanto a primeira dobra da seção está ≥ 35% à
+ * vista; passar o mouse, focar ou clicar num chip FIXA o país, e sair do grupo
+ * devolve o rodízio. Com movimento reduzido o rodízio não anda (o foco só muda
+ * pela mão de quem lê).
  */
 export function usePaisEmFoco(alvo: RefObject<HTMLElement | null>, total: number) {
   const [ativo, setAtivo] = useState(0);
   const [fixo, setFixo] = useState(false);
   const [visivel, setVisivel] = useState(false);
-  const [perto, setPerto] = useState(false);
   const [reduzido, setReduzido] = useState(false);
 
   useEffect(() => {
@@ -40,10 +35,7 @@ export function usePaisEmFoco(alvo: RefObject<HTMLElement | null>, total: number
     const el = alvo.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
-      ([e]) => {
-        setPerto(e.isIntersecting);
-        setVisivel(e.intersectionRatio >= 0.35);
-      },
+      ([e]) => setVisivel(e.intersectionRatio >= 0.35),
       { threshold: [0, 0.35] },
     );
     io.observe(el);
@@ -56,12 +48,6 @@ export function usePaisEmFoco(alvo: RefObject<HTMLElement | null>, total: number
     const id = window.setInterval(() => setAtivo((a) => (a + 1) % total), RODIZIO_MS);
     return () => window.clearInterval(id);
   }, [visivel, fixo, reduzido, total]);
-
-  /* O globo acompanha o contador enquanto a seção está por perto. */
-  useEffect(() => {
-    focarPais(perto ? ativo : -1);
-  }, [perto, ativo]);
-  useEffect(() => () => focarPais(-1), []);
 
   return { ativo, setAtivo, fixo, setFixo };
 }
