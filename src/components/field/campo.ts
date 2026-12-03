@@ -525,6 +525,9 @@ export class Campo {
       powerPreference: "default",
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    /* h7-D: sem as leituras síncronas de log de shader em produção (ver o
+       mesmo ajuste no `HeroGlobe3D`). */
+    if (process.env.NODE_ENV === "production") this.renderer.debug.checkShaderErrors = false;
     this.renderer.setClearColor(0x000000, 0);
     this.camera.position.set(0, 0, 7);
 

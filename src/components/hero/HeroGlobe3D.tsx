@@ -68,6 +68,7 @@ import { PAISES_CAMPO } from "../field/formas";
 import { FORMA_CURSOR_PADRAO, GLSL_GLOBO } from "../field/glslGlobo";
 import SaoPauloPontos from "./SaoPauloPontos";
 import { GUARDA, instalaGuarda } from "./guardaShader";
+import { pixels } from "./cidadePontos";
 
 /* --------------------------------------------------------------------------
    ETAPA 5 — O PÓS-PROCESSAMENTO, NUM CHUNK PRÓPRIO E SÓ NO DESKTOP
@@ -751,17 +752,15 @@ const CIDADE_CEDE: [number, number] = [90, 320];
  * núcleo creme) recebem mais pontos que os bairros apagados.
  */
 async function alvosDaCidade(geo: BufferGeometry, quantos: number) {
-  const img = new Image();
-  img.src = SP_MAPA.textura;
-  await img.decode();
+  /* h7-D: a leitura vai pelo `pixels` da cidade (redução e leitura em faixas,
+     com a vez cedida entre elas), e cada laço grande abaixo ganha a sua
+     tarefa. Tudo junto era UMA tarefa de 85 ms no perfil de produção (CPU 1×),
+     no meio do giro do planeta. O resultado é o mesmo, ponto por ponto. */
+  const cede = () => new Promise<void>((r) => window.setTimeout(r, 0));
   const L = 384;
-  const c = document.createElement("canvas");
-  c.width = L;
-  c.height = L;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return false;
-  ctx.drawImage(img, 0, 0, L, L);
-  const px = ctx.getImageData(0, 0, L, L).data;
+  const px = await pixels(SP_MAPA.textura, L);
+  if (!px) return false;
+  await cede();
 
   /* Brilho por pixel e a soma acumulada, para o sorteio ponderado. Só a parte
      clara conta (o limiar tira o chão escuro e o rio). */
@@ -773,6 +772,7 @@ async function alvosDaCidade(geo: BufferGeometry, quantos: number) {
     acum[i] = soma;
   }
   if (soma <= 0) return false;
+  await cede();
 
   /* Os pontos mais perto de São Paulo, por ângulo (produto escalar). */
   const pos = geo.getAttribute("position") as BufferAttribute;
@@ -786,6 +786,7 @@ async function alvosDaCidade(geo: BufferGeometry, quantos: number) {
     perto[i] = (x * sp[0] + y * sp[1] + z * sp[2]) / (Math.hypot(x, y, z) || 1);
   }
   const ordem = Array.from({ length: n }, (_, i) => i).sort((a, b) => perto[b] - perto[a]);
+  await cede();
 
   const alvo = geo.getAttribute("aCidade") as BufferAttribute;
   const arr = alvo.array as Float32Array;
@@ -2630,7 +2631,13 @@ export default function HeroGlobe3D({ leve = false }: { leve?: boolean }) {
         preserveDrawingBuffer: false,
       }}
       onCreated={({ gl, scene }) => {
-        /* h7-D: a guarda dos shaders (ver `guardaShader.ts`). */
+        /* h7-D: a guarda dos shaders (ver `guardaShader.ts`). E, em produção,
+           sem a conferência de erro de shader do three: ela faz três leituras
+           síncronas ao driver (logs do programa e dos dois shaders) no primeiro
+           uso de cada programa, e cada leitura espera a fila inteira da GPU —
+           40 a 60 ms por programa no perfil. Os shaders desta cena não mudam
+           em produção; no desenvolvimento a conferência continua ligada. */
+        if (process.env.NODE_ENV === "production") gl.debug.checkShaderErrors = false;
         GUARDA.atual?.desliga();
         GUARDA.atual = instalaGuarda(gl, scene);
         /* O TETO DO SPRITE desta GPU, perguntado ao driver uma vez.

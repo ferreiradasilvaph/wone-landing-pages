@@ -275,7 +275,7 @@ const TORRE_Y = -(SP_MAPA.torre.py - MEIO) * SP_MAPA.metrosPorPixel;
 
 /* ---------------------------------------------------------------- imagens */
 
-async function pixels(url: string, lado: number, alto = lado) {
+export async function pixels(url: string, lado: number, alto = lado) {
   const img = new Image();
   img.decoding = "async";
   img.src = url;
@@ -285,14 +285,25 @@ async function pixels(url: string, lado: number, alto = lado) {
   c.height = alto;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
-  ctx.drawImage(img, 0, 0, lado, alto);
   /* h7-C, DESEMPENHO: lido em FAIXAS de 128 linhas, com a vez cedida entre
      elas. Um `getImageData` de 1024×1024 inteiro era uma tarefa só de ~54 ms
-     (216 ms com a CPU limitada 4×) no meio do pouso do planeta. */
+     (216 ms com a CPU limitada 4×) no meio do pouso do planeta.
+
+     h7-D: o `drawImage` também vai por faixas. As texturas têm 2048² e são
+     reduzidas aqui, e a redução inteira num `drawImage` só era outra tarefa de
+     ~54 ms (perfil de produção, CPU 1×). Cada faixa desenha 2 linhas de folga
+     acima e abaixo do que é lido: o filtro bilinear só olha o vizinho imediato
+     da origem, então as linhas lidas saem idênticas às do desenho inteiro — a
+     cidade é a mesma, ponto por ponto. */
   const saida = new Uint8ClampedArray(lado * alto * 4);
   const FAIXA = 128;
+  const FOLGA = 2;
+  const ky = img.naturalHeight / alto;
   for (let y = 0; y < alto; y += FAIXA) {
     const h = Math.min(FAIXA, alto - y);
+    const y0 = Math.max(0, y - FOLGA);
+    const y1 = Math.min(alto, y + h + FOLGA);
+    ctx.drawImage(img, 0, y0 * ky, img.naturalWidth, (y1 - y0) * ky, 0, y0, lado, y1 - y0);
     saida.set(ctx.getImageData(0, y, lado, h).data, y * lado * 4);
     if (y + h < alto) await new Promise<void>((r) => window.setTimeout(r, 0));
   }
