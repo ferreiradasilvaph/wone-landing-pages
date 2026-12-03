@@ -529,7 +529,7 @@ function HeroMiolo() {
           janela e passar por baixo do texto. `pointer-events-none` porque ele
           cobre a seção toda: o único controle que vive aqui (o "pausar") devolve
           o ponteiro para si. */}
-      <div className="pointer-events-none relative mt-6 h-[calc(var(--globo)*0.94+3.25rem)] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+      <div className="pointer-events-none relative mt-6 h-[calc(var(--globo)*0.94+4.5rem)] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
         <HeroGlobe
           pins={pins}
           activeIndex={ativo}
@@ -564,6 +564,7 @@ function HeroMiolo() {
               code={pais.code}
               name={pais.name}
               chip={chipDe(pais, precos)}
+              frase={hero.faixaPaises.find((f) => f.code === pais.code)?.texto}
             />
           </div>
         </div>

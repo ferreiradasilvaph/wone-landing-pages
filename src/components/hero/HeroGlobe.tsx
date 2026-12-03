@@ -664,6 +664,8 @@ const LCP_TETO = 5000;
    que não está vendo o globo. A regra é a mesma para os dois.
    -------------------------------------------------------------------------- */
 const GESTOS = ["scroll", "pointerdown", "touchstart", "keydown"] as const;
+/** L2: sem gesto, o celular abre o 3D depois deste tempo olhando o globo. */
+const SEM_TOQUE_MS = 16000;
 
 type Geometria = {
   /** Lado da caixa, em px de CSS (o globo é quadrado: lado = 2R). */
@@ -939,6 +941,7 @@ export function HeroGlobe({
     let vivo = true;
     let idle = 0;
     let timer = 0;
+    let timerToque = 0;
     let soltaGesto: (() => void) | null = null;
 
     /* A terceira espera: o fim da ENTRADA do hero.
@@ -1027,8 +1030,40 @@ export function HeroGlobe({
       for (const g of GESTOS) {
         window.addEventListener(g, noGesto, { passive: true, once: true });
       }
+
+      /* L2 — O MERGULHO SEM TOQUE. Quem só OLHA o planeta no celular (sem
+         rolar, sem tocar) também ganha o mergulho em São Paulo: depois de
+         `SEM_TOQUE_MS` com o globo à vista (≥ 20% dele na tela, aba visível),
+         o portão abre num momento de ócio. O custo é o mesmo do gesto — avaliar
+         o chunk do three (~350 ms a CPU 4×, ver acima) —, só que pago por quem
+         está olhando o globo e num instante em que ninguém está interagindo;
+         o primeiro pouso em São Paulo passa no 2D e o mergulho vem na volta
+         seguinte. */
+      let visivel = false;
+      const io =
+        typeof IntersectionObserver === "undefined"
+          ? null
+          : new IntersectionObserver(([e]) => {
+              visivel = e.isIntersecting && e.intersectionRatio >= 0.2;
+            }, { threshold: [0, 0.2] });
+      const globo = document.querySelector(".hero-globo");
+      if (io && globo) io.observe(globo);
+      const inicio = performance.now();
+      const espia = () => {
+        if (!vivo || !soltaGesto) return;
+        if (visivel && document.visibilityState === "visible" && performance.now() - inicio >= SEM_TOQUE_MS) {
+          if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(noGesto, { timeout: 2000 });
+          else noGesto();
+          return;
+        }
+        timerToque = window.setTimeout(espia, 1000);
+      };
+      if (io && globo) timerToque = window.setTimeout(espia, 1000);
+
       soltaGesto = () => {
         for (const g of GESTOS) window.removeEventListener(g, noGesto);
+        io?.disconnect();
+        window.clearTimeout(timerToque);
       };
     };
 

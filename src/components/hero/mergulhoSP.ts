@@ -484,7 +484,12 @@ export const LIMIAR = {
    * 108 px — meia dúzia de pontos soltos no disco, que é constelação e não
    * planeta. É nessa faixa que eles têm de dar lugar ao chão de verdade.
    */
-  pontos: [6, 14],
+  /* L2: era [6, 14], e a cidade em traço só começa a se desenhar em 14 —
+     por volta de Z = 15 a tela ficava vazia (o planeta já tinha ido e a
+     cidade não tinha chegado). Agora as duas faixas se SOBREPÕEM: os pontos
+     cedem de 9 a 36 enquanto as vias de 22 km se desenham de 7 a 60
+     (`BANDAS` em `cidadeTraco`), na ida e na volta. */
+  pontos: [9, 36],
   /**
    * O CHÃO entra logo depois, e bem antes de a cidade encher o disco: em Z = 18
    * os 22 km da textura medem 20 px (um selo no meio do oceano de pontos), em

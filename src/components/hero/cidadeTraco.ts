@@ -37,7 +37,9 @@ export const ALTURA_CHAO = 30;
  * cidade de partículas: vias de 22 km, vias de 4 km, prédios, torre, letreiro.
  */
 export const BANDAS: readonly (readonly [number, number, number, number])[] = [
-  [14, 110, 3200, 9000],
+  /* L2: [14, 110] → [7, 60], cruzando com os pontos do planeta (que cedem
+     de 9 a 36, `LIMIAR.pontos`): sem buraco no meio do mergulho. */
+  [7, 60, 3200, 9000],
   [500, 2000, 0, 0],
   [1300, 4800, 0, 0],
   [1500, 5200, 0, 0],

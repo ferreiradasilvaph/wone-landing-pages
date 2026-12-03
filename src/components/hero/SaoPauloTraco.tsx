@@ -53,8 +53,8 @@ import {
 import { baseVector } from "./globeMath";
 import { SP_MAPA } from "./spMapa";
 
-/** Abaixo desta escala a cidade não existe (as vias só começam em 14). */
-const ZOOM_MIN = 10;
+/** Abaixo desta escala a cidade não existe (as vias começam em 7 desde a L2). */
+const ZOOM_MIN = 6.5;
 const LN_FACHADA_0 = Math.log(10000);
 const LN_FACHADA_1 = Math.log(24000);
 

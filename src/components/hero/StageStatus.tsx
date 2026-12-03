@@ -25,12 +25,16 @@ export function StageStatus({
   code,
   name,
   chip,
+  frase,
 }: {
   code: string;
   name: string;
   chip: string;
+  /** L2: a frase do país (a do cartão da órbita), no celular — lá a órbita
+   *  e o cartão não existem, e esta linha vira o cartão compacto. */
+  frase?: string;
 }) {
-  return (
+  const linha = (
     /* A partir de `lg`, DUAS LINHAS (rodada 3, item 5): bandeira e país em
        cima, o chip embaixo, numa grade de 52px cravados — a linha mora no pé
        da janela, ao lado do planeta, e estreita ela sai de cima dele. */
@@ -51,6 +55,18 @@ export function StageStatus({
       <Chip tone="neutral" className="min-w-0 truncate lg:col-span-2 lg:justify-self-start">
         {chip}
       </Chip>
+    </div>
+  );
+  if (!frase) return linha;
+  /* O CARTÃO COMPACTO do celular (L2): a frase do país em cima, na fonte de
+     exibição do cartão da órbita, e a linha de sempre embaixo. Altura
+     cravada (20 + 44 px): o texto troca a cada pouso, a caixa não. */
+  return (
+    <div aria-hidden className="flex min-w-0 flex-1 flex-col">
+      <span key={code} className="orbita-frase status-frase h-5 self-start truncate">
+        {frase}
+      </span>
+      {linha}
     </div>
   );
 }
