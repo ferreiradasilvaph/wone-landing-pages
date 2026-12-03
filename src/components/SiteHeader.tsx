@@ -204,9 +204,11 @@ export function SiteHeader() {
        leitor rolou a página, não trocou de seção. Desligar a transição, medir
        e religar custa um reflow forçado, uma vez por visita. */
     if (!subNoLugar.current) barra.style.transition = "none";
-    /* O PONTO vai ao CENTRO do item (etapa 1 da reforma: era um fio esticado
-       na largura do rótulo). O ponto mede 4px, daí o −2. */
-    barra.style.setProperty("--x", `${(caixa.left - base.left + caixa.width / 2 - 2).toFixed(1)}px`);
+    /* h7-E: de volta ao FIO esticado na largura do rótulo (o da Wone antes da
+       reforma). O ponto de 4px no centro do item, da etapa 1, era o indicador
+       da referência. */
+    barra.style.setProperty("--x", `${(caixa.left - base.left).toFixed(1)}px`);
+    barra.style.setProperty("--w", caixa.width.toFixed(1));
     barra.style.opacity = "1";
     if (!subNoLugar.current) {
       void barra.offsetWidth;
@@ -383,7 +385,7 @@ export function SiteHeader() {
               deslocamento. Os refs são lidos na hora (`posicionaSub`), então a
               remontagem não deixa nenhum preso ao nó velho. */}
           <nav key={locale} ref={navRef} className="relative hidden items-center gap-6 lg:flex">
-            {nav.map((link, indice) => {
+            {nav.map((link) => {
               const isActive = activeSection === link.href.slice(1);
               return (
                 <a
@@ -400,32 +402,23 @@ export function SiteHeader() {
                     isActive ? "text-cream" : "text-muted hover:text-cream"
                   }`}
                 >
-                  {/* A NUMERAÇÃO "01 02 03…" em mono, antes do rótulo. Só a
-                      partir de `xl`: entre 1024 e 1279 a barra já está no
-                      limite com o "Login" (ver o `whitespace-nowrap` acima), e
-                      os cinco números somariam ~110px. */}
-                  <span
-                    aria-hidden
-                    className={`mr-1.5 hidden font-mono text-[11px] tabular-nums transition-colors xl:inline ${
-                      isActive ? "text-brand" : "text-faint"
-                    }`}
-                  >
-                    {String(indice + 1).padStart(2, "0")}
-                  </span>
+                  {/* h7-E: a numeração "01 02 03…" em mono que vinha antes do
+                      rótulo saiu — era o tratamento da referência, e a barra
+                      da Wone nunca numerou os itens. */}
                   {link.label}
                 </a>
               );
             })}
 
-            {/* O PONTO LARANJA que desliza entre os itens (era o sublinhado de
-                2px até a etapa 1 da reforma). Um nó, levado por `--x` (ver
-                `.header-sub` em leva1.css). Fica DENTRO do nav: é ali que ele
-                se mede, e é o que o faz desaparecer sozinho abaixo de `lg`,
-                onde o nav é `display: none`. */}
+            {/* O SUBLINHADO. Um nó, 1px de largura, esticado por `--w` e levado
+                por `--x` (ver `.header-sub` em leva1.css). Fica DENTRO do nav:
+                é ali que ele se mede, e é o que o faz desaparecer sozinho
+                abaixo de `lg`, onde o nav é `display: none`. (h7-E: volta da
+                etapa 1 da reforma, que o tinha trocado por um ponto.) */}
             <span
               ref={subRef}
               aria-hidden
-              className="header-sub pointer-events-none absolute -bottom-2.5 left-0 h-1 w-1 rounded-full bg-brand opacity-0"
+              className="header-sub pointer-events-none absolute -bottom-2 left-0 h-0.5 w-px bg-brand opacity-0"
             />
           </nav>
 

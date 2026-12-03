@@ -1,12 +1,12 @@
 /**
- * AS QUATRO FORMAS DO CAMPO DE PARTÍCULAS — geração pura, sem DOM e sem three.
+ * AS TRÊS FORMAS DO CAMPO DE PARTÍCULAS — geração pura, sem DOM e sem three.
  *
  * Roda dentro do Web Worker (`formas.worker.ts`) e, se o worker não existir ou
  * falhar, no fio principal (`campo.ts`, fallback síncrono). Por isso nada aqui
  * toca `window`, `document` ou WebGL: só aritmética e `Float32Array`.
  *
  * Cada ponto tem UMA posição por forma, no mesmo índice. O shader mistura as
- * quatro pelos pesos do palco (`uPesos`), e é por isso que a troca de forma é
+ * três pelos pesos do palco (`uPesos`), e é por isso que a troca de forma é
  * um voo de cada ponto e não um corte: o ponto 1.234 da marca é o ponto 1.234
  * do globo, só que em outro lugar.
  *
@@ -34,7 +34,6 @@ export type Formas = {
   n: number;
   marca: Float32Array;
   globo: Float32Array;
-  funil: Float32Array;
   espaco: Float32Array;
   /** x = tamanho, y = alfa, z = fase (0–1, também o atraso de entrada), w = brasa (0/1). */
   rand: Float32Array;
@@ -272,27 +271,9 @@ function globo(
   });
 }
 
-/* ---------------------------------------------------------------- o funil */
-
-/**
- * Espiral em funil: boca larga em cima, gargalo embaixo, cinco braços. O ponto
- * corre o braço com um pouco de ruído para a espiral não parecer arame.
- */
-function funil(n: number, rnd: () => number, pos: Float32Array) {
-  const BRACOS = 5;
-  for (let i = 0; i < n; i += 1) {
-    const j = i * 3;
-    const solto = rnd() < 0.12;
-    const t = Math.pow(rnd(), 0.8);
-    const raio = 0.16 + Math.pow(t, 1.55) * 1.75;
-    const braco = Math.floor(rnd() * BRACOS);
-    const ang = t * Math.PI * 2 * 2.2 + (braco / BRACOS) * Math.PI * 2 + gauss(rnd) * (solto ? 0.6 : 0.07);
-    const rr = raio * (1 + gauss(rnd) * (solto ? 0.18 : 0.035));
-    pos[j] = Math.cos(ang) * rr;
-    pos[j + 1] = -1.45 + t * 2.9 + gauss(rnd) * 0.025;
-    pos[j + 2] = Math.sin(ang) * rr;
-  }
-}
+/* O FUNIL (espiral de cinco braços) saiu na h7-E: era a forma da referência,
+   não da Wone. A semente `semente + 3` fica sem uso, para as outras formas
+   continuarem desenhando exatamente a mesma nuvem. */
 
 /* ---------------------------------------------------------------- o espaço */
 
@@ -347,7 +328,6 @@ export function geraFormas(n: number, mascara: MascaraMarca | null, semente = SE
     n,
     marca: new Float32Array(n * 3),
     globo: new Float32Array(n * 3),
-    funil: new Float32Array(n * 3),
     espaco: new Float32Array(n * 3),
     rand,
     sombra: new Float32Array(n),
@@ -358,7 +338,6 @@ export function geraFormas(n: number, mascara: MascaraMarca | null, semente = SE
   /* Cada forma com o seu próprio fio do PRNG: mudar uma não embaralha as outras. */
   marca(n, mascara, prng(semente + 1), f.marca, f.sombra);
   globo(n, prng(semente + 2), f.globo, f.globoAlfa, f.pais);
-  funil(n, prng(semente + 3), f.funil);
   espaco(n, prng(semente + 4), f.espaco);
   return f;
 }
@@ -372,5 +351,5 @@ export function contaPontos(largura: number, nucleos: number | undefined) {
 
 /** Os buffers transferíveis de um `Formas` (para o `postMessage`). */
 export function transferiveis(f: Formas): ArrayBuffer[] {
-  return [f.marca, f.globo, f.funil, f.espaco, f.rand, f.sombra, f.globoAlfa, f.pais].map((a) => a.buffer as ArrayBuffer);
+  return [f.marca, f.globo, f.espaco, f.rand, f.sombra, f.globoAlfa, f.pais].map((a) => a.buffer as ArrayBuffer);
 }

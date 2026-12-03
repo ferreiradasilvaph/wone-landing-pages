@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useContent, useLanguage } from "@/i18n";
+import { useState } from "react";
+import { useContent } from "@/i18n";
 import { CtaButton } from "@/components/CtaButton";
 import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
-import { PixelText } from "@/components/pixel/PixelText";
 import { TEXT_LINK } from "@/components/cta";
 import { TELEGRAM_URL, WaitlistForm } from "@/components/WaitlistForm";
 
@@ -34,13 +33,6 @@ import { TELEGRAM_URL, WaitlistForm } from "@/components/WaitlistForm";
  */
 export function WaitlistSection() {
   const { cta, form, proof } = useContent();
-  const { locale } = useLanguage();
-  /* As três linhas do título em caixa alta, para o fechamento pixel. Memo: o
-     `PixelText` remede a fonte quando a lista muda. */
-  const frasesPixel = useMemo(
-    () => cta.titleLines.map((linha) => linha.toLocaleUpperCase(locale === "en" ? "en" : "pt-BR")),
-    [cta.titleLines, locale],
-  );
 
   /* Cópia local do endereço do Telegram porque o TypeScript não mantém o
      estreitamento de um símbolo IMPORTADO dentro de uma função: o `telegram &&`
@@ -161,22 +153,25 @@ export function WaitlistSection() {
         mo: 0.22,
       }}
     >
-      {/* O FECHAMENTO PIXEL (etapa 1 da reforma): o título da seção, o MESMO
-          texto de sempre (`cta.titleLines`), vira uma faixa gigante em Geist
-          Pixel, em caixa alta, uma frase de cada vez. O `<h2>` continua sendo o
-          título da seção para quem lê com leitor de tela (`sr-only`); a faixa é
-          decorativa. `mix-blend-mode: difference` sobre a marca de partículas
-          e um brilho laranja discreto por trás (ver `.fechamento-*`). A âncora
-          da fila de espera sobe para cá: é o alto do bloco. */}
+      {/* O FECHAMENTO (h7-E): as três frases de `cta.titleLines`, todas à
+          vista, na Unbounded — a fonte de exibição do hero —, uma por linha,
+          cada uma com o seu número de passo e a última no laranja da marca: é
+          a sequência "entra → leva → chamado" lida de uma vez, não um letreiro
+          que troca. Até a h7-D era uma faixa em Geist Pixel trocando frase a
+          frase (a tipografia da referência), e saiu. Texto real, sem JS: pinta
+          no servidor e não desloca nada. A âncora da fila de espera mora aqui:
+          é o alto do bloco. */}
       <div id="fila-de-espera" className="fechamento-titulo relative mb-10 scroll-mt-24 lg:mb-14">
         <p className="t-kicker relative mb-6">{cta.kicker}</p>
-        <h2>
-          <span className="sr-only">{cta.titleLines.join(" ")}</span>
-          <PixelText
-            frases={frasesPixel}
-            className="fechamento-pixel text-cream"
-            intervalo={3600}
-          />
+        <h2 className="fechamento-frases relative">
+          {cta.titleLines.map((linha, i) => (
+            <span key={linha} className="fechamento-linha" data-ultima={i === cta.titleLines.length - 1 ? "" : undefined}>
+              <span aria-hidden className="fechamento-passo tnum">
+                {i + 1}
+              </span>
+              {linha}
+            </span>
+          ))}
         </h2>
       </div>
       <SectionHead

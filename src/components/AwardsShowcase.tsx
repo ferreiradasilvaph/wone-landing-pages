@@ -339,7 +339,7 @@ export function AwardsShowcase() {
           `self-end` na linha 1: é metade da centralização vertical da coluna de
           texto. Veja o cabeçalho do componente. */}
       <p
-        className="premio-numeral tnum max-w-full font-bold leading-[0.85] text-cream lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-end"
+        className="tnum max-w-full font-bold leading-[0.85] text-cream lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-end"
         style={{ fontSize: "clamp(5rem, 14vw, 11rem)", width: "4.2ch" }}
       >
         {item.tier}

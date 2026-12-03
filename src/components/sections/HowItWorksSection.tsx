@@ -125,34 +125,12 @@ export function HowItWorksSection() {
       anchor="como-funciona"
       luz="esq"
       className="overflow-x-clip"
-      /* O funil é a figura de "como funciona". Desde o acabamento S4 ele não
-         mora mais na seção inteira: tem zona própria ao lado da tese (ver o
-         `div` com `atributosPalco` abaixo) e, no palco, vira poeira. */
+      /* h7-E: o FUNIL de partículas que girava ao lado da tese saiu (era a
+         forma da referência). No lugar, o campo fica só como poeira de fundo,
+         fraca, no cabeçalho da seção; a figura de "como funciona" é o palco. */
     >
       <div ref={blockRef} {...show.pauseHandlers}>
-        <div
-          {...atributosPalco({
-            forma: "funil",
-            ancora: ".hiw-campo-zona",
-            ajusta: true,
-            /* 0,62 → 0,46 (acabamento P6): a zona tem 160 px de altura em
-               qualquer largura e a escala segue a LARGURA dela (459 a 1024,
-               592 a 1440). Com 0,62 o funil media ~310 px de altura e
-               transbordava a zona para cima (sobre os passos) e para baixo
-               (sobre o palco) — medido a 1024×768 e 1440×900. Em 0,46 ele
-               ainda media ~250 px a 1440 e cruzava a barra de progresso do
-               trilho; 0,36 dá ~195 px a 1440 e ~150 a 1024, os dois abaixo
-               da barra (medido em captura, p6-k-*). */
-            escala: 0.36,
-            opacidade: 0.6,
-            /* Celular: a zona some; o funil fica no alto, atrás do kicker,
-               fraco. */
-            mx: 0.18,
-            my: 0.2,
-            ms: 0.6,
-            mo: 0.14,
-          })}
-        >
+        <div {...atributosPalco({ forma: "espaco", opacidade: 0.3, mo: 0.18 })}>
         <SectionHead
           variant="D"
           id="como-funciona"
@@ -165,16 +143,7 @@ export function HowItWorksSection() {
           /* O trilho nas colunas 7-12, na linha do kicker: é o controle do
              palco, e fica à vista junto da tese. O palco não cabe aqui — a tela
              grande sozinha pede 640px, e o fio precisa dos 1216 do container. */
-          aside={
-            /* ACABAMENTO S4: abaixo do trilho de passos sobra a coluna inteira
-               até o pé da tese — é ali, numa ZONA reservada e vazia de texto,
-               que o funil de partículas gira. Antes ele ficava em x fixo à
-               esquerda e passava por cima do lead e dos fatos do palco. */
-            <div className="flex h-full flex-col">
-              <StepRail show={showRail} />
-              <div aria-hidden className="hiw-campo-zona mt-6 hidden min-h-[10rem] flex-1 lg:block" />
-            </div>
-          }
+          aside={<StepRail show={showRail} />}
         >
           {/* `min-h-11` vai no próprio `<a>`: o link de texto mede a altura da
               linha (23px medidos a 1440 e a 412), abaixo dos 44px de alvo de
@@ -188,9 +157,7 @@ export function HowItWorksSection() {
         </SectionHead>
         </div>
 
-        {/* O palco NÃO tem forma no campo: ele ocupa a largura inteira, e uma
-            segunda forma visível junto com o funil misturaria as duas (cada
-            ponto fica a meio caminho entre os dois lugares — vira névoa). Com
+        {/* O palco NÃO tem forma no campo: ele ocupa a largura inteira. Com
             o cabeçalho saindo de vista, o campo apaga sozinho. */}
         <div ref={trilho} className="hiw-trilho">
           <div className="hiw-quadro">
@@ -243,7 +210,7 @@ function PassosPresos({
               transform: i < ativo ? "none" : i === ativo ? "scaleX(var(--hiw-prog, 0))" : "scaleX(0)",
             }}
           />
-          <span className="tnum mr-2 font-mono text-[12px]">{step.step}</span>
+          <span className="tnum mr-2 text-[13px]">{step.step}</span>
           <span className="text-[14px] font-semibold">{step.title}</span>
         </button>
       ))}

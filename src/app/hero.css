@@ -498,7 +498,8 @@
    linhas a 13px (o piso de acessibilidade da página), e ele fica na Geist. */
 @media (min-width: 640px) {
   .hero-kicker {
-    font-family: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
+    /* h7-E: o 500 mora num arquivo próprio, sem pré-carga (`fonteExibicao`). */
+    font-family: var(--font-unbounded-500), var(--font-geist-sans), ui-sans-serif, sans-serif;
     font-weight: 500;
     letter-spacing: 0.1em;
   }

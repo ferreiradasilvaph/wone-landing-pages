@@ -156,13 +156,12 @@ describe("layout e next.config", () => {
   it("o layout emite a meta com o placeholder e a canônica da raiz", async () => {
     vi.doMock("next/font/google", () => ({
       Geist: () => ({ variable: "--font-geist-sans", className: "" }),
-      /* A fonte de exibição do hero (h7-B), em `app/fonteExibicao.ts`. */
-      Unbounded: () => ({ variable: "--font-unbounded", className: "" }),
     }));
-    /* A Geist Pixel (etapa 1 da reforma) vem por `next/font/local`, que também
-       só funciona dentro do compilador do Next. */
+    /* A fonte de exibição do hero (h7-B; local desde a h7-E), em
+       `app/fonteExibicao.ts`: `next/font/local` só funciona dentro do
+       compilador do Next. */
     vi.doMock("next/font/local", () => ({
-      default: () => ({ variable: "--font-px", className: "", style: { fontFamily: "px" } }),
+      default: () => ({ variable: "--font-unbounded", className: "", style: { fontFamily: "u" } }),
     }));
     const { metadata } = await import("@/app/layout");
     expect((metadata.other as Record<string, string>)[WAITLIST_URL_META]).toBe(WAITLIST_URL_PLACEHOLDER);

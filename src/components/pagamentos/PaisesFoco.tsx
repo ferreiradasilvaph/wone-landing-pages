@@ -122,7 +122,7 @@ export function PaisesChips({
             }`}
           >
             <FlagMark code={c.code} className="h-3.5 w-5 shrink-0 rounded-[2px]" />
-            <span className="font-mono">{c.code}</span>
+            <span>{c.code}</span>
             {/* A barra de progresso do rodízio, só no chip aceso. */}
             {on ? <span aria-hidden className="chip-pais-barra" /> : null}
           </button>

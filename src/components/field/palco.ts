@@ -5,7 +5,7 @@
  * campo (`campo.ts`) lê o DOM, não esta função — os atributos são o contrato,
  * e qualquer elemento pode escrevê-los à mão:
  *
- *   data-stage="marca|globo|funil|espaco"
+ *   data-stage="marca|globo|espaco"
  *   data-stage-x / -y        deslocamento, em fração da largura/altura visível
  *                            (0 = centro; 0.27 = 27% da largura para a direita)
  *   data-stage-scale         escala da forma (1 = ~3,4 unidades de largura)
@@ -13,13 +13,13 @@
  *   data-stage-mx/-my/-ms/-mo  as mesmas quatro abaixo de 1024px
  *   data-stage-ancora        seletor de um elemento: a forma SEGUE o centro
  *                            vertical dele na tela (e `-y` vira um ajuste a
- *                            partir dali). Etapa 3: a marca do fechamento fica
- *                            atrás do título pixel, e não atrás do formulário.
+ *                            partir dali).
  *
  * O peso de cada elemento é (fração da janela que ele ocupa)^1,6, e o alvo da
  * cena é a média ponderada de todos os que estão à vista.
  */
-export type FormaPalco = "marca" | "globo" | "funil" | "espaco";
+/* h7-E: a forma `funil` saiu (era a da referência). */
+export type FormaPalco = "marca" | "globo" | "espaco";
 
 export type Palco = {
   forma: FormaPalco;

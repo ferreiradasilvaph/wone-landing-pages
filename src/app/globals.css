@@ -1246,7 +1246,7 @@ html.wone-entrando .facts-ent-base {
 
 /* ==========================================================================
    REFORMA — ETAPA 1 (fundação): campo de partículas, tons translúcidos,
-   rolagem suave, revelações e texto pixel.
+   rolagem suave e revelações (o texto pixel saiu na h7-E).
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -1575,79 +1575,53 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
 }
 
 /* --------------------------------------------------------------------------
-   Texto pixel (`pixel/PixelText.tsx`).
-
-   A caixa reserva a altura por `aspect-ratio` (posto no servidor) e é o
-   contêiner do tamanho: o texto já nasce do tamanho certo por `cqw`, e o JS só
-   refina por `--px-fs` depois de medir a fonte carregada.
+   O fechamento (`WaitlistSection`, h7-E): as três frases do título na
+   Unbounded, todas à vista, com o número do passo à esquerda e a última no
+   laranja. Um brilho laranja discreto atrás, que não passa de 14% da cor da
+   marca. (Até a h7-D: faixa em Geist Pixel trocando frase a frase — saiu com
+   a família inteira; era a tipografia da referência.)
    -------------------------------------------------------------------------- */
-.px-caixa {
-  position: relative;
-  container-type: inline-size;
-  width: 100%;
-  font-family: var(--font-px-square), ui-monospace, monospace;
-  font-weight: 500;
-  line-height: 1;
-  user-select: none;
-}
-.px-linha {
-  position: absolute;
-  inset: 0;
+.fechamento-frases {
   display: flex;
-  align-items: center;
-  white-space: pre;
-  font-size: var(--px-fs, calc(100cqw / (var(--px-n) * 0.56)));
-  line-height: 1;
-  transition:
-    opacity 0.45s var(--ent-ease),
-    filter 0.45s var(--ent-ease);
+  flex-direction: column;
+  gap: 0.12em;
+  font-family: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.625rem, 0.95rem + 3.3vw, 4.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--cream);
 }
-.px-linha.px-sai {
-  opacity: 0;
-  filter: blur(12px);
+.fechamento-linha {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  align-items: start;
+  text-wrap: balance;
 }
-.px-l {
-  display: inline-block;
-}
-.px-l[data-v="c"] {
-  font-family: var(--font-px-circle), ui-monospace, monospace;
-}
-.px-l[data-v="g"] {
-  font-family: var(--font-px-grid), ui-monospace, monospace;
-}
-.px-l[data-v="l"] {
-  font-family: var(--font-px-line), ui-monospace, monospace;
-}
-@keyframes px-letra {
-  from {
-    opacity: 0;
-    transform: translateY(0.25em);
-    filter: blur(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
+@media (min-width: 1024px) {
+  .fechamento-linha {
+    grid-template-columns: 2.75rem 1fr;
   }
 }
-.px-anima .px-l {
-  animation: px-letra 0.6s var(--ent-ease) calc(var(--i, 0) * 20ms) both;
+.fechamento-linha[data-ultima] {
+  color: var(--brand);
 }
-.px-sonda {
-  position: absolute;
-  visibility: hidden;
-  white-space: pre;
-  font-size: 100px;
+/* O número do passo: Geist pequena, em cinza, encostada no alto das
+   maiúsculas da frase — numera sem competir com ela. */
+.fechamento-passo {
+  font-family: var(--font-geist-sans), ui-sans-serif, sans-serif;
+  font-size: max(0.8125rem, 0.2em);
   line-height: 1;
-  left: 0;
-  top: 0;
+  margin-top: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--faint);
 }
-
-/* --------------------------------------------------------------------------
-   O fechamento pixel (`WaitlistSection`): o título gigante em `difference`
-   sobre a marca de partículas — onde a partícula clareia, a letra inverte — e
-   um brilho laranja discreto atrás, que não passa de 14% da cor da marca.
-   -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .fechamento-passo {
+    margin-top: 0.95rem;
+  }
+}
 .fechamento-titulo::before {
   content: "";
   position: absolute;
@@ -1670,14 +1644,9 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
    granulada onde a partícula passava; a marca agora tem zona própria (ver
    `WaitlistSection`) e o título é creme chapado sobre o preto. */
 
-/* O wordmark do rodapé: "WONE" em pixel, a 6% de creme, encostado no pé. */
+/* O "wone" do rodapé: o traço do logotipo (`WonePalavra`), a 7% de creme. */
 .rodape-marca {
-  color: color-mix(in oklab, var(--cream) 6%, transparent);
-}
-/* Encostada no alto da caixa: a janela de recorte do rodapé mostra ~70% da
-   altura das letras, e o resto afunda abaixo do pé. */
-.rodape-marca .px-linha {
-  align-items: flex-start;
+  color: color-mix(in oklab, var(--cream) 7%, transparent);
 }
 
 /* --------------------------------------------------------------------------

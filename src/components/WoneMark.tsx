@@ -138,6 +138,31 @@ export function WoneIcon({ className = "h-8 w-auto" }: { className?: string }) {
   );
 }
 
+/** O "wone" em traço único da marca, sem os anéis — os mesmos quatro traços
+ *  de `WoneLogo`, recortados pelo `viewBox`. Decorativo (o rodapé, h7-E): quem
+ *  usa decide a cor por `color` (o traço é `currentColor`). */
+export function WonePalavra({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="990 90 1600 332"
+      width={1600}
+      height={332}
+      aria-hidden
+      focusable="false"
+      className={className}
+      fill="none"
+    >
+      <g stroke="currentColor" strokeWidth="38" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M1012 112L1082 372Q1092 400 1106 400Q1122 400 1132 372L1196 150Q1206 122 1230 122Q1254 122 1264 150L1326 372Q1336 400 1352 400Q1368 400 1376 372L1446 112" />
+        <circle cx="1690" cy="261" r="138" />
+        <path d="M1938 399L1938 261A128 138 0 0 1 2194 261L2194 399" />
+        <path d="M2292 261L2568 261A138 138 0 1 0 2535.7 349.7" />
+      </g>
+    </svg>
+  );
+}
+
 /** A marca completa (proporção 4,97:1), com o sinal correndo pelos anéis. */
 export function WoneLogo({ className = "h-9 w-auto" }: { className?: string }) {
   const id = useIdSvg();

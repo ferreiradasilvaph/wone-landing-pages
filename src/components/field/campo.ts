@@ -6,7 +6,7 @@
  * um instante de ócio. Nada dele entra no caminho crítico.
  *
  * O que ele faz, de cima para baixo:
- *  1. as quatro formas (marca, globo, funil, espaço) moram em quatro atributos
+ *  1. as três formas (marca, globo, espaço) moram em três atributos
  *     do MESMO ponto, e o vertex shader as mistura pelos pesos do palco;
  *  2. o PALCO lê os `[data-stage]` da página: o peso de cada um é a fração da
  *     janela que ele ocupa elevada a 1,6; o alvo é a média ponderada, e a cena
@@ -30,7 +30,11 @@ import { emitirPino, temOuvintesDePino, EVENTO_FOCO } from "./ponte";
 import { FORMA_CURSOR_PADRAO, GLSL_GLOBO } from "./glslGlobo";
 import type { FormaPalco } from "./palco";
 
-const ORDEM: FormaPalco[] = ["marca", "globo", "funil", "espaco"];
+/* A vaga de cada forma em `uPesos` (x, y, z, w). A z ficou VAGA na h7-E: era
+   o funil — a forma da referência, não da Wone —, que saiu. O vetor continua
+   com quatro componentes para o shader e a mistura não mudarem de forma; a z é
+   sempre zero. */
+const VAGA: Record<FormaPalco, number> = { marca: 0, globo: 1, espaco: 3 };
 
 const VERT = /* glsl */ `
 uniform vec4 uPesos;
@@ -62,7 +66,6 @@ uniform float uRastro;   /* 1 no desenho do rastro (o eco atrasado), 0 no princi
 uniform float uHaloK;    /* liga o halo (B4); 0 no modo de medição sem a etapa 3 */
 
 attribute vec3 aGlobo;
-attribute vec3 aFunil;
 attribute vec3 aEspaco;
 attribute vec4 aRand;
 attribute float aSombra;
@@ -86,7 +89,7 @@ float distRaio(vec3 w, vec3 o, vec3 d, out vec3 fora) {
 void main() {
   float fase = aRand.z;
 
-  vec3 p = position * uPesos.x + aGlobo * uPesos.y + aFunil * uPesos.z + aEspaco * uPesos.w;
+  vec3 p = position * uPesos.x + aGlobo * uPesos.y + aEspaco * uPesos.w;
   /* O ENCAIXE NA MARCA (B3): quando o fechamento entra, a marca passa um
      pouco do ponto (encolhe) e volta — uma mola amortecida, escrita na CPU. */
   p += position * uPesos.x * uEncaixe;
@@ -339,7 +342,7 @@ class Palco {
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
     this.estagios = Array.from(document.querySelectorAll<HTMLElement>("[data-stage]")).flatMap((el) => {
-      const forma = ORDEM.indexOf(el.dataset.stage as FormaPalco);
+      const forma = VAGA[el.dataset.stage as FormaPalco] ?? -1;
       if (forma < 0) return [];
       const r = el.getBoundingClientRect();
       const d = el.dataset;
@@ -417,7 +420,7 @@ class Palco {
       /* ACABAMENTO P6 — A FORMA NÃO SAI DA ZONA DELA. Com âncora, a forma
          segue a zona reservada; quando a zona sai da tela, o teto de ±0,7
          segurava a forma na BORDA e ela ficava por cima do conteúdo vizinho
-         (medido a 1024×768: o funil de "Como funciona" claro sobre o palco,
+         (medido a 1024×768: a forma de "Como funciona" clara sobre o palco,
          porque o cabeçalho da seção — dono do palco do campo — continuava
          parcialmente à vista e, sozinho, tinha peso 1). Agora a opacidade
          acompanha quanto da ZONA está à vista: inteira, cheia; abaixo de 35%,
@@ -432,9 +435,9 @@ class Palco {
     }
     if (total <= 1e-5) return null;
     /* E A NÉVOA ENTRE DUAS FORMAS (acabamento P6). Quando duas formas
-       concretas (marca, globo, funil) dividem a tela, cada ponto fica a meio
-       caminho entre os dois lugares — é a "nuvem difusa" medida no celular na
-       passagem de Segurança (marca) para Prêmios (funil). O `espaco` não
+       concretas (marca, globo) dividem a tela, cada ponto fica a meio
+       caminho entre os dois lugares — era a "nuvem difusa" medida no celular
+       entre duas formas vizinhas. (A vaga z, do funil, é sempre 0.) O `espaco` não
        conta: misturar uma forma com as estrelas é ela se montando, e isso é
        de propósito. A opacidade cai com a disputa: uma forma dominando (85%
        das concretas), cheia; meio a meio, apagada. */
@@ -493,7 +496,7 @@ export class Campo {
   private atual: Alvo = { pesos: [0, 0, 0, 1], x: 0, y: 0, escala: 1, opacidade: 0 };
   private alvoCena: Alvo = { pesos: [0, 0, 0, 1], x: 0, y: 0, escala: 1, opacidade: 0 };
   private mouse = { x: 0, y: 0, lx: 0, ly: 0, tx: 0, ty: 0, liga: 0, ligaAlvo: 0 };
-  private giro = { x: 0, y: 0, globo: 0.6, funil: 0 };
+  private giro = { x: 0, y: 0, globo: 0.6 };
   private foco = -1;
   /** A onda do país: qual foco a disparou e quando (s). */
   private ondaFoco = -1;
@@ -535,7 +538,6 @@ export class Campo {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(f.marca, 3));
     g.setAttribute("aGlobo", new THREE.BufferAttribute(f.globo, 3));
-    g.setAttribute("aFunil", new THREE.BufferAttribute(f.funil, 3));
     g.setAttribute("aEspaco", new THREE.BufferAttribute(f.espaco, 3));
     g.setAttribute("aRand", new THREE.BufferAttribute(f.rand, 4));
     g.setAttribute("aSombra", new THREE.BufferAttribute(f.sombra, 1));
@@ -838,7 +840,7 @@ export class Campo {
     this.grupo.scale.setScalar(a.escala * Math.min(1, vis.w / 4.6));
 
     /* GIRO. Marca e espaço balançam com o mouse; o globo gira sozinho (ou até o
-       país em foco); o funil roda sem parar. */
+       país em foco). */
     const balancoY = red ? 0 : m.lx * 0.5 + Math.sin(t * 0.31) * 0.18;
     const balancoX = red ? 0 : -m.ly * 0.3 + Math.sin(t * 0.23) * 0.05;
     this.giro.y = amortece(this.giro.y, balancoY, 2.5, dt);
@@ -854,12 +856,9 @@ export class Campo {
     } else if (!red) {
       this.giro.globo += dt * 0.1;
     }
-    if (!red) this.giro.funil += dt * 0.32;
-
-    const giroY =
-      this.giro.y * (p[0] + p[3]) + (this.giro.globo + this.giro.y * 0.3) * p[1] + (this.giro.funil + this.giro.y * 0.4) * p[2];
+    const giroY = this.giro.y * (p[0] + p[3]) + (this.giro.globo + this.giro.y * 0.3) * p[1];
     const inclinaGlobo = 0.22 * (1 - this.pesoFoco) + this.latFoco * 0.85 * this.pesoFoco;
-    const giroX = this.giro.x * (p[0] + p[3]) + (inclinaGlobo + this.giro.x * 0.4) * p[1] + (0.34 + this.giro.x * 0.4) * p[2];
+    const giroX = this.giro.x * (p[0] + p[3]) + (inclinaGlobo + this.giro.x * 0.4) * p[1];
     this.grupo.rotation.set(giroX, giroY, 0);
     u.uFoco.value = this.foco >= 0 ? this.foco + 1 : -1;
     /* A ONDA nasce no país quando o foco troca (ver `globoOnda`). */

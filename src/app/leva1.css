@@ -157,9 +157,10 @@
    (65px, camada própria). Com movimento reduzido a regra global zera a
    duração: o sublinhado troca de lugar sem percurso, que é o pedido. */
 .header-sub {
-  /* Desde a etapa 1 da reforma é um PONTO de 4px: só `translateX`, sem
-     `scaleX` — o `--w` deixou de existir. */
-  transform: translateX(var(--x, 0px));
+  /* h7-E: de volta ao fio (era um ponto de 4px desde a etapa 1 da reforma,
+     o indicador da referência). */
+  transform-origin: left;
+  transform: translateX(var(--x, 0px)) scaleX(var(--w, 0));
   transition:
     transform 0.34s var(--ease-out-expo),
     opacity 0.18s linear;
@@ -733,11 +734,6 @@
   );
 }
 
-/* O numeral gigante na Geist Pixel (a mesma família do fechamento e da marca
-   do rodapé): o marco lê como placar, não como mais um título. Peso 500 é o
-   único da família; o tamanho e a caixa vêm do componente. */
-.premio-numeral {
-  font-family: var(--font-px-square), ui-monospace, monospace;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
+/* h7-E: o numeral do marco voltou à Geist em 700 (como antes da reforma). A
+   Geist Pixel que ele usava saiu do site inteiro — era a tipografia da
+   referência, não da Wone. */

@@ -68,7 +68,7 @@ export function PinoPais({ ligado }: { ligado: boolean }) {
             <span className="text-[14px] font-semibold text-cream">{pais.name}</span>
           </div>
           <p className="mt-1.5 text-[12px] text-muted">
-            <span className="font-mono text-cream/90">{pais.code}</span> · {pais.currency}
+            <span className="font-semibold text-cream/90">{pais.code}</span> · {pais.currency}
           </p>
           <p className="mt-1 max-w-[15rem] text-[12px] leading-snug text-cream/80">
             {pais.methods.slice(0, 3).join(" · ")}

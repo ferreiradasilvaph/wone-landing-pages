@@ -3,8 +3,7 @@
 import { useContent } from "@/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 import { TextLink } from "./TextLink";
-import { WoneLogo } from "./WoneMark";
-import { PixelText } from "./pixel/PixelText";
+import { WoneLogo, WonePalavra } from "./WoneMark";
 import { atributosPalco } from "./field/palco";
 
 
@@ -33,8 +32,8 @@ const LISTA = "grid grid-cols-2 gap-x-4 md:flex md:flex-col md:gap-2.5";
  * Não há `border-t` no topo: a fronteira com a Lista de espera é a troca de
  * fundo (ink-850 → ink-950), como entre todas as seções da página. A marca
  * d'água de 22vw que ficava aqui saiu em outubro (era texto real, o maior do
- * site); na etapa 1 da reforma ela volta a pedido do dono em outra forma: o
- * wordmark pixel a 6%, decorativo e recortado no pé.
+ * site); na etapa 1 da reforma ela volta a pedido do dono em outra forma, e na
+ * h7-E vira o traço do logotipo a 7%, decorativo e recortado no pé.
  *
  * As nove integrações vêm em DUAS colunas, e a coluna delas é a mais larga da
  * grade (1.6fr). Em fila única elas eram o que fazia o rodapé: nove nomes a
@@ -205,14 +204,15 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* O WORDMARK DO PÉ: "WONE" em Geist Pixel, da largura do conteúdo, a 6%
-          de creme — sem entrada letra a letra e sem pincel. A janela de recorte
-          mostra só a metade de cima das letras, como se a palavra afundasse no
-          chão da página; a altura dela é fixa no CSS, então o texto (que nasce
-          perto da tela) não move nada. O nome da marca é a própria palavra:
-          decorativo (`aria-hidden` no `PixelText`). */}
-      <div className="mx-auto mt-8 h-[clamp(5rem,17vw,17rem)] max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-8">
-        <PixelText frases={["WONE"]} entrada={false} pincel={false} className="rodape-marca" />
+      {/* O "wone" DO PÉ (h7-E): o traço único do próprio logotipo
+          (`WonePalavra`), da largura do conteúdo, a 7% de creme. Até a h7-D era
+          "WONE" em Geist Pixel — a tipografia da referência, não a da Wone —,
+          e saiu junto com a família. A janela de recorte mostra ~70% da altura
+          das letras, como se a palavra afundasse no chão da página; é vetor
+          dentro do HTML, com proporção fixa: nenhum pedido de rede, nenhum
+          deslocamento. Decorativo: o nome já está no logotipo lá em cima. */}
+      <div className="mx-auto mt-8 h-[clamp(3.5rem,11vw,11rem)] max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-8">
+        <WonePalavra className="rodape-marca block h-auto w-full" />
       </div>
     </footer>
   );

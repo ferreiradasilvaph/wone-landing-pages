@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/i18n";
-import { PIXEL_VARIAVEIS } from "./fontesPixel";
-import { unbounded } from "./fonteExibicao";
+import { unbounded, unboundedLeve } from "./fonteExibicao";
 import { SITE_URL } from "@/lib/site";
 import { WAITLIST_URL_META, WAITLIST_URL_PLACEHOLDER } from "@/lib/waitlist-url";
 
@@ -128,7 +127,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${unbounded.variable} ${PIXEL_VARIAVEIS} h-full antialiased`}
+      className={`${geistSans.variable} ${unbounded.variable} ${unboundedLeve.variable} h-full antialiased`}
       /* O script acima escreve `class="… wone-entrando"` e `data-entrada` no
          `<html>` ANTES de o React hidratar — é todo o ponto dele. Sem este
          `suppressHydrationWarning`, a hidratação compara o `<html>` servido com
