@@ -133,7 +133,8 @@ export function naEsfera(pts: readonly P[], proj: Projecao, raio: number) {
 
 /** Meridianos e paralelos de `passo` em `passo` graus. A amostra é de 8°
  *  (era 4°): a 31rem a corda de 8° fica a menos de 1 px do círculo, e a
- *  grade em metade dos pontos tirou ~3 kB comprimidos do HTML (L2, Parte D). */
+ *  grade em metade dos pontos (com as rotas em inteiros) tirou 2,3 kB
+ *  comprimidos do HTML (L2, Parte D: a seção foi de 9,6 a 7,3 kB). */
 export function graticula(proj: Projecao, raio: number, passo = 20) {
   const linhas: string[] = [];
   for (let lon = -180; lon < 180; lon += passo) {
