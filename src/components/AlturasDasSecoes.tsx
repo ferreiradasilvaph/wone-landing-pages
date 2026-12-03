@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { depoisDoLcp, ehCelular } from "@/lib/depoisDoLcp";
+import { depoisDoLcp } from "@/lib/depoisDoLcp";
 
 /**
  * h7-D — A ALTURA REAL DE CADA SEÇÃO QUE NASCE FORA DO LAYOUT.
@@ -71,11 +71,12 @@ export function AlturasDasSecoes() {
     };
     document.addEventListener("click", noClique, { capture: true });
 
-    /* No celular, só depois do primeiro GESTO (o mesmo portão do 3D lá): com a
-       CPU lenta cada seção custa 50–200 ms de layout, e quem não tocou na
-       página não vai saltar para uma âncora (e se o gesto for o clique numa,
-       quem resolve é o `noClique` acima). */
-    depoisDoLcp({ sinal: ctrl.signal, gesto: ehCelular() }).then(async () => {
+    /* SEM portão de gesto, também no celular — testado e desfeito: com as
+       seções nunca desenhadas, qualquer leitura da árvore inteira (leitor de
+       tela, extensão, o próprio coletor do Lighthouse) pagava o layout de
+       tudo numa tarefa só, 0,5–2 s com CPU 4×. Aos pedaços, no ócio, sai
+       mais barato. */
+    depoisDoLcp({ sinal: ctrl.signal }).then(async () => {
       for (const el of Array.from(pendentes)) {
         if (ctrl.signal.aborted) return;
         await ocio();
