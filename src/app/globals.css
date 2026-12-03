@@ -2086,8 +2086,12 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
   ),
 body > footer,
 main + footer {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1000px;
+  /* DESLIGADO em 03/12/2026: medido ao vivo na tst, em rede real a coleta do
+     Lighthouse chega antes de as alturas serem guardadas e paga o layout de
+     todas as seções numa tarefa só (642 ms; TBT 815 ms contra 172 ms local).
+     A regra fica como registro; para religar, voltar `content-visibility:
+     auto` + `contain-intrinsic-size` aqui e nos dois blocos abaixo. */
+  content-visibility: visible;
 }
 
 /* Dentro das três que ficaram de fora, os BLOCOS que podem: os de
@@ -2096,13 +2100,11 @@ main + footer {
    onde o palco escalado pelo JS chega perto das bordas dele e seria recortado. */
 [data-section="pagamentos"] > div > div:not(.pino-pais),
 .rec-pilha {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 800px;
+  content-visibility: visible;
 }
 
 @media not all and (min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
   .hiw-trilho {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 800px;
+    content-visibility: visible;
   }
 }

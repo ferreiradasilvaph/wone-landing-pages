@@ -13,7 +13,6 @@ import { FaqSection } from "@/components/sections/FaqSection";
 import { WaitlistSection } from "@/components/sections/WaitlistSection";
 import { CampoHome } from "@/components/field/CampoHome";
 import { RolagemSuave } from "@/components/RolagemSuave";
-import { AlturasDasSecoes } from "@/components/AlturasDasSecoes";
 
 /**
  * A página é só a ordem das seções.
@@ -45,7 +44,6 @@ export default function Home() {
     <>
       <CampoHome />
       <RolagemSuave />
-      <AlturasDasSecoes />
       <SiteHeader />
       <main>
         <Hero />
