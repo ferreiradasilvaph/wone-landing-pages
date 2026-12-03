@@ -36,6 +36,29 @@ export const LON0 = -32;
 const COS_LAT0 = Math.cos(LAT0 * RAD);
 const SIN_LAT0 = Math.sin(LAT0 * RAD);
 
+/* --------------------------------------------------------------------------
+   O RAIO DO PLANETA NA CAIXA (pedido do dono, 03/12: "o globo começa com o
+   molde antigo e só depois muda para o novo").
+
+   O planeta de partículas não enche a caixa do globo: ela é maior que ele, e a
+   folga é dos FEIXES dos sete países (sobem até 1,42 do raio) e do halo de
+   pontos soltos (até 1,25). O raio do planeta na tela é `K · escala · R`, onde
+   R é a metade da caixa e a escala é a do voo (1 na entrada, 1,35 no pouso).
+
+   ERA UM NÚMERO SÓ DO 3D (`PLANETA_K`, 0,63, em `HeroGlobe3D`), e era essa a
+   causa do defeito: o canvas 2D e o HTML do servidor desenhavam o planeta com
+   raio R (o disco escuro de antes, do tamanho da caixa) e o 3D com 0,63·R —
+   dois planetas de tamanhos diferentes, e a troca era um salto. Agora os três
+   pintores (servidor, 2D e 3D) e os pinos leem este número.
+
+   0,474: no pouso o planeta mede 0,64 da caixa, e o feixe mais alto de um país
+   no limbo chega a 0,91 de R — dentro da faixa em que o shader apaga a borda
+   do canvas (0,86–0,99), nunca cortado por ela. No celular a caixa é a largura
+   da tela e o planeta pode encher mais (0,88 no pouso).
+   -------------------------------------------------------------------------- */
+export const PLANETA_K = 0.474;
+export const PLANETA_K_LEVE = 0.65;
+
 /**
  * Capitais dos sete países onde a Wone cobra, por código de MOEDA — a mesma
  * chave de `payments.table.countries`, que é de onde o palco tira país, método
@@ -140,9 +163,9 @@ export function naEuropa(lat: number, lon: number) {
  * deslocamento a partir daqui, que nasce em (0,0): nada salta quando o JS
  * assume.
  *
- * Com o centro final de 15/10 (lon −32 / lat +22), em % da caixa: MXN
- * 6,57/41,45 · USD 13,75/63,05 · COP 16,61/60,05 · ARS 31,71/90,14 · BRL
- * 38,42/85,14 · EUR 65,17/34,50 · GBP 66,44/23,62.
+ * Desde 03/12 as porcentagens são do raio do PLANETA (`PLANETA_K`), não do
+ * disco antigo que enchia a caixa: o pino nasce em cima do ponto de partículas
+ * que o 2D e o 3D desenham no primeiro quadro.
  */
 export const REPOUSO: Record<
   string,
@@ -218,9 +241,13 @@ const LADO: Record<string, { side: "left" | "right"; nudge: number }> = {
 for (const [code, { lat, lon }] of Object.entries(CAPITAIS)) {
   const [x, y] = baseVector(lat, lon);
   const lado = LADO[code] ?? { side: "right" as const, nudge: 0 };
+  /* No raio do PLANETA, e não da caixa: é onde o 2D e o 3D põem o pino no
+     primeiro quadro (escala 1, centro da projeção), e é por isso que nada salta
+     quando o laço assume. Os pinos só existem a partir de `lg`, logo o K é o do
+     desktop. */
   REPOUSO[code] = {
-    left: `${(((1 + x) / 2) * 100).toFixed(2)}%`,
-    top: `${(((1 - y) / 2) * 100).toFixed(2)}%`,
+    left: `${(((1 + x * PLANETA_K) / 2) * 100).toFixed(2)}%`,
+    top: `${(((1 - y * PLANETA_K) / 2) * 100).toFixed(2)}%`,
     side: lado.side,
     nudge: lado.nudge,
   };

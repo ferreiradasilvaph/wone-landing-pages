@@ -11,6 +11,8 @@ import { AwardsPrefaceSection } from "@/components/sections/AwardsPrefaceSection
 import { AwardsSection } from "@/components/sections/AwardsSection";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { WaitlistSection } from "@/components/sections/WaitlistSection";
+import { CampoHome } from "@/components/field/CampoHome";
+import { RolagemSuave } from "@/components/RolagemSuave";
 
 /**
  * A página é só a ordem das seções.
@@ -30,10 +32,18 @@ import { WaitlistSection } from "@/components/sections/WaitlistSection";
  * Nenhuma régua entre seções: a fronteira é a troca de tom. O chão quente
  * aparece duas vezes, e só nessas duas: o prefácio e a vitrine são a mesma
  * coisa dita em dois lugares, e o fundo é o que diz isso sem uma palavra.
+ *
+ * ETAPA 1 DA REFORMA: os tons ficaram translúcidos e, entre eles e o `body`,
+ * mora o campo de partículas (`CampoHome`), que troca de forma conforme a
+ * seção à vista (`data-stage`, posto por cada `Section`). Os dois enfeites de
+ * página inteira — campo e rolagem suave — são montados aqui, uma vez, e nenhum
+ * dos dois pinta nada no HTML do servidor.
  */
 export default function Home() {
   return (
     <>
+      <CampoHome />
+      <RolagemSuave />
       <SiteHeader />
       <main>
         <Hero />

@@ -14,7 +14,13 @@ export function AwardsSection() {
   const { awards } = useContent();
 
   return (
-    <Section anchor="premios" tone="floor">
+    <Section anchor="premios" luz="quente"
+      /* ACABAMENTO S4: o funil gira em volta do troféu — o redemoinho que
+         sobe do pódio. O canvas da placa é opaco no miolo e apagado nas bordas
+         (`.premio-palco`), então as partículas aparecem em volta dele e nunca
+         sobre a ficha de texto, que mora nas colunas da esquerda. */
+      stage={{ forma: "funil", ancora: "#premios-palco", ajusta: true, escala: 1.05, opacidade: 0.5, y: -0.02, ms: 0.9, mo: 0.3 }}
+    >
       <SectionHead
         variant="A"
         id="premios"

@@ -17,13 +17,24 @@ export function SecuritySection() {
   const { security } = useContent();
 
   return (
-    <Section anchor="seguranca" tone="ink-800" short>
-      <SectionHead
-        variant="A"
-        id="seguranca"
-        kicker={security.kicker}
-        title={security.title}
-      />
+    <Section
+      anchor="seguranca"
+      luz="esq"
+      short
+      /* ACABAMENTO S4: a marca de partículas — os dois anéis, que aqui leem
+         como elos de um cadeado — mora na zona à direita do título, que nesta
+         seção é vazia (o cabeçalho não tem lead). No celular, fraca, no alto. */
+      stage={{ forma: "marca", ancora: ".seg-campo-zona", ajusta: true, escala: 0.8, opacidade: 0.75, mx: 0.12, my: 0.32, ms: 0.5, mo: 0.28 }}
+    >
+      <div className="relative">
+        <SectionHead
+          variant="A"
+          id="seguranca"
+          kicker={security.kicker}
+          title={security.title}
+        />
+        <div aria-hidden className="seg-campo-zona absolute top-6 right-0 hidden h-48 w-[36%] lg:block" />
+      </div>
 
       <div className="mt-10 lg:mt-14">
         <SecurityCarousel />

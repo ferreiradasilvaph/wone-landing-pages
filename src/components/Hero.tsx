@@ -9,12 +9,13 @@ import {
   useState,
 } from "react";
 
-import { useContent } from "@/i18n";
+import { useLanguage } from "@/i18n";
 import { useOnScreen } from "@/lib/useOnScreen";
 import { CtaButton } from "./CtaButton";
-import { FlagMark } from "./FlagMark";
 import { chipDe, metodoDe, precoDe } from "./hero/paises";
 import { HeroGlobe } from "./hero/HeroGlobe";
+import { FraseEnxame } from "./hero/FraseEnxame";
+import { atributosPalco } from "./field/palco";
 import { StageStatus } from "./hero/StageStatus";
 import { IntegrationBand } from "./IntegrationBand";
 import { TextLink } from "./TextLink";
@@ -114,7 +115,10 @@ export function Hero() {
 }
 
 function HeroMiolo() {
-  const { hero, integrations, payments, highlights } = useContent();
+  const {
+    locale,
+    t: { hero, integrations, payments, highlights },
+  } = useLanguage();
 
   const paises = payments.table.countries;
   const precos = highlights.demos.checkout.prices;
@@ -313,7 +317,12 @@ function HeroMiolo() {
       ref={secao}
       id="topo"
       data-section="topo"
-      className="hero-cena relative flex min-h-[100svh] flex-col overflow-x-clip bg-ink-950"
+      /* O campo de partículas, no hero, é só POEIRA DE ESPAÇO a meia força: o
+         planeta da abertura é o `HeroGlobe`, e o campo não pode competir com
+         ele. Sem fundo próprio desde a etapa 1 da reforma: o preto é o do
+         `body`, e o campo aparece entre os dois. */
+      {...atributosPalco({ forma: "espaco", opacidade: 0.45, mo: 0.35 })}
+      className="hero-cena relative flex min-h-[100svh] flex-col overflow-x-clip"
     >
       {/* `hero-cena` é quem declara `--globo` (ver `hero.css`): o lado do globo
           em cada degrau de largura, lido pela caixa do planeta E pela trilha da
@@ -329,9 +338,15 @@ function HeroMiolo() {
           O pedido "globo mais à esquerda" continua atendido, e melhor: o disco
           deixou de ser medido pelo container e passou a SANGRAR para fora dele,
           por `--sangria` em `hero.css`. O que era desalinho virou escolha. */}
-      <div className="hero-container mx-auto w-full max-w-7xl px-4 pt-24 sm:px-6 lg:flex lg:flex-1 lg:flex-col lg:px-8 lg:pt-28">
-        <div className="grid gap-x-8 gap-y-12 lg:grid-cols-12">
+      <div className="hero-container mx-auto w-full max-w-7xl px-4 pt-24 sm:px-6 lg:flex lg:flex-col lg:px-8">
+        <div>
           {/* A LINHA DA CENA.
+
+              AUDITORIA P6: `.hero-linha` NÃO tem regra em `hero.css` — a grade
+              de três trilhas descrita abaixo saiu quando a disposição passou a
+              ser a conta única de `.hero-cena` (`--texto`, `--area`, `--vao`).
+              O nome fica só como marcador (o `HeroGlobe` o cita); o histórico
+              abaixo é da versão anterior.
 
               Entre 1024 e 1399 ela continua sendo a coluna 6–12 da grade de
               12: o globo ocupa a metade esquerda e o texto entra alguns pixels
@@ -354,42 +369,26 @@ function HeroMiolo() {
               a trilha (a largura mínima automática de um item é o `min-content`
               dele), e num grid de uma coluna só — o celular — isso contamina a
               outra. */}
-          <div className="hero-linha relative z-10 min-w-0 lg:col-span-7 lg:col-start-6">
+          <div className="hero-linha relative z-10 min-w-0">
           {/* O BLOCO DE TEXTO. Centrado na trilha do meio a partir de 1400, com
               29rem de teto: é a medida que segura "Telegram no" numa linha só
               com o título de 80px (444px medidos no navegador). O lead fica em
               26rem para não esticar a linha de leitura junto. */}
           <div className="hero-texto min-w-0">
-            {/* O BLOCO DE ABERTURA: o kicker e, abaixo dele, a cobertura em
-                BANDEIRAS.
-
-                Era uma linha só — "Cobrança, entrega e rastreio · Brasil,
-                América Latina e Europa" — que precisava de 563px e tinha 464:
-                quebrava em duas sempre, com "LATINA E EUROPA" sozinha na
-                segunda. O dono viu o que isso é: "está parecendo muito
-                espremida".
-
-                A correção não foi dar mais largura (não há: a trilha do texto é
-                cravada em 29rem para o título manter três linhas), foi trocar a
-                SEGUNDA METADE por dado. A cobertura deixou de ser uma string
-                pontilhada e passou a ser as sete bandeiras — que é a mesma
-                informação, ocupa o bloco de verdade, e não repete o globo: lá os
-                países passam um por vez, aqui estão os sete ao mesmo tempo.
-                É também o que resgata a fileira de bandeiras que morreu com o
-                painel "O que vem com a Wone".
-
-                Abaixo de `sm` só o kicker curto: sete bandeiras mais a frase não
-                cabem numa linha de celular. */}
-            <p className="t-kicker">{hero.kickerShort}</p>
-
-            <div className="mt-3 hidden flex-wrap items-center gap-x-3 gap-y-2 sm:flex">
-              <span className="flex items-center gap-1.5">
-                {paises.map((pais) => (
-                  <FlagMark key={pais.code} code={pais.code} className="h-4 w-6" />
-                ))}
-              </span>
-              <span className="text-[13px] leading-5 text-muted">{hero.kickerReach}</span>
-            </div>
+            {/* O BLOCO DE ABERTURA: o kicker curto e, abaixo dele, a cobertura.
+                Era uma linha só ("Cobrança, entrega e rastreio · Brasil,
+                América Latina e Europa") que quebrava espremida; depois a
+                cobertura virou as sete bandeiras ao lado do texto curto.
+                Abaixo de `sm` só o kicker. */}
+            {/* h7-B: as sete bandeiras saíram daqui — agora elas ORBITAM o
+                planeta (`OrbitaBandeiras`), e repeti-las no texto seria a
+                mesma informação duas vezes na mesma dobra. O kicker ganhou a
+                fonte de exibição e um fio de luz no lugar do traço; a
+                cobertura fica numa linha quieta logo abaixo. */}
+            <p data-reserva-idioma className="t-kicker hero-kicker">{hero.kickerShort}</p>
+            <p className="hero-alcance mt-2 hidden text-[13px] leading-5 text-muted sm:block">
+              {hero.kickerReach}
+            </p>
 
             {/* Sem `text-balance`: o balanceador igualava o comprimento das três
                 linhas e empurrava "no" para junto de "automático", quebrando o
@@ -397,9 +396,11 @@ function HeroMiolo() {
                 Desde 15/10 as três linhas são TRÊS BLOCOS, cada um com a
                 própria janela de recorte (`.ent-linha`), porque a entrada da
                 home sobe cada linha de dentro dela — e isso não mexe no LCP:
-                continua UM `<h1>`, na mesma caixa de 34rem, com as mesmas três
-                linhas de 0,97 de entrelinha, pintado pelo servidor. */}
-            <h1 className="t-display hero-titulo mt-6 max-w-[34rem] text-cream">
+                continua UM `<h1>`, pintado pelo servidor.
+                h7-B: em Unbounded, e o corpo sai da LARGURA DA COLUNA (`cqi`,
+                ver `hero.css`) — cada linha é `nowrap` e o tamanho garante que
+                a mais longa caiba, em PT e EN, sem quebra extra. */}
+            <h1 className="t-display hero-titulo mt-5 text-cream">
               {hero.titleLines.map((linha, index) => (
                 <span
                   key={linha}
@@ -424,22 +425,43 @@ function HeroMiolo() {
             {/* O lead vem fatiado do dicionário: os trechos em objeto são os dois
                 momentos que ganham peso (o método de pagamento e a entrada no
                 canal). Nada mais muda de peso na primeira dobra. */}
-            <p className="t-lead ent-sobe mt-6 max-w-[31rem] text-pretty [--ent-atraso:190ms] min-[1400px]:max-w-[26rem]">
-              {hero.lead.map((trecho, index) =>
-                typeof trecho === "string" ? (
-                  <Fragment key={index}>{trecho}</Fragment>
-                ) : (
-                  <strong key={index} className="font-medium text-cream">
-                    {trecho.strong}
-                  </strong>
-                ),
-              )}
+            {/* `data-reserva-idioma`: na troca automática para o inglês (escolha
+                guardada) o lead encolhe uma linha no celular e empurrava o
+                palco — a altura antiga fica reservada (ver `i18n/index.tsx`). */}
+            <p
+              data-reserva-idioma
+              className="t-lead ent-sobe mt-6 max-w-[31rem] text-pretty [--ent-atraso:190ms] min-[1400px]:max-w-[26rem]"
+            >
+              {/* h7-C: os trechos ficam num `Fragment` com `key` do idioma.
+                  Sem ela o React REAPROVEITAVA os nós de texto e só trocava o
+                  conteúdo, e o Chrome conta um nó de texto que muda de linha
+                  como deslocamento: a reserva de altura segurava o parágrafo,
+                  mas "joins the channel" subia 26 px dentro dele (0,036 de
+                  CLS a 390, 0,023 a 768, 0,020 a 1280, medidos com
+                  atribuição). Nós novos não são deslocamento. O `<p>` fica (é
+                  ele que leva a reserva e a entrada `ent-sobe`, que não
+                  reprisa). */}
+              <Fragment key={locale}>
+                {hero.lead.map((trecho, index) =>
+                  typeof trecho === "string" ? (
+                    <Fragment key={index}>{trecho}</Fragment>
+                  ) : (
+                    <strong key={index} className="font-medium text-cream">
+                      {trecho.strong}
+                    </strong>
+                  ),
+                )}
+              </Fragment>
             </p>
 
             {/* Botão + link na MESMA linha nos dois tamanhos de tela: dois botões
                 lado a lado não diriam qual é a ação principal, e o link empilhado
                 no celular empurrava o palco para fora da primeira tela. */}
             <div className="ent-sobe mt-8 flex flex-wrap items-center gap-6 [--ent-atraso:260ms]">
+              {/* h7-C: o botão e o link nascem de novo na troca de idioma (a
+                  `key`): o rótulo inglês do botão é 13 px mais estreito, e o
+                  link, o MESMO nó, andava para a esquerda sem gesto. */}
+              <Fragment key={locale}>
               <CtaButton href="#fila-de-espera">{hero.ctaPrimary}</CtaButton>
               {/* O link tem 23px de altura de texto, e o portão pede alvo de
                   44: o pseudo-elemento de 11px em cima e embaixo leva o alvo a
@@ -451,41 +473,45 @@ function HeroMiolo() {
               >
                 {hero.ctaSecondary}
               </TextLink>
+              </Fragment>
+            </div>
+
+            {/* A FILEIRA DE BENEFÍCIOS, no pé do bloco de texto (03/12). Era
+                irmã do container, encostada na faixa, e numa janela de 732px
+                ela caía metade abaixo da dobra. Agora é a última peça do bloco
+                que se centra na primeira dobra: três colunas, alinhadas à borda
+                esquerda do texto, separadas por fios — o fio de cima e os dois
+                de entre colunas, na mesma cor de fio da página. Só a partir de
+                `lg`: no celular ela decidiria se o palco cabe na primeira tela.
+                Último degrau da escada de entrada: 320 + 500 ms. */}
+            {/* h7-B: o fio de cima virou um FIO DE LUZ (laranja que se apaga
+                em creme, como o fio do país na órbita), as divisórias viraram
+                colunas de pontos, e o número de cada benefício ganhou a fonte
+                de exibição. */}
+            <div className="hero-beneficios ent-sobe mt-9 hidden grid-cols-3 pt-4 [--ent-atraso:320ms] lg:grid">
+              {hero.benefits.map((benefit, index) => (
+                <p
+                  key={benefit.value}
+                  className={`hero-beneficio text-[13px] leading-5 ${index === 0 ? "pr-4" : "px-4"}`}
+                >
+                  <span className="hero-beneficio-valor block text-cream">
+                    {benefit.value}
+                  </span>
+                  {/* ALTURA RESERVADA (P6, CLS da troca automática de
+                      idioma): o bloco de texto é centrado na dobra, então se
+                      a fileira cresce uma linha o bloco inteiro sobe. Medido
+                      nos dois dicionários: o inglês pede 4 linhas de 20px
+                      entre 1024 e 1365 e 3 a partir de 1366 (o português, 3 e
+                      2). O piso é o maior dos dois em cada faixa. */}
+                  <span className="mt-0.5 block min-h-20 text-muted min-[1366px]:min-h-15">{benefit.label}</span>
+                </p>
+              ))}
             </div>
           </div>
 
           </div>
         </div>
 
-        {/* A fileira de benefícios fecha o hero, encostada na faixa (`mt-auto`).
-            Só a partir de `lg`: abaixo disso ela é o que decide se o palco cabe
-            na primeira tela do celular, e some.
-
-            A PARTIR DE 1400 ELA SAI DE CIMA DO PLANETA (`.hero-pe`, em
-            `hero.css`): vira uma pilha na metade DIREITA, alinhada ao texto.
-            Até 16/10 ela atravessava o container inteiro e o planeta passava
-            por baixo — o que funcionava enquanto o disco era pequeno, e deixou
-            de funcionar quando o dono pediu "o globo tem de estar cobrindo
-            metade da tela": a primeira coluna ("7 países / Moeda local: real,
-            pesos, dólar, euro e libra") ficava ilegível sobre o limbo.
-            Tirar a fileira de lá é o que libera a ALTURA do disco: o teto saiu
-            de `100svh - 300` para `100svh - 140`, e numa janela de 752 o
-            planeta foi de 452 para 612px. */}
-        {/* Último degrau da escada: 500 + 500 = 1.000 ms, dentro do 1,2 s que o
-            dono pediu de total. */}
-        <div className="hero-pe ent-sobe relative z-10 mt-auto hidden grid-cols-3 gap-x-8 pt-10 pb-10 [--ent-atraso:320ms] lg:grid">
-          {hero.benefits.map((benefit) => (
-            <p
-              key={benefit.value}
-              className="max-w-[18rem] text-[13px] leading-5"
-            >
-              <span className="block font-semibold text-cream">
-                {benefit.value}
-              </span>
-              <span className="mt-0.5 block text-muted">{benefit.label}</span>
-            </p>
-          ))}
-        </div>
       </div>
 
       {/* O PALCO.
@@ -498,7 +524,7 @@ function HeroMiolo() {
           janela e passar por baixo do texto. `pointer-events-none` porque ele
           cobre a seção toda: o único controle que vive aqui (o "pausar") devolve
           o ponteiro para si. */}
-      <div className="pointer-events-none relative mt-12 h-[500px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+      <div className="pointer-events-none relative mt-6 h-[calc(var(--globo)*0.94+3.25rem)] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
         <HeroGlobe
           pins={pins}
           activeIndex={ativo}
@@ -541,8 +567,14 @@ function HeroMiolo() {
         <p className="sr-only">{resumo}</p>
       </div>
 
+      {/* A FRASE DO PAÍS escrita pelo enxame (h7-B), no lugar da faixa pixel:
+          DEPOIS do palco no DOM, para os pontos dela somarem luz por cima do
+          topo do planeta de onde saem. Só a partir de `lg`; nasce depois do
+          LCP (ver `FraseEnxame`). */}
+      <FraseEnxame frases={hero.faixaPaises} codigo={pais.code} />
+
       {/* Irmã do container, não filha: a faixa atravessa a tela inteira. */}
-      <div className="relative z-10 mt-16 lg:mt-0">
+      <div className="relative z-10 mt-2 lg:mt-0">
         <IntegrationBand
           title={integrations.title}
           items={integrations.items}

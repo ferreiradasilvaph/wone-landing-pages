@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "@/i18n";
-import { FeatureCarousel } from "@/components/FeatureCarousel";
+import { FeatureCarousel, FeatureMockup } from "@/components/FeatureCarousel";
+import { BotaoPular, usePresaMedia, useTrilhoPreso } from "@/components/presa/CenaPresa";
 import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
+import { Fade } from "@/components/revelar/Revelar";
+import { atributosPalco } from "@/components/field/palco";
 
 /**
  * Os dez recursos, um por vez, no carrossel (variante C: cabeçalho invertido,
@@ -115,7 +118,12 @@ export function FeaturesSection() {
   }, [posicionaMarcador]);
 
   return (
-    <Section anchor="recursos" tone="ink-850" className="overflow-x-clip">
+    <Section anchor="recursos" luz="dir" className="overflow-x-clip">
+      {/* ACABAMENTO S4: o campo tem um palco por trecho (cabeçalho, lista presa,
+          pilha do celular), e a seção em si não tem nenhum — uma forma na
+          seção inteira somaria peso com a da lista e deixaria o enxame em
+          redemoinho o tempo todo. */}
+      <div {...atributosPalco({ forma: "espaco", opacidade: 0.35, mo: 0.25 })}>
       <SectionHead
         variant="C"
         id="recursos"
@@ -135,7 +143,7 @@ export function FeaturesSection() {
              é o que desliga o índice inteiro — a seção ali é uma coluna só, e o
              índice sairia entre o título e o carrossel repetindo o que a barra
              de progresso do próprio carrossel já diz. */
-          <div ref={trilhoRef} className="relative mt-1 hidden lg:block">
+          <div ref={trilhoRef} className="rec-indice relative mt-1 hidden lg:block">
             <ol className="grid grid-flow-col grid-rows-5 justify-start gap-x-8">
               {features.items.map((item, index) => {
                 const isActive = index === active;
@@ -178,9 +186,172 @@ export function FeaturesSection() {
         }
       />
 
-      <div className="mt-10 lg:mt-14">
+      </div>
+      <div className="rec-carrossel mt-10 lg:mt-14">
         <FeatureCarousel active={active} onSelect={setActive} />
       </div>
+      <ListaEmpilhada />
+      <ListaPresa />
     </Section>
+  );
+}
+
+/**
+ * RECURSOS NO CELULAR COMO LISTA EMPILHADA (reforma, etapa 3, item A6) —
+ * abaixo de `lg` (o CSS esconde o carrossel e mostra esta, ver `.rec-pilha` em
+ * `globals.css`; o HTML do servidor é o mesmo nos dois lados). Cada recurso
+ * entra com `Fade` ao rolar: a prévia (a MESMA placa do carrossel), o título e
+ * a descrição. Sem gesto lateral, sem rodízio: no celular a rolagem é o gesto.
+ */
+function ListaEmpilhada() {
+  const { features } = useContent();
+  return (
+    <ol className="rec-pilha mt-10 flex-col gap-10" {...atributosPalco({ forma: "espaco", opacidade: 0.35, mo: 0.25 })}>
+      {features.items.map((item, i) => (
+        <PilhaItem key={item.id} id={item.id} index={i} titulo={item.title} descricao={item.description} />
+      ))}
+    </ol>
+  );
+}
+
+/** Um recurso da pilha. A demonstração da placa (`data-feat="1"`) só liga
+ *  quando o item aparece — e uma vez, como no carrossel. */
+function PilhaItem({ id, index, titulo, descricao }: { id: string; index: number; titulo: string; descricao: string }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const [visto, setVisto] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (e) => {
+        if (e.some((x) => x.isIntersecting)) {
+          setVisto(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -15% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <li ref={ref} data-feat={visto ? "1" : "0"}>
+      <Fade className="rec-pilha-previa">
+        <FeatureMockup id={id} index={index} isCenter />
+      </Fade>
+      <Fade as="h3" atraso={80} className="mt-5 flex items-baseline gap-3">
+        <span className="tnum font-mono text-[12px] text-brand">{String(index + 1).padStart(2, "0")}</span>
+        <span className="t-h3 text-cream">{titulo}</span>
+      </Fade>
+      <Fade as="p" atraso={140} className="mt-2 text-[15px] leading-[1.5] text-muted">
+        {descricao}
+      </Fade>
+    </li>
+  );
+}
+
+/**
+ * RECURSOS COMO LISTA PRESA (reforma, etapa 2) — só na consulta da cena presa
+ * (`QUERY_PRESA`, desktop largo e alto, com movimento); fora dela continua o
+ * carrossel. O CSS decide qual dos dois aparece (`.rec-*` em `globals.css`),
+ * então o HTML do servidor é o mesmo nos dois lados.
+ *
+ * Itens numerados à esquerda; a descrição do ativo aparece numa área reservada
+ * logo abaixo da lista (troca por opacidade + desfoque, sem mudar altura); à
+ * direita a prévia — a MESMA placa do carrossel (`FeatureMockup`) — troca com
+ * fade, escala e desfoque. O item ativo segue a rolagem, e clicar num item rola
+ * até o trecho dele.
+ */
+function ListaPresa() {
+  const { features } = useContent();
+  const itens = features.items;
+  const presa = usePresaMedia();
+  const trilho = useRef<HTMLDivElement>(null);
+  const [ativo, setAtivo] = useState(0);
+  const cena = useTrilhoPreso(trilho, presa, ({ p }) => {
+    const i = Math.min(itens.length - 1, Math.floor(p * itens.length));
+    setAtivo((a) => (a === i ? a : i));
+  });
+  const irPara = (i: number) => cena.irPara((i + 0.5) / itens.length);
+
+  return (
+    <div
+      ref={trilho}
+      className="rec-trilho"
+      style={{ ["--rec-n" as string]: itens.length }}
+      /* A marca de partículas mora ATRÁS do cartão de demonstração, no centro
+         da coluna da direita (o quadro é `sticky`, então frações da janela
+         servem: x 0,19 é o meio da coluna de 7fr na régua de 80rem, e −0,04 é
+         o meio do quadro abaixo do header). Maior que o cartão: os anéis
+         aparecem em volta do vidro, como uma auréola. */
+      {...atributosPalco({ forma: "marca", x: 0.19, y: -0.04, escala: 1.3, opacidade: 0.6 })}
+    >
+      <div className="rec-quadro">
+        <div>
+        <ol className="rec-lista">
+          {itens.map((item, i) => {
+            const on = i === ativo;
+            return (
+              <li key={item.id} className="rec-item item item-traco" data-on={on ? "" : undefined}>
+                <button
+                  type="button"
+                  aria-current={on ? "true" : undefined}
+                  aria-expanded={on}
+                  aria-controls={`rec-desc-${item.id}`}
+                  onClick={() => irPara(i)}
+                  className="flex w-full cursor-pointer items-baseline gap-4 py-2.5 pr-3 pl-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  <span className={`tnum font-mono text-[12px] ${on ? "text-brand" : "text-faint"}`}>
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className={`text-[17px] font-semibold transition-colors duration-300 ${on ? "text-cream" : "text-faint"}`}>
+                    {item.title}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {/* ACABAMENTO P6 (CLS): a descrição do ativo NÃO abre mais dentro do item
+            (o acordeão empurrava os vizinhos a cada troca — 0,005 de CLS por
+            troca, contado na rolagem). Agora as dez descrições moram empilhadas
+            numa ÁREA RESERVADA abaixo da lista (`.rec-descs`, uma célula de grid:
+            a altura é a da mais longa) e só trocam por opacidade/desfoque. A
+            lista tem altura fixa; nada se desloca. */}
+        <div className="rec-descs">
+          {itens.map((item, i) => (
+            <p
+              key={item.id}
+              id={`rec-desc-${item.id}`}
+              className="rec-desc pr-4 pl-[3.25rem] text-[15px] leading-[1.5] text-muted"
+              data-on={i === ativo ? "" : undefined}
+              aria-hidden={i === ativo ? undefined : true}
+            >
+              {item.description}
+            </p>
+          ))}
+        </div>
+        </div>
+        <div aria-hidden className="rec-previa">
+          {itens.map((item, i) => (
+            <div
+              key={item.id}
+              className="rec-cartao vidro p-6"
+              data-on={i === ativo ? "" : undefined}
+              data-feat={i === ativo && presa ? "1" : "0"}
+            >
+              <div className="rec-mock">
+                <FeatureMockup id={item.id} index={i} isCenter={i === ativo} />
+              </div>
+              <div className="mt-6 flex items-baseline gap-3">
+                <span className="tnum font-mono text-[13px] text-brand">{String(i + 1).padStart(2, "0")}</span>
+                <p className="t-h3 text-cream">{item.title}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <BotaoPular visivel={cena.presa} aoPular={cena.pular} />
+    </div>
   );
 }

@@ -93,7 +93,7 @@ function atraso(ms: number): CSSProperties {
  * Por isso nada aqui depende de estado deste componente, e o HTML do servidor
  * já é a placa pronta.
  */
-function FeatureMockup({
+export function FeatureMockup({
   id,
   index,
   isCenter,

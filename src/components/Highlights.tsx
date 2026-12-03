@@ -326,7 +326,7 @@ export function Highlights() {
       id="highlight-panel"
       aria-labelledby={`highlight-tab-${active}`}
       tabIndex={0}
-      className="flex h-full flex-col overflow-hidden rounded-card bg-ink-800"
+      className="vidro flex h-full flex-col overflow-hidden"
     >
       <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-5 sm:px-6">
         <div className="min-w-0">
@@ -375,7 +375,13 @@ export function Highlights() {
   );
 
   return (
-    <Section anchor="destaques" tone="ink-850">
+    <Section anchor="destaques" luz="dir"
+      /* ACABAMENTO S4: a marca de partículas mora ATRÁS do painel da simulação,
+         um pouco maior que ele — os anéis aparecem em volta do vidro e, através
+         dele, a base escura os atenua (o texto do painel nunca disputa com eles).
+         No celular a marca fica atrás do painel também, mais fraca. */
+      stage={{ forma: "marca", ancora: "#highlight-panel", ajusta: true, escala: 1.22, opacidade: 0.62, ms: 1.05, mo: 0.4 }}
+    >
       <SectionHead
         id="destaques"
         kicker={highlights.kicker}

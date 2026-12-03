@@ -34,273 +34,250 @@
    5px à direita do texto numa janela com barra clássica — a conta antiga.
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   O LADO DO GLOBO, por degrau de largura. É a única fonte: a caixa, a trilha
-   da grade e a centralização no celular leem esta variável.
-
-   O teto tem um limite DURO: a trilha do meio não pode ficar menor que o bloco
-   de texto, ou o título perde as três linhas. Desde 16/10 a régua é 80rem na
-   página inteira, então acima de 1400 o conteúdo mede 1.216px e as outras
-   trilhas comem 288 (respiro 40 + respiro 40 + painel 208): sobram 928 para
-   globo + texto. O texto é intocável em 464 (29rem, a medida de "Telegram no"
-   em 80px mais folga), logo a TRILHA do globo mede 464.
-   E o DISCO mede 536, porque sangra 72px para fora da coluna. Ver `--sangria`
-   abaixo: é o que concilia "globo mais à esquerda" com uma régua só.
-   O piso continua sendo a ALTURA da janela: `100svh - 340px` são o cabeçalho
-   de 65px, o respiro de cima e a faixa de integrações com a fileira de
-   benefícios no pé. O subtraído anda SEMPRE junto com o `top` da caixa, e na
-   mesma medida: o pé do disco é `top + lado`, então descer 28px o topo e tirar
-   28px do teto deixa a folga de baixo no mesmo pixel de antes. Foi o que se fez
-   em 16/10 para o halo largar a barra — as três contas (112/324, 104/340,
-   100/340) somam o mesmo pé de antes. Numa janela de 1440×800 o globo encolhe
-   para 460px sozinho e nada cruza a faixa.
-   -------------------------------------------------------------------------- */
 .hero-cena {
-  /* No celular o lado é o MENOR entre 440px e 90% da largura da janela — e os
-     90% não são enfeite: a caixa do disco é centrada por left/margem
-     negativa, e o que passar da tela é cortado nos DOIS lados pelo clip do
-     body. Com 440 cravado, um telefone de 390px perdia
-     30px de planeta de cada lado, e um de 360 perdia 40 (bug relatado pelo dono
-     em 15/10). Com a trava, o disco encolhe junto com o aparelho e nunca
-     encosta na borda: 351px num 390, 324 num 360, 288 num 320. */
-  --globo: min(440px, 90vw);
-  /* O painel de fatos e os dois respiros da cena de 1400+. */
-  --painel: 13rem;
-  --respiro: 2.5rem;
-  /* A caixa de texto: 29rem porque "Telegram no" mede 444px no título de 80px
-     (medido no navegador, com a Geist e o entreletra de −0,04em) e 29rem dá
-     464 — 20px de folga para a fonte de fallback. Abaixo de 1400 quem manda
-     continua sendo a coluna da grade de 12. */
+  /* O CELULAR (03/12): a caixa do globo é a largura da tela, até 34rem. O
+     planeta de partículas ocupa 65% dela na entrada e 88% no pouso (ver
+     `PLANETA_K_LEVE`), então a caixa inteira cabe na tela e o planeta nunca
+     encosta na borda. */
+  --globo: min(34rem, 100vw);
   --texto: 29rem;
 }
 
-/* De 1024 a 1399 o disco nao sangra: ele nasce na borda do conteudo e o texto
-   vem na coluna 6 da grade de 12, entrando alguns pixels POR CIMA dele — e esse
-   "alguns" e o limite da conta aqui, porque o que aperta nesta faixa e a
-   LARGURA, nao a altura.
+/* --------------------------------------------------------------------------
+   A DISPOSIÇÃO DO HERO A PARTIR DE `lg` (pedido do dono, 03/12: "melhore a
+   disposição do hero").
 
-   42vw e o numero: a coluna do texto comeca por volta de 43% do conteudo, entao
-   42vw deixa o disco terminar logo antes dela com ~20 a 50px de sobreposicao,
-   que e o que o pedido de 15/10 chamou de "levemente em cima". Medido: a 1024
-   o disco vai a 430 e o titulo comeca 21px depois do limbo; a 1280, 538 e 22px;
-   a 1366, 574 e 54px.
-   Com os 540/620 fixos que estavam aqui a conta se perdia nas duas pontas —
-   numa 1366x768 o disco cobria 68px do titulo, numa 1024x768 cobria 131.
+   UMA CONTA SÓ, lida por todo mundo. O texto tem largura cravada (`--texto`)
+   e encosta na borda direita do conteúdo (a régua de 80rem de toda a página).
+   O planeta fica com O RESTO da largura: da borda esquerda do conteúdo, menos
+   a sangria, até o texto, menos o vão — é `--area`. E o diâmetro dele no
+   POUSO (`--planeta`) é o menor entre 86% da altura útil da primeira dobra
+   (a janela menos o cabeçalho de 65px) e essa área.
 
-   A folga de baixo continua em 324: nesta faixa o pe do hero comeca mais alto
-   (a 1366x768 ele esta em `100svh - 310`), e 324 deixa 14px de ar entre o limbo
-   e a letra. Tentei 180 e o planeta cobriu o texto do pe. */
+   A CAIXA é maior que o planeta: o planeta de partículas tem halo e FEIXES
+   dos sete países que saem até 1,42 raio, e numa caixa justa eles batiam na
+   borda do canvas. No pouso (escala 1,35) o planeta ocupa 0,64 da caixa
+   (`2·PLANETA_K·1,35`), então `--globo = --planeta / 0,64`, e a ponta de um
+   feixe no limbo cai em 0,91 da meia caixa. A caixa passa por baixo do
+   cabeçalho e da faixa de integrações — o que mora lá é o vazio do canvas.
+
+   `vw` e não `%`: estas variáveis são lidas em `width` E em `height` da caixa,
+   e um `%` em `height` valeria a altura do palco. Os 10px da barra de rolagem
+   que o `100vw` inclui deslocam o planeta 5px — e nada mais.
+   -------------------------------------------------------------------------- */
 @media (min-width: 1024px) {
   .hero-cena {
-    --globo: min(42vw, 100svh - 324px);
+    --borda: calc((100vw - min(100vw, 80rem)) / 2 + 2rem);
+    --texto: clamp(30rem, 40vw, 34rem);
+    --vao: 3rem;
+    /* A sangria: o planeta pode começar um pouco ANTES da borda do conteúdo,
+       mas nunca a menos de 0,5rem da janela. */
+    --sangria: min(4rem, var(--borda) - 0.5rem);
+    --area: calc(
+      100vw - 2 * var(--borda) - var(--texto) - var(--vao) + var(--sangria)
+    );
+    /* h7-C, A FAIXA DA FRASE: entre a barra e o topo do planeta no pouso
+       mora a frase do país (`FraseEnxame`). Com o planeta em 86% da altura
+       útil, numa janela baixa (1528×732, 1280×720) sobravam 47 px — a frase
+       encostava na barra e no planeta. Agora a faixa tem piso de 80 px
+       (`--faixa-frase`), pago em duas partes: o planeta DESCE 1rem
+       (`--desce`) e encolhe o que faltar — 6% a 732 de altura, 1,5% a 900,
+       nada onde a área já manda (1024). */
+    --faixa-frase: 5rem;
+    --desce: 1rem;
+    --planeta: min(
+      0.86 * (100svh - 65px),
+      var(--area),
+      100svh - 65px + 2 * var(--desce) - 2 * var(--faixa-frase)
+    );
+    --globo: calc(var(--planeta) / 0.64);
+    /* O centro do planeta: no meio da área, e na altura do meio da primeira
+       dobra abaixo do cabeçalho (o mesmo meio em que o texto se centra), mais
+       a descida da faixa da frase. */
+    --centro-x: calc(var(--borda) - var(--sangria) + var(--area) / 2);
+    --centro-y: calc(32.5px + 50svh + var(--desce));
   }
 }
 
 @media (min-width: 1400px) {
   .hero-cena {
-    /* 536 e não 574: em 16/10 a régua caiu de 88rem para 80rem (uma só para a
-       página inteira) e o conteúdo perdeu 128px — de 1.344 para 1.216. Com o
-       painel em 208 e os dois respiros de 40, sobram 928 para globo + texto.
-       O TEXTO é intocável: 464 é a medida de "Telegram no" em 80px mais folga,
-       e é o que mantém o título em três linhas. Logo a trilha do globo mede
-       464 — e 464 seria um disco pequeno demais.
-       Daí a sangria. A TRILHA mede 464, o DISCO mede 536, e os 72 de diferença
-       saem para FORA da coluna, à esquerda. É o pedido "globo mais à esquerda"
-       cumprido por sangramento em vez de por um segundo container: o disco é a
-       única peça da página autorizada a começar antes da borda do conteúdo, e
-       começa sempre pelo mesmo tanto.
-       Onde o DISCO cai: a 1400 começa em x 20, a 1440 em 40, a 1920 em 280, a
-       2560 em 600 — nunca cortado, em nenhuma largura.
-       O HALO começa 28px antes disso (`.globe-halo` é `inset: -28px`), então a
-       1400 ele cai em −8 e o clip da cena come os 8px da ponta. Vale na faixa
-       de 1400 a 1415 e acaba sozinho a partir de 1416, onde o halo volta a
-       nascer em 0 ou mais. Fica assim: são 8px de um brilho a 12% de alfa,
-       numa faixa de 16px de largura de janela, contra o custo de encolher a
-       sangria em TODA largura para os salvar. */
-    /* METADE DA TELA, e a sangria leva o disco ate a BORDA DA JANELA.
-       Pedido do dono em 16/10: "deixe o globo pegando metade da tela do hero e
-       jogue o titulo mais para a direita", logo depois de mandar tirar o painel
-       "O que vem com a Wone" - e foi a saida do painel que abriu o espaco.
-
-       --sangria passou a ser a propria borda do conteudo, entao
-       `left: borda - sangria` da ZERO: o disco comeca onde a janela comeca e
-       termina em 50vw. A trilha dele dentro da coluna e o que sobra,
-       `50vw - borda`.
-
-       O TETO DE ALTURA agora so respeita o CABECALHO, nao o pe. O planeta ja
-       passava por baixo da fileira de beneficios desde 15/10 (e por isso que
-       ela tem `relative z-10`), entao reservar 240px embaixo era pagar duas
-       vezes pela mesma folga - e era o que prendia o disco em 412px numa janela
-       de 752, a do dono.
-
-       Os 140 sao os 100 do topo mais 40 de folga para o pe do disco nao
-       encostar no fim da secao - e so valem porque NADA LEGIVEL ficou do lado
-       esquerdo abaixo do disco. Ver `.hero-pe` no fim deste arquivo: a fileira
-       de beneficios e a linha de controle passaram para a metade direita.
-
-       O historico, para ninguem repetir: os 300 sao medidos, nao escolhidos, e
-       eram necessarios enquanto o pe atravessava a tela. O PE DO HERO - a linha
-       "CHECKOUT
-       INTERNACIONAL - SIMULACAO" e a fileira de beneficios - comeca em
-       `100svh - 286` nesta faixa, e o disco tem de parar antes dele. Tentei 180
-       primeiro e o planeta passou POR BAIXO do texto: "7 paises / Moeda local:
-       real, pesos..." ficou ilegivel sobre o limbo. O planeta passar por baixo
-       da fileira so funciona onde ela esta sobre o VAZIO; sobre o disco, nao.
-       Os 14px entre 286 e 300 sao o ar para o limbo nao encostar na letra.
-       45vw e nao 50: "diminua so um pouco o tamanho do globo", 16/10, depois de
-       ver os 50. */
-    /* O GRUPO: globo + respiro + texto, com largura própria, CENTRADO NA
-       JANELA. É o pedido de 16/10: "o vazio à direita do texto deve ser
-       parecido com o respiro à esquerda do globo (composição simétrica em
-       relação à viewport, não só ao container)".
-
-       Antes o grupo não era centrado em nada: o disco encostava em x=0 e o
-       texto parava na borda do container de 80rem. A 1920 isso dava 0 de
-       respiro à esquerda, 339 de vazio no meio e 357 à direita, com o texto
-       preso em 464. Agora as duas margens são "(100% − grupo) / 2" e são iguais
-       POR CONSTRUÇÃO — não há número para ajustar nem para divergir.
-
-       O RESPIRO do meio é o único vazio deliberado, e cresce com a tela.
-       O TEXTO cresce de 560 a 640 (o pedido era 560–640).
-       O GLOBO mantém o teto de altura que já tinha; quando é a altura que o
-       limita, a folga que sobra vai para as DUAS margens, nunca para o meio —
-       é isso que mantém a simetria numa janela baixa e larga.
-
-       A troca de 50vw por 44vw é o que abre espaço para o texto crescer: a
-       1440 o disco passa de 720 para 634, e os 86px vão para a coluna. */
     --texto: clamp(35rem, 36vw, 40rem);
-    --respiro: clamp(3rem, 5vw, 6rem);
-    --globo: min(44vw, 100svh - 140px);
-    --grupo: calc(var(--globo) + var(--respiro) + var(--texto));
-    /* A margem simétrica. Só é lida na camada do palco, onde "100%" é a largura
-       da SEÇÃO — e é por isso que ela não repete o bug de "--sangria", que era
-       lida em dois contextos com "100%" valendo coisas diferentes. */
-    --margem: calc((100% - var(--grupo)) / 2);
   }
 }
 
 /* --------------------------------------------------------------------------
-   A CAIXA DO GLOBO — tamanho cravado por degrau, sempre absoluta: CLS zero por
-   construção, porque nada aqui participa do fluxo.
-
-   No celular ela é centrada no bloco de 500px que vem depois dos botões, por
-   MARGEM negativa e não por `translate`: o nó não anima, e margem não cria
-   camada de composição.
-   A partir de `lg` ela encosta na borda esquerda do CONTEÚDO — é o pedido do
-   dono ("joga ele mais para a esquerda"): antes ela sangrava 20–44px para fora
-   da coluna, para caber ao lado de um texto que começava na metade da tela.
-   Com o texto no meio da cena, sangrar deixou de ter função: o globo abre a
-   leitura exatamente onde a página abre.
+   A CAIXA DO GLOBO — sempre absoluta: CLS zero por construção, porque nada
+   aqui participa do fluxo. No celular ela é centrada no bloco do palco, por
+   MARGEM negativa e não por `translate` (o nó não anima, e margem não cria
+   camada de composição). A partir de `lg`, centrada em `--centro-x/-y`.
    -------------------------------------------------------------------------- */
 .hero-globo {
   position: absolute;
-  top: 50%;
+  /* No celular a caixa NÃO sobe mais (rodada 3, item 6). Ela subia 10% do
+     lado para fechar o vazio entre os botões e o planeta da entrada, e o
+     preço apareceu medido a 390×844, depois do gesto: no pouso o planeta
+     parava a 7 px dos botões, e no mergulho de São Paulo o desenho chegava ao
+     topo da caixa — 15 px ACIMA do pé dos botões. Com a caixa no topo do
+     palco (24 px abaixo dos botões, o `mt-6` do `Hero`) nada do ciclo passa
+     dessa linha; o palco cresceu os mesmos 10% para baixo. */
+  top: 0;
   left: 50%;
   width: var(--globo);
   height: var(--globo);
-  margin-top: calc(var(--globo) * -0.5);
+  margin-top: 0;
   margin-left: calc(var(--globo) * -0.5);
 }
 
 @media (min-width: 1024px) {
   .hero-globo {
-    top: 112px;
-    left: calc((100% - min(100%, 80rem)) / 2 + 2rem);
+    top: calc(var(--centro-y) - var(--globo) / 2);
+    left: calc(var(--centro-x) - var(--globo) / 2);
     margin: 0;
   }
 }
 
-@media (min-width: 1280px) {
-  .hero-globo {
-    top: 104px;
-  }
-}
-
-@media (min-width: 1400px) {
-  .hero-globo {
-    /* 100px: o cabeçalho tem 65 e o HALO começa 28px ACIMA da caixa, então
-       quem mede a distância é 100 − 28 = 72 — 7px de ar abaixo da barra. Com os
-       72px antigos o brilho nascia em 44 e invadia o cabeçalho (pedido do dono
-       em 16/10: "o globo desencosta um pouco da barra de navegação"). */
-    top: 100px;
-    /* 80rem como todo mundo, MENOS a sangria: é aqui que o disco sai da coluna.
-       A conta é a mesma das outras seções até o `- var(--sangria)`, e isso é de
-       propósito — quem ler lado a lado vê que o globo não tem régua própria,
-       tem a régua de todos e um deslocamento nomeado. */
-    /* A borda esquerda do GRUPO. O disco deixou de sangrar ate a borda da
-       janela: ele agora abre a composicao com a mesma margem que a fecha do
-       outro lado. */
-    left: var(--margem);
-  }
-}
-
 /* --------------------------------------------------------------------------
-   A ATMOSFERA — CSS, e não canvas, pela MESMA razão de o oceano já ser CSS
-   (`.globe-sea`): custa zero por quadro e está pintada no HTML do servidor.
-   O pedido do dono era "um halo externo laranja muito suave e um escurecimento
-   interno junto ao limbo"; nenhum dos dois gira com o planeta, então pagá-los
-   em dois gradientes radiais por quadro (≈650 mil pixels a 30 fps, sobre um
-   laço que custa 2,2 ms) seria comprar movimento que não existe.
+   O BRILHO DO PLANETA (03/12) — a única camada que o servidor pinta.
 
-   HALO: a caixa é `inset: -28px`, então o raio dela é R+28 e
-   `calc(100% - 28px)` cai EXATAMENTE no limbo, em qualquer tamanho de globo —
-   sem repetir a conta do raio. O miolo chapado fica escondido debaixo do
-   oceano, que é opaco.
+   Antes eram cinco (halo, oceano, atmosfera, marca d'água, limbo), do tamanho
+   da caixa: o disco escuro do "molde antigo". Agora é um gradiente radial
+   muito discreto, do tamanho do planeta no POUSO (64% da caixa), que não tem
+   borda nem forma para trocar quando as partículas chegam. Sem imagem e sem
+   texto, não é candidato a LCP.
    -------------------------------------------------------------------------- */
-.globe-halo {
+.globe-brilho {
   position: absolute;
-  inset: -28px;
+  inset: 18%;
   border-radius: 50%;
   background: radial-gradient(
     circle closest-side,
-    rgba(255, 119, 0, 0.12) 0 calc(100% - 28px),
-    rgba(255, 119, 0, 0.05) calc(100% - 17px),
-    rgba(255, 119, 0, 0) 100%
+    rgb(255 119 0 / 0.07) 0,
+    rgb(255 119 0 / 0.035) 55%,
+    rgb(255 119 0 / 0) 100%
   );
-}
-
-/* O limbo por DENTRO: os últimos 6% do raio escurecem até 35% de preto. É o
-   que dá curvatura ao disco — sem ele os pontos da borda têm o mesmo peso dos
-   do centro e a bola lê como adesivo. Vem DEPOIS do canvas no DOM, para pegar
-   os pontos; `closest-side` faz 100% valer R (e não a diagonal). */
-.globe-limbo {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle closest-side,
-    rgba(0, 0, 0, 0) 0 94%,
-    rgba(0, 0, 0, 0.35) 100%
-  );
-  /* O MERGULHO escala este nó (`HeroGlobe`, por quadro, só quando zoom > 0): o
-     limbo é o sombreado da esfera e tem de correr com a terra, não ficar
-     parado por cima dela.
-     `0 0` e não o `50% 50%` padrão, e isto é a conta da âncora: o laço escreve
-     `translate(anc) scale(Z)`, que é `p' = Z·p + anc` — a MESMA matriz do
-     canvas. Com a origem no centro, o `scale` teria um deslocamento implícito
-     de `(1−Z)·R` embutido e o sombreado sairia do lugar dos pontos. */
-  transform-origin: 0 0;
-  will-change: transform;
+  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------
-   A VIGIA: o círculo fixo atrás do qual o mergulho acontece.
+   O PLANETA ANTES DA HIDRATAÇÃO (rodada 3, item 3)
 
-   Pedido do dono, 17/10: "faça o zoom se aplicar dentro do globo. contorne todo
-   o globo com o zoom". O disco NÃO muda de tamanho — o que amplia é o conteúdo
-   dentro dele. No canvas isso é um `clip()` circular aplicado ANTES da matriz
-   do zoom; aqui é o mesmo círculo em CSS, para o limbo escalado não pintar o
-   seu aro escuro fora do disco (a 1,8× ele cai inteiro para fora).
+   Até aqui o primeiro paint tinha só o brilho, os pontos dos pinos e o cartão
+   de São Paulo: as partículas só existiam depois do JavaScript. Agora o lugar
+   do planeta nasce com uma IMAGEM do mesmo primeiro quadro que o canvas 2D
+   pinta — gerada por `scripts/gerar-planeta.mjs` com o MESMO rasterizador
+   (`planeta2d.ts`), na mesma orientação e no mesmo raio (`PLANETA_K`), do
+   tamanho da caixa. Ela sai no quadro em que o canvas pinta pela primeira vez
+   (o laço põe `data-pintou` na caixa): a troca é de um planeta pelo mesmo.
 
-   `clip` e não `hidden`: os dois recortam igual, e `clip` não cria um
-   contêiner de rolagem — não há como esta caixa ganhar barra nem virar alvo de
-   `scrollIntoView`.
+   OPACA SOBRE PRETO, com `screen`: preto não soma nada, e o resto soma luz
+   como o canvas aditivo. Um canal alfa numa nuvem de pontos dobraria o peso.
+
+   AVIF de ~20 kB no desktop, com WebP de reserva; WebP de ~8 kB no celular.
+   CLS zero por construção: é um fundo de um nó absoluto, sem caixa própria.
+
+   POR QUE `border-image` E NÃO `background-image`. Um fundo de CSS é
+   candidato a LCP — medido: com a imagem de fundo, o LCP passou a ser ELA
+   (`span.globe-foto`, 12 a 80 ms depois da linha "Telegram no" do `<h1>`, em
+   1528, 1440 e 390), e cobrir a janela inteira com o nó não adiantou (o
+   Chromium mede o retângulo pintado da imagem, não o do nó). A borda-imagem
+   com `fill` e fatia zero pinta a MESMA imagem esticada na caixa inteira, e
+   não entra na conta do LCP, que só considera `<img>`, `<image>`, pôster de
+   vídeo, fundo de CSS e texto.
    -------------------------------------------------------------------------- */
-.globe-vigia {
+.globe-foto {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  overflow: clip;
+  border-image-source: url("/images/planeta-hero-celular.webp");
+  border-image-slice: 0 fill;
+  border-image-width: 0;
+  border-image-repeat: stretch;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .globe-foto {
+    border-image-source: url("/images/planeta-hero.webp");
+    border-image-source: image-set(
+      url("/images/planeta-hero.avif") type("image/avif"),
+      url("/images/planeta-hero.webp") type("image/webp")
+    );
+  }
+}
+
+/* A TROCA IMAGEM → CANVAS é um crossfade CURTO, linear, e não um corte. Os
+   dois desenham o mesmo quadro, mas a imagem tem um tamanho só (caixa de
+   1000 px) e o canvas pinta pontos de tamanho fixo em px numa caixa que vai
+   de ~880 a ~1120: medido a 1528×732, a imagem sai ~7% mais escura que o
+   canvas. Um degrau desses num quadro é um piscar; em 320 ms, nada.
+
+   SEM VALE (acabamento P6). Antes as duas camadas trocavam em linha reta ao
+   mesmo tempo, e isso NÃO soma constante: o canvas é composto POR CIMA da
+   imagem, e onde ele já tem alfa a imagem de baixo é atenuada de novo. Segurar
+   a imagem inteira até o canvas chegar a 1 também não serve (ela continuaria
+   somando sob os pixels semitransparentes e sairia num degrau). A imagem sai
+   por uma CURVA que devolve exatamente o que o canvas tira — ver
+   `foto-cede`. */
+[data-pintou] .globe-foto {
+  opacity: 0;
+  animation: foto-cede 320ms linear;
+}
+
+/* A CURVA DA IMAGEM é `(1 − a) / (1 − 0,38·a)`, com `a` o canvas subindo em
+   linha reta. O canvas é composto POR CIMA da imagem, e onde ele tem alfa a
+   imagem passa só por `1 − a·alfa`: com as duas em linha reta o disco perdia
+   5,5% de brilho no meio (35,0 contra 37,1 de luminância média a 1528×732,
+   medido com as duas animações paradas quadro a quadro). 0,38 é o alfa médio
+   do canvas ponderado pela luz, ajustado nessa mesma medida (descontado o
+   fundo do disco). */
+@keyframes foto-cede {
+  0% {
+    opacity: 1;
+  }
+  12.5% {
+    opacity: 0.919;
+  }
+  25% {
+    opacity: 0.829;
+  }
+  37.5% {
+    opacity: 0.729;
+  }
+  50% {
+    opacity: 0.617;
+  }
+  62.5% {
+    opacity: 0.492;
+  }
+  75% {
+    opacity: 0.35;
+  }
+  87.5% {
+    opacity: 0.187;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+[data-pintou] .hero-globo > canvas {
+  animation: globo-assume 320ms linear;
+}
+
+@keyframes globo-assume {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pintou] .globe-foto {
+    animation: none;
+  }
+
+  [data-pintou] .hero-globo > canvas {
+    animation: none;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -333,7 +310,29 @@
    quadro em que o 3D precisa estar perfeitamente alinhado com o 2D.
    -------------------------------------------------------------------------- */
 .globe-tres {
-  clip-path: circle(50%);
+  /* `--vigia` é escrito pela cena 3D (reforma, etapa 2): largo em repouso,
+     para o halo de partículas do planeta respirar; 50% no mergulho.
+
+     h7-A: MÁSCARA RADIAL SUAVE no lugar do `clip-path: circle()`. A janela
+     redonda de borda dura era o que separava a cidade do planeta ("uma coisa
+     só"): agora o disco se apaga para fora como o halo de partículas, cheio
+     até 72% do raio da vigia e transparente nela. `closest-side` faz 100% do
+     gradiente valer meio lado da caixa — o mesmo raio que `circle(50%)` dava.
+
+     h7-C: este é o ÚNICO esmaecimento da borda. O shader da cidade
+     (`SaoPauloPontos`) tinha outro, de 55% a 100% do disco, e os dois se
+     multiplicavam — a cidade ocupava um disco visivelmente menor que o do
+     planeta. Cheio até 78% e transparente na vigia. */
+  -webkit-mask-image: radial-gradient(
+    circle closest-side,
+    #000 calc(var(--vigia, 50%) * 2 * 0.78),
+    transparent calc(var(--vigia, 50%) * 2)
+  );
+  mask-image: radial-gradient(
+    circle closest-side,
+    #000 calc(var(--vigia, 50%) * 2 * 0.78),
+    transparent calc(var(--vigia, 50%) * 2)
+  );
   opacity: 0;
   transition: opacity 600ms linear;
   will-change: opacity;
@@ -380,13 +379,12 @@
 }
 
 /* --------------------------------------------------------------------------
-   A LINHA DE CONTROLE do palco (rótulo + status + pausar).
+   A LINHA DE CONTROLE do palco (o país da vez, com bandeira e chip).
 
-   Ancorada pelo PÉ, nunca pelo topo: a altura do hero é a da janela, e com
-   `top` cravado ela caía sobre a fileira de benefícios numa tela de 800px. Os
-   158px são a fileira mais a faixa, medidos.
-   A partir de `lg` ela passa a dividir a borda esquerda com o globo e com a
-   primeira coluna de benefícios: três peças, uma régua só.
+   No celular, no pé do palco. A partir de `lg` (03/12), no CANTO DE BAIXO À
+   ESQUERDA da primeira dobra, na borda do conteúdo: o planeta é inscrito na
+   caixa, então esse canto é vazio, e a linha fica ao lado do planeta e longe
+   do texto, que mora na direita.
    -------------------------------------------------------------------------- */
 .hero-controle {
   position: absolute;
@@ -396,138 +394,149 @@
   translate: -50% 0;
 }
 
+/* A partir de `lg` (rodada 3, item 5) a linha tem LARGURA CRAVADA e duas
+   linhas — bandeira e país em cima, o chip embaixo — e mora no pé da janela.
+   E some junto com o texto no cinema de São Paulo: lá o planeta cresce sobre
+   esse canto.
+
+   O LUGAR DELA É UMA CONTA DE CSS, não de JavaScript (uma linha movida depois
+   da hidratação é deslocamento de layout — medido: 0,0003 de CLS quando o
+   laço a empurrava). Numa janela larga e BAIXA (1528×732) o planeta no pouso
+   desce até o pé, e na borda do conteúdo a linha encostava nele. Ela tem de
+   ficar com o canto de cima à direita a 24 px FORA do disco do pouso:
+   `x ≤ cx − √(R² − dy²)`, com `R` = raio + 24 e `dy` = topo da linha − centro.
+   A raiz não existe em CSS para comprimentos, então entra a TANGENTE da curva
+   em dy/R = 0,9 (o caso das janelas baixas): `√(R² − dy²) ≤ 2,294·R −
+   2,065·dy`. Uma reta acima de uma curva côncava — a conta nunca promete menos
+   folga do que a real, e em dy/R = 0,9 ela é exata. Se a borda do conteúdo já
+   basta, o `min` fica com ela; e há um piso de 0,75rem da janela. */
 @media (min-width: 1024px) {
   .hero-controle {
-    bottom: 158px;
-    left: calc((100% - min(100%, 80rem)) / 2 + 2rem);
-    width: 380px;
+    --status-topo: calc(100svh - 3.25rem - 0.5rem);
+    --status-r: calc(var(--planeta) / 2 + 24px);
+    --status-dir: calc(
+      var(--centro-x) -
+        (2.294 * var(--status-r) - 2.065 * (var(--status-topo) - var(--centro-y)))
+    );
+    top: var(--status-topo);
+    bottom: auto;
+    left: max(0.75rem, min(var(--borda), var(--status-dir) - 10.5rem));
+    width: 10.5rem;
     translate: none;
+    opacity: calc(1 - var(--cine, 0));
+  }
+
+  .hero-cena--cinema .hero-controle {
+    pointer-events: none;
   }
 }
 
 /* --------------------------------------------------------------------------
-   A CENA DE 1400+ : TRÊS TRILHAS OCUPANDO A TELA
-
-   `calc(--globo - --sangria) | 1fr | --painel`, com `--respiro` entre elas. A
-   primeira trilha não tem conteúdo: ela é o LUGAR do globo dentro da coluna.
-   O disco mede `--globo` e começa `--sangria` ANTES da borda do conteúdo, então
-   o que ele ocupa aqui dentro é a diferença — e é por isso que a trilha mede
-   isso e não o lado inteiro. As duas bordas direitas (a da trilha e a do disco)
-   são a mesma linha em qualquer largura e qualquer altura, porque
-   `borda + (globo − sangria)` e `(borda − sangria) + globo` são a mesma conta.
-
-   O texto fica CENTRADO na trilha do meio (`margin-inline: auto`), mas com a
-   régua de 80rem isso deixou de render ar: medido de 1400 a 2560, as trilhas
-   dão [464, 464, 208] em QUALQUER largura — o container satura em 80rem já aos
-   1344 de janela — e os 464 do meio são exatamente os 29rem de `--texto`. O
-   bloco preenche a trilha de borda a borda, e o que separa as três peças são os
-   40px de `--respiro`. Com a régua antiga de 88rem a trilha do meio media 592
-   e sobravam 64px de cada lado; isso saiu junto com os 128px de container.
-   Se um dia o texto precisar de ar lateral de novo, o lugar de dar é
-   `--respiro`, não `--texto` — encolher o texto tira linha do título.
+   O BLOCO DE TEXTO a partir de `lg` (03/12): largura cravada, encostado na
+   borda DIREITA do conteúdo, e centrado na vertical da primeira dobra — o
+   mesmo meio do planeta. O container tem a altura da janela (o cabeçalho de
+   65px em cima) e a fileira de benefícios mora DENTRO do bloco, no pé dele,
+   alinhada à borda esquerda do texto.
    -------------------------------------------------------------------------- */
-/* --------------------------------------------------------------------------
-   O PE DO HERO NA METADE DIREITA, a partir de 1400.
-
-   A linha de controle e a fileira de beneficios ocupavam a largura inteira do
-   conteudo, com o planeta passando por baixo. Isso valia enquanto o disco era
-   pequeno; com ele em metade da tela, a primeira coluna da fileira caia em
-   cima do limbo e nao se lia mais.
-
-   As duas passam a comecar onde o TEXTO comeca — `trilha 1 + respiro`, que e a
-   mesma conta da grade —, e a fileira vira uma pilha de tres em vez de tres
-   colunas: em 563px, tres colunas dariam 166 cada e "Moeda local: real, pesos,
-   dolar, euro e libra" sairia em tres linhas. Empilhada ela mede os mesmos
-   ~141px de altura que media em tres colunas, entao o hero nao cresce.
-
-   E o que isto compra: com o lado esquerdo livre de texto, o teto do disco
-   deixou de precisar poupar o pe e subiu de `100svh - 300` para
-   `100svh - 140`. Numa janela de 1536x752 o planeta foi de 452 para 612px.
-   -------------------------------------------------------------------------- */
-@media (min-width: 1400px) {
-  .hero-pe {
-    /* Acompanha a nova largura do texto, alinhada a ele - pedido explicito:
-       "a linha dos 3 numeros acompanha a nova largura". */
-    margin-left: calc(var(--globo) + var(--respiro));
-    padding-block: 1.5rem 2rem;
-  }
-
-  /* A legenda do palco SOBE para o CANTO SUPERIOR ESQUERDO da caixa do globo.
-
-     Ela estava ancorada pelo pe (`bottom: 158px`) na borda esquerda, e com o
-     disco ocupando metade da tela aquela borda virou planeta: a legenda caiu
-     sobre o limbo. Mandá-la para a direita a punha em cima da fileira de
-     beneficios, que acabou de mudar para lá; tirá-la do absoluto a jogava para
-     o TOPO da pagina, porque ela mora DENTRO da camada do palco, que é
-     `absolute inset-0` — em fluxo, o alto dessa camada é o alto da seção.
-
-     O canto de cima e o unico lugar que sobra, e sobra de verdade: o disco e
-     INSCRITO na caixa quadrada, entao os quatro cantos dela sao vazios. Com a
-     legenda na borda do conteudo e no topo da caixa, ela fica fora do disco em
-     toda largura — conferido de 1400 a 2560, a distancia dela ao centro e
-     sempre maior que o raio.
-     E ganha sentido de composicao: ela e a legenda do palco, e agora rotula o
-     planeta por cima, como um titulo de cena. */
-  .hero-controle {
-    top: 100px;
-    bottom: auto;
-    left: var(--margem);
-    width: auto;
-  }
-
-  .hero-linha {
-    grid-column: 1 / -1;
-    display: grid;
-    /* QUEM TEM MEDIDA FIXA É O TEXTO, e o disco fica com o resto.
-       Ao contrário, com a trilha do globo calculada, isto estava ERRADO:
-       `--sangria` é um `calc` com `100%`, e `100%` resolve contra QUEM LÊ. Na
-       camada do palco (que é `absolute inset-0` da seção) ela dava 352px a
-       1920; aqui dentro da grade, onde `100%` é o container de 1216, dava 32.
-       A trilha do globo saía 320px larga demais e a do texto ficava com 268 —
-       para uma caixa de 464, que então transbordava a própria trilha.
-       Com `1fr` para o disco e `--texto` cravado, não há conta para divergir: o
-       texto tem sempre os seus 464 e o planeta fica com o que sobra. E ele
-       nunca alcança o texto, porque o disco para em 50vw e o texto começa em
-       `borda direita do conteúdo − 464` — conferido de 1400 a 2560. */
-    grid-template-columns: var(--globo) var(--texto);
-    column-gap: var(--respiro);
-    align-items: start;
+@media (min-width: 1024px) {
+  .hero-container {
+    min-height: 100svh;
+    padding-top: 65px;
+    padding-bottom: 1.5rem;
+    justify-content: center;
   }
 
   .hero-texto {
-    grid-column: 2;
-    width: 100%;
-    max-width: none;
-    /* ENCOSTADO A DIREITA da trilha, nao centrado nela: e o "jogue o titulo
-       mais para a direita" de 16/10. O efeito util alem do pedido e que a borda
-       direita do bloco passa a cair na borda do CONTEUDO - a mesma linha do
-       botao do cabecalho e do fim de toda outra secao. Centrado, ele flutuava
-       no meio da trilha sem se alinhar a nada. */
+    width: var(--texto);
+    max-width: 100%;
     margin-inline-start: auto;
   }
 }
 
 /* --------------------------------------------------------------------------
-   O TÍTULO — "mais presença", pedido do dono
+   O TÍTULO EM UNBOUNDED (rodada h7-B)
 
-   Sem gradiente em texto, sem glow, sem contorno (as três regras dele). O que
-   sobra para dar presença é o que a tipografia tem: TAMANHO, PESO e AR.
-   A partir de 1400 o h1 sobe de 62 para 80px, ganha o peso 700 e fecha o
-   entreletra em −0,04em com 0,92 de entrelinha — as três linhas passam a ser
-   um bloco, não três frases soltas.
+   Pedido do dono: "baseie o texto/disposição/fonte do hero nos efeitos
+   visuais novos". A Geist dava lugar a uma geométrica LARGA e redonda, a
+   Unbounded (`app/fonteExibicao.ts`): o "o" é um círculo como o do logotipo
+   e a esfera do planeta. Sem gradiente em texto, sem glow, sem contorno.
 
-   `h1.hero-titulo` e não `.hero-titulo`: a especificidade 0,1,1 ganha de
-   `.t-display` (0,1,0) sem depender de qual arquivo o bundler põe primeiro.
-   `.t-display` continua dona do tipo, da cor e de todas as outras larguras —
-   abaixo de 1400 nada aqui casa e o título é exatamente o de hoje.
+   O CORPO SAI DA COLUNA. A Unbounded é ~35% mais larga que a Geist, e cada
+   linha do título é um bloco `nowrap` (a entrada sobe linha a linha): o
+   tamanho tem de garantir que a linha mais longa caiba. Medido no navegador,
+   a 600 e −0,03em a mais longa ("Telegram no" / "Telegram on") mede 7,25em;
+   `13cqi` dá 7,7em de coluna — folga de 6%. `cqi` é 1% da largura do
+   `.hero-texto`, que vira contêiner de consulta aqui. Os outros dois tetos:
+   um `clamp` pela largura da janela (no tablet a coluna é larga demais) e
+   10,4svh (numa janela baixa o bloco inteiro tem de caber na dobra).
+
+   `.hero-texto h1.hero-titulo` (0,2,1) vence `:lang(en) .t-display` (0,2,0),
+   que limitava o h1 inglês a 6,5em — regra do tempo em que o título era texto
+   corrido; com linhas em bloco ela só quebraria "Telegram on" em duas.
    -------------------------------------------------------------------------- */
-@media (min-width: 1400px) {
-  h1.hero-titulo {
-    font-size: 5rem;
-    line-height: 0.92;
-    letter-spacing: -0.04em;
-    font-weight: 700;
+.hero-texto {
+  container-type: inline-size;
+}
+
+.hero-texto h1.hero-titulo {
+  font-family: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  max-width: none;
+  font-size: min(13cqi, clamp(2.5rem, 1.6rem + 3.6vw, 4.75rem), 10.4svh);
+}
+
+.hero-titulo .ent-linha > span {
+  white-space: nowrap;
+}
+
+/* O KICKER na fonte de exibição, e o traço de 24×1 vira um FIO DE LUZ: um
+   risco que acende do nada para o laranja e termina numa partícula creme — o
+   mesmo desenho do fio que liga o país da órbita ao planeta. */
+/* Só a partir de `sm`: no celular a Unbounded larga quebrava o kicker em duas
+   linhas a 13px (o piso de acessibilidade da página), e ele fica na Geist. */
+@media (min-width: 640px) {
+  .hero-kicker {
+    font-family: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.1em;
   }
+}
+
+.hero-kicker::before {
+  width: 36px;
+  height: 5px;
+  margin-top: 7px;
+  margin-top: calc((1lh - 5px) / 2);
+  background:
+    radial-gradient(circle at calc(100% - 2.5px) 50%, var(--cream) 0 1.6px, transparent 2.4px),
+    linear-gradient(to right, transparent, var(--brand) 85%) center / 100% 1px no-repeat;
+}
+
+/* OS BENEFÍCIOS: fio de luz em cima, colunas de pontos entre eles, e o
+   número na Unbounded. */
+.hero-beneficios {
+  background: linear-gradient(
+      to right,
+      var(--brand),
+      color-mix(in oklab, var(--cream) 18%, transparent) 28%,
+      transparent
+    )
+    top left / 100% 1px no-repeat;
+}
+
+.hero-beneficio + .hero-beneficio {
+  background: radial-gradient(circle, color-mix(in oklab, var(--cream) 30%, transparent) 0 0.8px, transparent 1.2px)
+    left top / 1px 5px repeat-y;
+}
+
+.hero-beneficio-valor {
+  font-family: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* O SUBLINHADO da palavra laranja.
@@ -692,54 +701,72 @@ html.wone-entrando .hero-sublinha::after {
   line-height: 20px;
 }
 
+/* --------------------------------------------------------------------------
+   O CARTÃO DE VIDRO DO PAÍS DA VEZ (reforma, etapa 2)
+
+   O rótulo do país em que o voo pousou deixa de ser texto solto e vira um
+   CARTÃO: vidro (desfoque do planeta atrás), borda de um fio creme, bandeira,
+   cidade e o chip de método · valor que ele já tinha. Um fio fino em gradiente
+   — laranja no ponto, creme no cartão — liga os dois, na altura do PONTO (o
+   `--nudge` desfaz o empurrão vertical do rótulo). A troca de país é com
+   desfoque: o cartão novo entra nítido a partir de um borrão, em 520 ms.
+   -------------------------------------------------------------------------- */
+.hero-pino--foco .hero-rotulo {
+  padding: 8px 11px 9px;
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 227 / 0.14);
+  background: linear-gradient(160deg, rgb(28 22 16 / 0.62), rgb(10 9 8 / 0.5));
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.38),
+    inset 0 1px 0 rgb(255 255 227 / 0.06);
+  animation: cartao-entra 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-pino--foco .hero-rotulo > * + * {
+  margin-top: 6px;
+}
+
+.hero-pino--foco .hero-rotulo::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--nudge, 0px));
+  width: 22px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.hero-pino--foco .hero-rotulo--dir::before {
+  right: 100%;
+  background: linear-gradient(to right, rgb(255 119 0 / 0.95), rgb(255 255 227 / 0.45));
+}
+
+.hero-pino--foco .hero-rotulo--esq::before {
+  left: 100%;
+  background: linear-gradient(to left, rgb(255 119 0 / 0.95), rgb(255 255 227 / 0.45));
+}
+
+@keyframes cartao-entra {
+  from {
+    filter: blur(8px);
+    scale: 0.94;
+  }
+  to {
+    filter: blur(0);
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-pino--foco .hero-rotulo {
+    animation: none;
+  }
+}
+
 /* A bandeira some em repouso: ela é do mergulho. */
 .hero-rotulo-bandeira {
   display: none;
-}
-
-/* --------------------------------------------------------------------------
-   O CONTAINER DO HERO VIRA O GRUPO, a partir de 1400.
-
-   Até 1399 ele é o `max-w-7xl` de toda seção, e nada aqui vale. A partir de
-   1400 ele passa a medir exatamente `--grupo` e a se centrar na janela — é o
-   que faz as duas margens da composição serem iguais sem nenhum número
-   cravado: elas são o que sobra, dividido por dois.
-
-   O `padding-inline: 0` é necessário: o `px-8` do container somaria 32px de
-   cada lado DENTRO do grupo, e o texto deixaria de terminar na borda dele.
-   O pé e a legenda do palco leem as mesmas variáveis, então a fileira de
-   números alinha com o texto e a legenda alinha com o disco, por construção.
-
-   O que isto custa, e fica registrado: acima de 1400 o hero deixa de dividir a
-   régua de 80rem com as outras seções. Foi uma troca pedida — "composição
-   simétrica em relação à viewport, não só ao container" —, e é diferente do
-   desalinho que saiu de manhã: lá o pé do hero começava 64px antes do logo sem
-   nenhuma razão; aqui a cena inteira é uma composição própria, centrada, e as
-   suas partes alinham entre si.
-   -------------------------------------------------------------------------- */
-@media (min-width: 1400px) {
-  .hero-container {
-    max-width: var(--grupo);
-    padding-inline: 0;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   O TÍTULO CRESCE COM A COLUNA.
-
-   Era 80px cravado, dimensionado para a coluna de 464. Com a coluna em 560–640
-   ele sobrava pequeno e deixava o bloco com ar demais à direita. O `clamp` o
-   faz acompanhar: 72px no piso, 6,2vw no meio, 96px no teto.
-
-   As TRÊS LINHAS não dependem disto: cada uma é um bloco próprio (`.ent-linha`,
-   da coreografia de entrada), então o título não reflui. O que o teto de 96px
-   protege é a linha mais longa — "Telegram no" mede 444px a 80px, logo 533 a
-   96 —, que tem de caber nos 560 da coluna mais estreita. Medido: 533 < 560.
-   -------------------------------------------------------------------------- */
-@media (min-width: 1400px) {
-  h1.hero-titulo {
-    font-size: clamp(4.5rem, 6.2vw, 6rem);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -790,8 +817,7 @@ html.wone-entrando .hero-sublinha::after {
    layout. Nada aqui mexe em altura, margem ou posição de nó em fluxo.
    -------------------------------------------------------------------------- */
 @media (min-width: 1024px) {
-  .hero-texto,
-  .hero-pe {
+  .hero-texto {
     opacity: calc(1 - var(--cine, 0));
   }
 
@@ -799,65 +825,37 @@ html.wone-entrando .hero-sublinha::after {
      `<h1>` de três linhas, um lead e dois botões, e repintar isso a cada quadro
      durante um segundo é o tipo de custo que não aparece num perfil médio e
      aparece no pior quadro. */
-  .hero-cena--cine .hero-texto,
-  .hero-cena--cine .hero-pe {
+  .hero-cena--cine .hero-texto {
     will-change: opacity;
   }
 
-  /* A ANIMAÇÃO DE ENTRADA PRECISA SAIR DA FRENTE.
-
-     A fileira de benefícios carrega .ent-sobe, e a classe wone-entrando fica
-     no html para sempre — de modo que a animação, com fill both, continua
-     mandando na opacidade dela muito depois de ter terminado. E uma animação
-     vence qualquer declaração normal, por mais específica que seja. Medido: o
-     texto sumia e a fileira ficava acesa por cima da cidade.
-
-     Desligá-la AQUI é seguro porque o cinema só existe muito depois da
-     entrada: quando esta regra passa a valer, a animação já cumpriu o papel
-     dela e o valor final dela é o mesmo que a declaração devolve. Dois
-     seletores de classe mais um ganham do html.wone-entrando .ent-sobe, que
-     tem dois mais o tipo. */
-  .hero-cena--cine .hero-pe.ent-sobe,
-  .hero-cena--cine .hero-texto .ent-sobe,
-  .hero-cena--cine .hero-texto .ent-linha {
-    animation: none;
-  }
+  /* A ANIMAÇÃO DE ENTRADA NÃO PRECISA MAIS SAIR DA FRENTE (03/12). Ela era
+     desligada aqui por causa da fileira de benefícios, que carregava
+     `.ent-sobe` E a opacidade do cinema no MESMO nó (a animação, com `fill
+     both`, vencia a declaração). Agora a fileira mora dentro de `.hero-texto`,
+     e quem apaga é o PAI. E desligar a animação no cinema tinha um custo
+     medido: o Chrome repintava o lead naquele quadro e o registrava como um
+     candidato NOVO de LCP, ~9 s depois da carga. */
 
   /* O PONTEIRO SAI JUNTO, mas num degrau: um bloco em opacidade 0,02 ainda
      recebe clique, e um botão invisível que engole o arrasto do planeta é pior
      do que nenhum botão. O foco por teclado continua existindo de propósito —
      quem navega por Tab não vê a rampa (ela só acontece com movimento normal) e
      não pode ficar sem o caminho para a lista de espera. */
-  .hero-cena--cinema .hero-texto,
-  .hero-cena--cinema .hero-pe {
+  .hero-cena--cinema .hero-texto {
     pointer-events: none;
   }
 }
 
 /* --------------------------------------------------------------------------
-   AS CAMADAS DO DISCO DE REPOUSO SAEM COM O MERGULHO, NÃO COM O CINEMA.
+   O CANVAS 2D SAI COM O MERGULHO, NÃO COM O CINEMA.
 
-   O halo, o oceano, o fio de atmosfera, a marca d'água, o limbo e o canvas
-   2D são todos do tamanho da caixa do globo. Eles VIAJAM com ela (a caixa
-   inteira recebe um transform, ver `HeroGlobe3D`), e é por isso que o
-   planeta atravessa a tela inteiro na fase `chegada` em vez de se dissolver
-   num lugar e renascer noutro.
-
-   O que os apaga é `--mergulho`, o sinal de ESCALA, e não `--cine`, o de
-   tempo: eles só precisam sair quando a cena 3D começa a CRESCER além
-   deles. Com a variável antiga eles apagavam já na chegada, e o disco
-   atravessava a tela desbotando — o oposto do que o dono pediu, que é o
-   planeta indo ao centro inteiro e só depois virando cidade.
-
-   1,6 vezes a rampa: somem em `--mergulho` 0,63, bem antes de o disco ter
-   crescido o bastante para um halo do tamanho antigo virar um aro fantasma
-   em volta de uma cidade maior.
+   Ele é do tamanho da caixa do globo e VIAJA com ela (a caixa inteira recebe
+   um transform, ver `HeroGlobe3D`). O que o apaga é `--mergulho`, o sinal de
+   ESCALA: ele só precisa sair quando a cena 3D começa a CRESCER além dele. O
+   brilho sai junto.
    -------------------------------------------------------------------------- */
-.hero-globo > .globe-halo,
-.hero-globo > .globe-sea,
-.hero-globo > .globe-air,
-.hero-globo > .globe-mark,
-.hero-globo > .globe-vigia,
+.hero-globo > .globe-brilho,
 .hero-globo > canvas {
   opacity: calc(1 - var(--mergulho, 0) * 1.6);
 }
@@ -892,5 +890,224 @@ html.wone-entrando .hero-sublinha::after {
 
   .hero-pino--sobre .hero-rotulo {
     translate: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   A FRASE DO PAÍS, ESCRITA PELO ENXAME (h7-B, `FraseEnxame`)
+
+   A caixa vai da barra (65px) até o CENTRO do planeta, com a largura da área
+   dele: a frase mora na faixa entre a barra e o topo do planeta no pouso, e o
+   resto da caixa é o caminho dos pontos, que sobem da superfície do planeta.
+   `screen` soma a luz dos pontos à do planeta embaixo, como o canvas aditivo.
+   Absoluta e fora do fluxo: CLS zero por construção. Apaga no cinema (o
+   `opacity` da rolagem é escrito no nó pelo componente; este é o do canvas, e
+   os dois se multiplicam).
+   -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .frase-enxame {
+    top: 65px;
+    left: calc(var(--centro-x) - var(--area) / 2);
+    width: var(--area);
+    height: calc(var(--centro-y) - 65px);
+    container-type: inline-size;
+  }
+
+  .frase-enxame > * {
+    opacity: calc(1 - var(--cine, 0));
+  }
+
+  /* h7-C: sem `mix-blend-mode: screen` — o canvas desenha um véu escuro
+     atrás das letras (ver `FraseEnxame`), e sombra em `screen` não escurece.
+     Os pontos creme e laranja sobre o preto saem iguais nos dois modos. */
+}
+
+/* Movimento reduzido: a frase parada, em texto, na mesma fonte e no mesmo
+   lugar (o corpo é a mesma conta do enxame: a frase mais longa, 13,9em, em
+   94% da largura). */
+.frase-parada {
+  /* h7-C: centrada na faixa entre a barra e o topo do planeta, e com o mesmo
+     teto do enxame (maiúsculas em metade da faixa). */
+  --faixa: calc(var(--centro-y, 50svh) - 65px - var(--planeta, 0px) / 2);
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--faixa) / 2);
+  translate: 0 -50%;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  font-size: min(calc(92cqi / 14.6), calc(var(--faixa) * 0.42 / 0.74), 2.75rem);
+  line-height: 1;
+  color: var(--cream);
+}
+
+/* --------------------------------------------------------------------------
+   AS BANDEIRAS EM ÓRBITA (h7-B, `OrbitaBandeiras`)
+
+   As CAMADAS da caixa do globo: os dois planetas (canvas 2D e 3D) em 1, os
+   pinos em 2. Cada chip da órbita escreve o próprio `z-index` — 0 quando
+   passa ATRÁS do planeta, 3 na frente —, e o canvas da trilha e do fio fica
+   em 3. A caixa não é contexto de empilhamento (o `.globe-foto` soma luz com
+   `screen` contra a página), então os números só precisam ficar abaixo do
+   texto, que é 10.
+   -------------------------------------------------------------------------- */
+.hero-globo > canvas,
+.hero-globo > .globe-tres {
+  z-index: 1;
+}
+
+.hero-globo > .ent-surge {
+  z-index: 2;
+}
+
+.orbita {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.orbita-tela {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+
+/* O alfinete do chip: tamanho zero na origem da caixa, levado ao lugar dele no
+   anel por `transform` (escrito por quadro). Nasce apagado: só aparece quando
+   o laço da órbita assume. */
+.orbita-chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* `.orbita .x` (0,2,0) e não `.x`: tem de vencer o `background` e o raio de
+   `.vidro-raso` sem depender da ordem dos arquivos. */
+.orbita .orbita-pilula,
+.orbita .orbita-cartao {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-color: rgb(9 9 12 / 0.62);
+}
+
+.orbita .orbita-pilula {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 30px;
+  border-radius: 999px;
+  translate: -50% -50%;
+  transition:
+    opacity 320ms var(--ent-ease, ease),
+    scale 320ms var(--ent-ease, ease);
+}
+
+/* O CARTÃO do país da vez: bandeira, cidade e o chip de método · valor — o
+   que o rótulo do pino mostrava. Abre a partir da pílula, para fora do
+   planeta (ou para dentro, se fora não couber na janela). */
+.orbita .orbita-cartao {
+  display: grid;
+  gap: 6px;
+  width: max-content;
+  padding: 8px 11px 9px;
+  border-radius: 12px;
+  /* `--cartao-dx` (h7-C): o empurrão que a órbita escreve quando o cartão
+     não cabe inteiro em nenhum lado com 24 px de margem da janela. */
+  translate: calc(-18px + var(--cartao-dx, 0px)) -50%;
+  opacity: 0;
+  scale: 0.9;
+  transform-origin: left center;
+  transition:
+    opacity 380ms var(--ent-ease, ease),
+    scale 380ms var(--ent-ease, ease),
+    filter 380ms var(--ent-ease, ease);
+  filter: blur(6px);
+  background-color: rgb(9 9 12 / 0.78);
+}
+
+.orbita-chip[data-lado="esq"] .orbita-cartao {
+  translate: calc(-100% + 18px + var(--cartao-dx, 0px)) -50%;
+  transform-origin: right center;
+}
+
+.orbita-chip--ativo .orbita-cartao {
+  opacity: 1;
+  scale: 1;
+  filter: none;
+  border-color: var(--brilho-anel);
+}
+
+.orbita-chip--ativo .orbita-pilula {
+  opacity: 0;
+  scale: 0.7;
+}
+
+/* No voo o cartão fecha e a pílula volta: o anel gira, e o país novo abre o
+   dele quando o ponto pousa. */
+.orbita--voo .orbita-chip--ativo .orbita-cartao {
+  opacity: 0;
+  scale: 0.9;
+  filter: blur(6px);
+}
+
+.orbita--voo .orbita-chip--ativo .orbita-pilula {
+  opacity: 1;
+  scale: 1;
+}
+
+/* No celular não há cartão: a pílula do país da vez é que cresce (a escala
+   vem do laço), com o anel laranja do item ativo. Quem nomeia o país lá é a
+   `StageStatus`, no pé do palco. */
+.orbita--celular .orbita-cartao {
+  display: none;
+}
+
+.orbita--celular .orbita-pilula {
+  width: 34px;
+  height: 24px;
+}
+
+.orbita--celular .orbita-chip--ativo .orbita-pilula {
+  opacity: 1;
+  scale: 1;
+  border-color: var(--brilho-anel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbita-pilula,
+  .orbita-cartao {
+    transition: none;
+  }
+}
+
+/* A partir de `lg` o CARTÃO DA ÓRBITA é quem nomeia o país da vez. O cartão
+   de vidro do pino (`.hero-pino--foco`) só volta no cinema — no mergulho de
+   São Paulo a órbita some e é ele que diz onde a câmera está —, e a linha de
+   status do canto sai de vez. */
+@media (min-width: 1024px) {
+  /* Vale para o rótulo do voo também (o da cidade de partida, em texto
+     solto): fora do cinema quem fala é a órbita. O país sob o ponteiro
+     continua levantando o rótulo dele. */
+  .hero-rotulo {
+    opacity: calc(var(--rotulo-op, 1) * var(--cine, 0));
+  }
+
+  .hero-pino--sobre .hero-rotulo {
+    opacity: var(--rotulo-op, 1);
+  }
+
+  .hero-controle {
+    display: none;
   }
 }

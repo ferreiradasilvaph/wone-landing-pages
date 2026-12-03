@@ -2,7 +2,7 @@ import { Chip } from "../Chip";
 import { FlagMark } from "../FlagMark";
 
 /**
- * Quem nomeia o país da vez abaixo de 1420px.
+ * Quem nomeia o país da vez, ao lado do planeta (em toda largura desde 03/12).
  *
  * A 1024 e a 412 os rótulos dos pings somem: lá o aparelho ocupa quase todo o
  * palco (e no celular o mapa fica ATRÁS dele, esmaecido), e quatro caixas de
@@ -31,7 +31,13 @@ export function StageStatus({
   chip: string;
 }) {
   return (
-    <div aria-hidden className="flex h-11 min-w-0 flex-1 items-center gap-2 min-[1420px]:hidden">
+    /* A partir de `lg`, DUAS LINHAS (rodada 3, item 5): bandeira e país em
+       cima, o chip embaixo, numa grade de 52px cravados — a linha mora no pé
+       da janela, ao lado do planeta, e estreita ela sai de cima dele. */
+    <div
+      aria-hidden
+      className="flex h-11 min-w-0 flex-1 items-center gap-2 lg:grid lg:h-[3.25rem] lg:grid-cols-[auto_1fr] lg:content-center lg:gap-x-2 lg:gap-y-1"
+    >
       <FlagMark code={code} className="h-4 w-6" />
       {/* Largura CRAVADA, e não `auto`: os quatro nomes não têm o mesmo
           comprimento (Brasil, Argentina, México, Colômbia), e com a caixa
@@ -42,7 +48,7 @@ export function StageStatus({
           370px úteis de uma tela de 412; `truncate` é a rede de segurança caso
           a fonte caia para uma substituta mais larga. */}
       <span className="w-[68px] shrink-0 truncate text-[13px] font-medium text-cream">{name}</span>
-      <Chip tone="neutral" className="min-w-0 truncate">
+      <Chip tone="neutral" className="min-w-0 truncate lg:col-span-2 lg:justify-self-start">
         {chip}
       </Chip>
     </div>

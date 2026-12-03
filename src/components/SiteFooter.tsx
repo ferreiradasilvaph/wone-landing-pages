@@ -4,6 +4,8 @@ import { useContent } from "@/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 import { TextLink } from "./TextLink";
 import { WoneLogo } from "./WoneMark";
+import { PixelText } from "./pixel/PixelText";
+import { atributosPalco } from "./field/palco";
 
 
 /**
@@ -14,7 +16,8 @@ import { WoneLogo } from "./WoneMark";
  * `py-3` E `gap-4` —, e o passo saía em 61px: a coluna Produto sozinha media
  * 358px num rodapé de 1.178.
  */
-const LINK = "py-3 text-sm text-muted transition-colors hover:text-cream md:py-0";
+const LINK =
+  "py-3 text-sm text-muted transition-colors duration-(--t-rapido) hover:text-cream md:py-0";
 
 /** Cabeçalho de coluna: 16px abaixo dele no desktop, 8 no celular (o `py-3`
     do primeiro link já dá o resto). */
@@ -29,8 +32,9 @@ const LISTA = "grid grid-cols-2 gap-x-4 md:flex md:flex-col md:gap-2.5";
  *
  * Não há `border-t` no topo: a fronteira com a Lista de espera é a troca de
  * fundo (ink-850 → ink-950), como entre todas as seções da página. A marca
- * d'água de 22vw que ficava aqui saiu — era o maior texto do site, e não dizia
- * nada.
+ * d'água de 22vw que ficava aqui saiu em outubro (era texto real, o maior do
+ * site); na etapa 1 da reforma ela volta a pedido do dono em outra forma: o
+ * wordmark pixel a 6%, decorativo e recortado no pé.
  *
  * As nove integrações vêm em DUAS colunas, e a coluna delas é a mais larga da
  * grade (1.6fr). Em fila única elas eram o que fazia o rodapé: nove nomes a
@@ -75,7 +79,9 @@ export function SiteFooter() {
   ].filter((item) => item.href !== "");
 
   return (
-    <footer className="bg-ink-950 pt-16 pb-8">
+    /* Sem fundo próprio desde a etapa 1 da reforma (o preto é o do `body`, e o
+       campo de partículas aparece a 15%). */
+    <footer className="relative overflow-hidden pt-16" {...atributosPalco({ forma: "espaco", opacidade: 0.15 })}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
           className={`grid gap-8 md:gap-10 ${
@@ -197,6 +203,16 @@ export function SiteFooter() {
             <p className="sm:text-right">{footer.disclaimer}</p>
           </div>
         </div>
+      </div>
+
+      {/* O WORDMARK DO PÉ: "WONE" em Geist Pixel, da largura do conteúdo, a 6%
+          de creme — sem entrada letra a letra e sem pincel. A janela de recorte
+          mostra só a metade de cima das letras, como se a palavra afundasse no
+          chão da página; a altura dela é fixa no CSS, então o texto (que nasce
+          perto da tela) não move nada. O nome da marca é a própria palavra:
+          decorativo (`aria-hidden` no `PixelText`). */}
+      <div className="mx-auto mt-8 h-[clamp(5rem,17vw,17rem)] max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-8">
+        <PixelText frases={["WONE"]} entrada={false} pincel={false} className="rodape-marca" />
       </div>
     </footer>
   );

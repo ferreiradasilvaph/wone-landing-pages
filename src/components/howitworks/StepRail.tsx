@@ -134,8 +134,8 @@ export function StepRail({ show }: { show: StepShow }) {
                 /* Tom, nunca contorno: a aba escolhida sobe um degrau de
                    superfície sobre o fundo da seção. O respiro já leva o alvo
                    de toque muito além dos 44px. */
-                className={`mt-2 flex cursor-pointer snap-start flex-col items-start rounded-field px-3 pt-2 pb-3 text-left transition-colors duration-300 ${
-                  isActive ? "bg-ink-800" : "hover:bg-ink-850"
+                className={`mt-2 flex cursor-pointer snap-start flex-col items-start rounded-2xl border px-3 pt-2 pb-3 text-left transition-[background-color,border-color,box-shadow] duration-300 ${
+                  isActive ? "vidro-raso brilho" : "border-transparent hover:bg-[var(--item-hover)]"
                 }`}
               >
                 {/* O ROLO DE 8px (leva 2): o numeral que entra vem de baixo —

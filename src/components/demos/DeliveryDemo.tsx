@@ -144,7 +144,7 @@ export function DeliveryDemo() {
       <div className="relative min-w-0 flex-1">
         <span
           aria-hidden
-          className="pointer-events-none absolute top-[12.5%] bottom-[12.5%] left-[66px] block w-px"
+          className="pointer-events-none absolute top-[12.5%] bottom-[12.5%] left-[66px] block w-px lg:left-[84px]"
           style={{ "--u": andado } as CSSProperties}
         >
           {/* O trilho vazio, o trecho andado em laranja, e a bolinha na ponta
@@ -169,7 +169,7 @@ export function DeliveryDemo() {
           return (
             <li
               key={step.label}
-              className="grid min-h-11 grid-cols-[60px_minmax(0,1fr)] items-center gap-x-3"
+              className="grid min-h-11 grid-cols-[60px_minmax(0,1fr)] items-center gap-x-3 lg:min-h-[5rem] lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-x-4"
             >
               {/* Carimbo: a hora em que o evento entrou no log, como num log de
                   verdade — três linhas no mesmo segundo e a quarta no seguinte,
@@ -177,7 +177,7 @@ export function DeliveryDemo() {
                   Número para gente ler, então Geist com `tnum`: a mono do site
                   vive só dentro de `<code>`. */}
               <span
-                className={`tnum text-[13px] font-medium transition-colors duration-300 ${
+                className={`tnum text-[13px] font-medium transition-colors duration-300 lg:text-[15px] ${
                   done ? "text-cream" : "text-faint"
                 }`}
               >
@@ -189,14 +189,14 @@ export function DeliveryDemo() {
                     sai no recomeço da simulação, então a animação corre uma
                     vez por corrida — sem `key`, sem remontar nada. */}
                 <span
-                  className={`block text-[13px] font-semibold transition-colors duration-300 ${
+                  className={`block text-[13px] font-semibold transition-colors duration-300 lg:text-[16px] ${
                     done ? "log-batida text-cream" : "text-faint"
                   }`}
                 >
                   {step.label}
                 </span>
                 <span
-                  className={`mt-0.5 block text-[13px] transition-colors duration-300 ${
+                  className={`mt-0.5 block text-[13px] transition-colors duration-300 lg:mt-1 lg:text-[14px] ${
                     done ? "text-muted" : "text-faint"
                   }`}
                 >
@@ -212,8 +212,8 @@ export function DeliveryDemo() {
       {/* Cronômetro à direita. No celular ele deita ao lado do estado e do
           botão em vez de empilhar: são ~110px a menos de altura numa seção que
           precisava encolher. */}
-      <div className="flex items-center gap-4 sm:w-[11rem] sm:shrink-0 sm:flex-col sm:gap-4">
-        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
+      <div className="flex items-center gap-4 sm:w-[11rem] sm:shrink-0 sm:flex-col sm:gap-4 lg:w-[12.5rem] lg:self-center lg:gap-5">
+        <div className="relative flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28 lg:h-40 lg:w-40">
           <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
             <circle
               cx="50"
@@ -236,7 +236,7 @@ export function DeliveryDemo() {
               strokeDashoffset={2 * Math.PI * R * (1 - elapsed / TOTAL_S)}
             />
           </svg>
-          <span className="tnum relative text-[1.5rem] leading-none font-semibold text-cream">
+          <span className="tnum relative text-[1.5rem] leading-none font-semibold text-cream lg:text-[2.125rem]">
             {segundos(elapsed)}
           </span>
         </div>

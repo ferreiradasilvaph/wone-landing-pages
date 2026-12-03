@@ -696,44 +696,9 @@ code {
   animation: hero-ping 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* O GLOBO DO PALCO DO HERO (`HeroGlobe`).
-
-   Oceano e atmosfera são CSS, e não canvas, por dois motivos: custam zero por
-   quadro e estão pintados no HTML DO SERVIDOR — o planeta existe antes de o
-   JavaScript montar a nuvem de pontos, então a entrada dos pontos não é uma
-   aparição, é um pouso. O degradê fora de centro (36% 28%) é a mesma luz de
-   cima-esquerda que o laço usa para iluminar cada ponto. */
-.globe-sea {
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 36% 28%,
-    var(--ink-900) 0%,
-    var(--ink-950) 72%
-  );
-}
-
-/* O fio de atmosfera: um anel INTERNO de 1,5px, sem blur. Um halo desfocado
-   aqui viraria mancha cinza sobre o preto da página (mesma razão de o site ter
-   uma sombra só), e `box-shadow` com blur grande em elemento de 600px é das
-   coisas mais caras que o compositor faz. */
-.globe-air {
-  border-radius: 50%;
-  /* Laranja a 22%, e não creme a 12%: desde 14/10 a terra firme toda é do
-     laranja da marca, e o fio da atmosfera é a borda desse planeta — em creme
-     ele desenhava um aro cinza em volta de uma bola laranja. */
-  box-shadow: inset 0 0 0 1.5px rgba(255, 119, 0, 0.22);
-}
-
-/* A marca da Wone ao fundo do planeta (`HeroGlobe`), entre o oceano e os
-   pontos. Máscara e não `<img>`: o arquivo da marca é laranja chapado, e o que
-   se quer aqui é o creme a 6% — a máscara aproveita só o alfa do PNG e deixa a
-   cor com o CSS. O arquivo já está no cache: é o mesmo logotipo do cabeçalho. */
-.globe-mark {
-  background: var(--cream);
-  opacity: 0.06;
-  -webkit-mask: url("/images/logo-icon.png") center / contain no-repeat;
-  mask: url("/images/logo-icon.png") center / contain no-repeat;
-}
+/* O globo do palco do hero (`HeroGlobe`) não tem mais camadas aqui: o oceano,
+   o fio de atmosfera e a marca d’água eram do disco antigo e saíram em 03/12.
+   O que o servidor pinta agora é só `.globe-brilho`, em `hero.css`. */
 
 /* O arco do país ativo até o aparelho: traça em 900ms, espera e some. `path`
    com `pathLength="1"` para o comprimento do traço não depender da geometria,
@@ -1277,4 +1242,815 @@ html.wone-entrando .facts-ent-base {
 .palco-arrasto,
 .palco-arrasto canvas {
   touch-action: pan-y;
+}
+
+/* ==========================================================================
+   REFORMA — ETAPA 1 (fundação): campo de partículas, tons translúcidos,
+   rolagem suave, revelações e texto pixel.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Os tons translúcidos das seções (ver `Section.tsx`).
+
+   Cada tom é `2·tom − fundo` com alfa 0,5: sobre o #050506 do `body` ele
+   compõe EXATAMENTE o tom antigo (ink-850 continua #0f0f14 na tela), e o
+   campo de partículas, que mora entre o `body` e o conteúdo, aparece através
+   dele a meia força. O ink-950 é o próprio fundo, então vira transparente: ali
+   o campo aparece inteiro. A alternância de tons não muda um ponto de cor onde
+   não há partícula, e o contraste do texto sobre o fundo também não.
+   -------------------------------------------------------------------------- */
+/* ACABAMENTO S4 (03/12): os quatro tons chapados SAÍRAM. Cada seção pintava
+   um retângulo de cor própria (preto, cinza-azulado, marrom) e a fronteira
+   entre dois deles era uma emenda horizontal dura — o oposto de "um fundo só".
+   Agora o fundo é UM, o preto do `body`, e cada seção ganha só LUZ AMBIENTE:
+   duas elipses de baixíssimo alfa (`.luz-*`, abaixo) que terminam em
+   transparente bem antes da borda da seção. Nenhuma emenda pode aparecer,
+   porque nenhuma seção pinta nada na borda. */
+
+@layer components {
+/* --------------------------------------------------------------------------
+   ACABAMENTO S4 — luz ambiente por seção (`Section`, prop `luz`).
+
+   Duas elipses: a LUZ (laranja, onde a seção quer o olho) e o REFLEXO (creme,
+   do lado oposto, mais fraco). Raios em % da caixa da seção e centro sempre a
+   uma distância da borda MAIOR que o raio — a elipse acaba dentro da seção.
+   Três paradas de cor em vez de duas: a queda fica suave (sem o anel visível de
+   um degradê linear em alfa baixo), e o grão da página faz o pontilhado.
+   -------------------------------------------------------------------------- */
+.luz {
+  --luz-cor: var(--brand);
+  --luz-a: 7%;
+  --reflexo-a: 3.5%;
+  background-image:
+    radial-gradient(
+      ellipse var(--luz-rx, 38%) var(--luz-ry, 34%) at var(--luz-x, 22%) var(--luz-y, 40%),
+      color-mix(in oklab, var(--luz-cor) var(--luz-a), transparent) 0%,
+      color-mix(in oklab, var(--luz-cor) calc(var(--luz-a) * 0.45), transparent) 45%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse var(--reflexo-rx, 30%) var(--reflexo-ry, 30%) at var(--reflexo-x, 80%) var(--reflexo-y, 60%),
+      color-mix(in oklab, var(--cream) var(--reflexo-a), transparent) 0%,
+      color-mix(in oklab, var(--cream) calc(var(--reflexo-a) * 0.4), transparent) 45%,
+      transparent 100%
+    );
+  background-repeat: no-repeat;
+}
+/* Luz à esquerda, reflexo embaixo à direita. */
+.luz-esq {
+  --luz-x: 20%;
+  --luz-y: 38%;
+  --reflexo-x: 78%;
+  --reflexo-y: 64%;
+}
+/* Luz à direita (onde mora a demo), reflexo à esquerda. */
+.luz-dir {
+  --luz-x: 76%;
+  --luz-y: 46%;
+  --reflexo-x: 18%;
+  --reflexo-y: 34%;
+}
+/* Luz no centro, sob o objeto da seção. */
+.luz-centro {
+  --luz-x: 50%;
+  --luz-y: 58%;
+  --luz-rx: 42%;
+  --luz-ry: 36%;
+  --reflexo-x: 50%;
+  --reflexo-y: 22%;
+  --reflexo-rx: 36%;
+  --reflexo-ry: 18%;
+}
+/* O chão quente da vitrine (prefácio e Premiações): o que era o marrom
+   chapado `--floor` virou luz — mais laranja, mais larga, e ainda assim
+   apagada antes da borda. */
+.luz-quente {
+  --luz-a: 10%;
+  --luz-x: 50%;
+  --luz-y: 62%;
+  --luz-rx: 46%;
+  --luz-ry: 34%;
+  --reflexo-x: 50%;
+  --reflexo-y: 24%;
+  --reflexo-rx: 40%;
+  --reflexo-ry: 20%;
+  --reflexo-a: 3%;
+}
+/* Sem luz: o preto da página puro (a seção depois do hero respira). */
+.luz-nenhuma {
+  background-image: none;
+}
+
+/* --------------------------------------------------------------------------
+   ACABAMENTO S4 — o PAINEL de vidro, um padrão só para a página inteira.
+
+   Preenchimento creme a 4% → 2% sobre uma base escura translúcida (é ela que
+   segura o contraste do texto quando o campo de partículas passa por trás),
+   fio de 1px, realce fino no topo (a "aresta" do vidro pegando luz) e o raio
+   de card. Sem `backdrop-filter`: sobre um canvas WebGL que redesenha a cada
+   quadro, o desfoque seria refeito a cada quadro na área inteira do painel —
+   a base escura faz o papel de "vidro fosco" sem esse custo.
+
+   Variáveis, para as peças de dentro (abas, linhas, campos) repetirem os
+   mesmos valores sem copiá-los. */
+:root {
+  --vidro-base: rgb(9 9 12 / 0.8);
+  --vidro-veu-alto: color-mix(in oklab, var(--cream) 4.5%, transparent);
+  --vidro-veu-baixo: color-mix(in oklab, var(--cream) 2%, transparent);
+  --vidro-fio: color-mix(in oklab, var(--cream) 9%, transparent);
+  --vidro-realce: color-mix(in oklab, var(--cream) 16%, transparent);
+  --vidro-raio: var(--radius-card);
+  --vidro-sombra: 0 40px 80px -40px rgb(0 0 0 / 0.85);
+  /* O brilho do item ativo/hover: um anel laranja de 1px por fora do fio e
+     uma luz larga e baixa por baixo. Nunca em texto. */
+  --brilho-anel: color-mix(in oklab, var(--brand) 42%, transparent);
+  --brilho-luz: color-mix(in oklab, var(--brand) 22%, transparent);
+  /* Superfície de item interativo dentro de um painel. */
+  --item-hover: color-mix(in oklab, var(--cream) 4%, transparent);
+  --item-ativo: color-mix(in oklab, var(--cream) 7%, transparent);
+  /* As durações de microinteração da página: 160 e 260 ms. */
+  --t-rapido: 160ms;
+  --t-medio: 260ms;
+}
+
+.vidro {
+  position: relative;
+  border-radius: var(--vidro-raio);
+  border: 1px solid var(--vidro-fio);
+  background:
+    linear-gradient(180deg, var(--vidro-veu-alto), var(--vidro-veu-baixo) 60%),
+    var(--vidro-base);
+  box-shadow:
+    inset 0 1px 0 0 var(--vidro-realce),
+    var(--vidro-sombra);
+}
+/* Versão sem a sombra externa, para painéis dentro de painéis. */
+.vidro-raso {
+  border-radius: calc(var(--vidro-raio) - 8px);
+  border: 1px solid var(--vidro-fio);
+  background: linear-gradient(180deg, var(--vidro-veu-alto), var(--vidro-veu-baixo));
+  box-shadow: inset 0 1px 0 0 color-mix(in oklab, var(--cream) 10%, transparent);
+}
+/* O brilho do ativo: aplicado por `data-on`, `aria-selected`, `aria-current`
+   ou pela classe, em qualquer peça que já seja `.vidro`/`.vidro-raso`/`.item`. */
+.brilho,
+.vidro[data-on],
+.vidro-raso[data-on] {
+  border-color: var(--brilho-anel);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, var(--brand) 30%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--brand) 14%, transparent),
+    0 24px 60px -28px var(--brilho-luz);
+}
+
+/* O ITEM interativo dentro de um painel (linha de lista, aba, pergunta): sem
+   caixa em repouso, véu creme no hover, véu mais forte + traço laranja à
+   esquerda quando ativo. A transição é a da página. */
+.item {
+  position: relative;
+  border-radius: 14px;
+  transition:
+    background-color var(--t-medio) var(--ease-out-expo),
+    color var(--t-rapido) ease,
+    box-shadow var(--t-medio) var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .item:hover {
+    background-color: var(--item-hover);
+  }
+}
+.item[data-on],
+.item[aria-selected="true"],
+.item[aria-current="true"],
+.item[aria-current="step"] {
+  background-color: var(--item-ativo);
+  box-shadow: inset 0 1px 0 0 color-mix(in oklab, var(--cream) 8%, transparent);
+}
+.item-traco::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+  transform: scaleY(0);
+  transition: transform var(--t-medio) var(--ease-out-expo);
+}
+.item-traco[data-on]::before,
+.item-traco[aria-selected="true"]::before,
+.item-traco[aria-current="true"]::before {
+  transform: scaleY(1);
+}
+
+/* O CAMPO de formulário: mesmo vidro, foco laranja com anel macio. */
+.campo-vidro {
+  border: 1px solid var(--vidro-fio);
+  background: color-mix(in oklab, var(--cream) 3%, rgb(9 9 12 / 0.7));
+  transition:
+    border-color var(--t-rapido) ease,
+    box-shadow var(--t-medio) var(--ease-out-expo),
+    background-color var(--t-rapido) ease;
+}
+@media (hover: hover) {
+  .campo-vidro:hover {
+    border-color: var(--line-track);
+  }
+}
+.campo-vidro:focus,
+.campo-vidro:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 18%, transparent);
+  background-color: color-mix(in oklab, var(--cream) 4%, rgb(9 9 12 / 0.75));
+}
+
+/* O fio entre seções que ainda queiram uma fronteira: 1px que nasce e morre
+   no meio da régua, nunca de borda a borda. */
+.fio-secao {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-strong) 30%, var(--line-strong) 70%, transparent);
+}
+
+/* O ALVO DE TOQUE de 44 px para o que desenha menor (acabamento P6): o link
+   de texto (23 px) e o botão de objeto (36 px). Um pseudo-elemento invisível,
+   centrado, estende a área que recebe o toque sem ocupar layout nem mudar o
+   desenho. */
+.alvo-toque {
+  position: relative;
+}
+.alvo-toque::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* A âncora do título nunca encosta no header fixo (64px) ao chegar por link. */
+[data-section] [id] {
+  scroll-margin-top: 6rem;
+}
+}
+
+/* --------------------------------------------------------------------------
+   O canvas do campo (`field/CampoHome.tsx`).
+
+   `z-index: -1` no contexto da raiz: pinta DEPOIS do fundo do `body` (que o
+   navegador propaga para a tela) e ANTES de qualquer bloco do conteúdo. Nasce
+   transparente e entra em 1,6 s quando o primeiro quadro está desenhado.
+   -------------------------------------------------------------------------- */
+.campo-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.6s var(--ease-out-expo);
+}
+.campo-canvas[data-on] {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Lenis (`RolagemSuave.tsx`). A rolagem suave nativa do `html` brigaria com a
+   dele; com a classe `.lenis` no `<html>` ela sai.
+   -------------------------------------------------------------------------- */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* --------------------------------------------------------------------------
+   Revelações ao rolar (`revelar/Revelar.tsx`). Só valem com `html.wone-rv`,
+   que o porteiro do `<head>` põe sem movimento reduzido.
+   -------------------------------------------------------------------------- */
+.rv-fade {
+  transition:
+    opacity 0.8s var(--ease-out-expo),
+    transform 0.8s var(--ease-out-expo),
+    filter 0.8s var(--ease-out-expo);
+}
+html.wone-rv .rv-fade:not([data-visto]) {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(6px);
+}
+
+/* A máscara de cada palavra: a mesma conta do `.ent-linha` do hero — o
+   padding devolve a perna do "g" e a margem negativa devolve o espaço ao
+   layout, então a caixa do título não muda um pixel. */
+.tr-m {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+.tr-p {
+  display: inline-block;
+  transition:
+    transform 0.9s var(--ent-ease) calc(var(--i, 0) * 45ms),
+    filter 0.9s var(--ent-ease) calc(var(--i, 0) * 45ms),
+    opacity 0.9s var(--ent-ease) calc(var(--i, 0) * 45ms);
+}
+html.wone-rv .tr:not([data-visto]) .tr-p {
+  transform: translateY(110%);
+  filter: blur(8px);
+  opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Texto pixel (`pixel/PixelText.tsx`).
+
+   A caixa reserva a altura por `aspect-ratio` (posto no servidor) e é o
+   contêiner do tamanho: o texto já nasce do tamanho certo por `cqw`, e o JS só
+   refina por `--px-fs` depois de medir a fonte carregada.
+   -------------------------------------------------------------------------- */
+.px-caixa {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  font-family: var(--font-px-square), ui-monospace, monospace;
+  font-weight: 500;
+  line-height: 1;
+  user-select: none;
+}
+.px-linha {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  font-size: var(--px-fs, calc(100cqw / (var(--px-n) * 0.56)));
+  line-height: 1;
+  transition:
+    opacity 0.45s var(--ent-ease),
+    filter 0.45s var(--ent-ease);
+}
+.px-linha.px-sai {
+  opacity: 0;
+  filter: blur(12px);
+}
+.px-l {
+  display: inline-block;
+}
+.px-l[data-v="c"] {
+  font-family: var(--font-px-circle), ui-monospace, monospace;
+}
+.px-l[data-v="g"] {
+  font-family: var(--font-px-grid), ui-monospace, monospace;
+}
+.px-l[data-v="l"] {
+  font-family: var(--font-px-line), ui-monospace, monospace;
+}
+@keyframes px-letra {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.px-anima .px-l {
+  animation: px-letra 0.6s var(--ent-ease) calc(var(--i, 0) * 20ms) both;
+}
+.px-sonda {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  font-size: 100px;
+  line-height: 1;
+  left: 0;
+  top: 0;
+}
+
+/* --------------------------------------------------------------------------
+   O fechamento pixel (`WaitlistSection`): o título gigante em `difference`
+   sobre a marca de partículas — onde a partícula clareia, a letra inverte — e
+   um brilho laranja discreto atrás, que não passa de 14% da cor da marca.
+   -------------------------------------------------------------------------- */
+.fechamento-titulo::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  /* 100% e não mais: um brilho mais largo que o contêiner passava da janela
+     no celular (medido a 390px: a viewport de layout ia a 410). */
+  width: min(70rem, 100%);
+  aspect-ratio: 2.4;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--brand) 14%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+/* ACABAMENTO S4: sem `mix-blend-mode: difference`. Ele só fazia sentido com a
+   marca de partículas ATRÁS do título, e era ele que deixava a letra marrom e
+   granulada onde a partícula passava; a marca agora tem zona própria (ver
+   `WaitlistSection`) e o título é creme chapado sobre o preto. */
+
+/* O wordmark do rodapé: "WONE" em pixel, a 6% de creme, encostado no pé. */
+.rodape-marca {
+  color: color-mix(in oklab, var(--cream) 6%, transparent);
+}
+/* Encostada no alto da caixa: a janela de recorte do rodapé mostra ~70% da
+   altura das letras, e o resto afunda abaixo do pé. */
+.rodape-marca .px-linha {
+  align-items: flex-start;
+}
+
+/* --------------------------------------------------------------------------
+   REFORMA, ETAPA 2 — PAGAMENTOS: chips de país e o pino do globo de partículas
+   (`pagamentos/PaisesFoco.tsx`, `pagamentos/PinoPais.tsx`).
+   -------------------------------------------------------------------------- */
+.chip-pais-barra {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 5px;
+  height: 1px;
+  background: var(--color-brand, #ff7700);
+  transform-origin: left center;
+  animation: chip-barra 2600ms linear both;
+}
+
+.chips-paises[data-fixo] .chip-pais-barra {
+  animation: none;
+  transform: none;
+  opacity: 0.6;
+}
+
+@keyframes chip-barra {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.pino-pais {
+  transition: opacity 260ms linear;
+  will-change: transform, opacity;
+}
+
+.pino-pais-ponto {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #ffffe3;
+  box-shadow: 0 0 0 2px #ff7700, 0 0 14px 2px rgb(255 119 0 / 0.55);
+}
+
+.pino-pais-anel {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 119 0 / 0.7);
+  animation: pino-anel 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes pino-anel {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* O fio sobe do ponto até o pé do cartão, laranja embaixo e creme em cima. */
+.pino-pais-fio {
+  position: absolute;
+  left: -0.5px;
+  bottom: 6px;
+  width: 1px;
+  height: 64px;
+  background: linear-gradient(to top, rgb(255 119 0 / 0.95), rgb(255 255 227 / 0.35));
+}
+
+.pino-pais-cartao {
+  position: absolute;
+  left: -12px;
+  bottom: 70px;
+  width: max-content;
+  padding: 10px 13px 11px;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 227 / 0.14);
+  background: linear-gradient(160deg, rgb(28 22 16 / 0.6), rgb(10 9 8 / 0.48));
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.4);
+  animation: cartao-pais 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cartao-pais {
+  from {
+    filter: blur(8px);
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-pais-barra,
+  .pino-pais-anel,
+  .pino-pais-cartao,
+  .linha-foco {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   REFORMA, ETAPA 2 — "COMO FUNCIONA" PRESA AO SCROLL (`HowItWorksSection`)
+
+   A mesma consulta de `QUERY_PRESA` (`presa/CenaPresa.tsx`): desktop largo E
+   alto, com movimento permitido. Fora dela nada disto vale e a seção é a de
+   sempre. O trilho dá 340vh de rolagem; o quadro fica preso no alto; o palco é
+   escalado pelo JS (só `transform`).
+   -------------------------------------------------------------------------- */
+.hiw-passos {
+  display: none;
+}
+
+@media (min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .hiw-trilho {
+    position: relative;
+    height: 340vh;
+    margin-top: 2rem;
+  }
+
+  .hiw-quadro {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding-top: 64px;
+  }
+
+  .hiw-passos {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    position: relative;
+    z-index: 2;
+    will-change: transform, filter, opacity;
+  }
+
+  .hiw-palco {
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  .hiw-palco #hiw-stage {
+    margin-top: 0;
+    border-radius: var(--hiw-raio, 24px);
+  }
+
+  .hiw-satelite {
+    will-change: transform, filter, opacity;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   REFORMA, ETAPA 2 — RECURSOS COMO LISTA PRESA (`FeaturesSection`)
+   Mesma consulta de `QUERY_PRESA`. Fora dela a lista nem aparece e o
+   carrossel de sempre continua.
+   -------------------------------------------------------------------------- */
+.rec-trilho {
+  display: none;
+}
+
+/* ETAPA 3, A6 — no celular (abaixo de `lg`) a LISTA EMPILHADA toma o lugar do
+   carrossel. A placa de prévia tem altura própria (no carrossel ela é 45% do
+   card); recursos sem placa não deixam caixa vazia. */
+.rec-pilha {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .rec-carrossel {
+    display: none;
+  }
+
+  .rec-pilha {
+    display: flex;
+  }
+
+  .rec-pilha-previa {
+    height: 10.5rem;
+  }
+
+  .rec-pilha-previa > div {
+    height: 100%;
+  }
+
+  .rec-pilha-previa:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .rec-carrossel,
+  .rec-indice {
+    display: none !important;
+  }
+
+  .rec-trilho {
+    display: block;
+    position: relative;
+    height: calc(var(--rec-n, 10) * 45vh);
+    margin-top: 2rem;
+  }
+
+  .rec-quadro {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding-top: 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .rec-lista {
+    border-top: 1px solid var(--line, rgb(255 255 255 / 0.08));
+  }
+
+  .rec-item {
+    border-bottom: 1px solid var(--line, rgb(255 255 255 / 0.08));
+  }
+
+  /* ACABAMENTO P6 (CLS): as descrições não abrem mais dentro do item. Ficam
+     empilhadas numa célula de grid abaixo da lista — a área tem a altura da
+     mais longa desde o primeiro quadro — e só a do ativo aparece. Troca só por
+     opacidade/desfoque/transform: nenhum vizinho se desloca. */
+  .rec-descs {
+    display: grid;
+    margin-top: 1.25rem;
+  }
+
+  .rec-desc {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    filter: blur(6px);
+    transform: translateY(6px);
+    transition:
+      opacity var(--t-medio, 380ms) ease,
+      filter var(--t-medio, 380ms) ease,
+      transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear var(--t-medio, 380ms);
+  }
+
+  .rec-desc[data-on] {
+    opacity: 1;
+    visibility: visible;
+    filter: blur(0);
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  /* ACABAMENTO S4: o cartão ganhou PALCO. Era 26rem de largura perdido no
+     meio de uma coluna de 691px; agora ocupa a coluna (34rem), o conteúdo da
+     demonstração sobe 30% por `zoom` (a maquete foi desenhada para o card de
+     16rem do carrossel — `zoom` reescala a caixa inteira, com o texto nítido),
+     e o vidro inclina numa perspectiva curta, com um pedestal de luz embaixo. */
+  .rec-previa {
+    position: relative;
+    height: min(34rem, calc(100vh - 140px));
+    display: grid;
+    place-items: center;
+    perspective: 1600px;
+    perspective-origin: 30% 40%;
+  }
+
+  .rec-previa::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2%;
+    width: min(34rem, 90%);
+    height: 4.5rem;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--brand) 26%, transparent),
+      color-mix(in oklab, var(--brand) 7%, transparent) 55%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .rec-cartao {
+    grid-area: 1 / 1;
+    width: min(34rem, 100%);
+    opacity: 0;
+    transform: rotateY(-14deg) rotateX(6deg) scale(0.94) translateY(16px);
+    filter: blur(10px);
+    transition:
+      opacity 420ms ease,
+      transform 640ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 420ms ease;
+    pointer-events: none;
+  }
+
+  .rec-cartao[data-on] {
+    opacity: 1;
+    transform: rotateY(-7deg) rotateX(3deg);
+    filter: blur(0);
+  }
+
+  /* Altura igual nos dez (a maquete mais curta não deixa o cartão encolher
+     a cada troca) e a maquete enche o que sobra acima do título. */
+  .rec-cartao {
+    display: flex;
+    flex-direction: column;
+    height: min(23rem, calc(100vh - 230px));
+  }
+
+  .rec-mock {
+    zoom: 1.3;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .rec-mock > div {
+    height: 100%;
+  }
+
+  .rec-item {
+    border-radius: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   REFORMA, ETAPA 2 — O PAINEL QUE SE DESDOBRA (`revelar/Desdobra.tsx`).
+   A origem do giro é o pé do painel: ele "levanta" da mesa. O brilho laranja
+   mora atrás, e a máscara esmaece as bordas de baixo e dos lados.
+   -------------------------------------------------------------------------- */
+.desdobra-placa {
+  transform-origin: 50% 100%;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 90%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 2%, #000 98%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 0 90%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 2%, #000 98%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.desdobra-brilho {
+  position: absolute;
+  inset: 6% 10% 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 119 0 / 0.22), rgb(255 119 0 / 0.06) 60%, transparent);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desdobra-placa {
+    transform: none !important;
+    will-change: auto;
+  }
 }

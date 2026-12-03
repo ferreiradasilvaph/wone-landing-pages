@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "@/i18n";
 import { useOnScreen } from "@/lib/useOnScreen";
+import { Boxes, CopyX, Smartphone, Vault, type LucideIcon } from "lucide-react";
 import { SegmentProgress } from "./SegmentProgress";
+
+/* ACABAMENTO S4: um ícone por item, na ORDEM do dicionário (2FA, anti-clone,
+   contas isoladas, cofre). O texto continua sendo o do `security.items`; o
+   ícone só dá a cada linha um objeto para o olho pousar — Segurança era a
+   única seção feita só de texto. */
+const ICONES: readonly LucideIcon[] = [Smartphone, CopyX, Boxes, Vault];
 
 /** Intervalo do avanço automático. O mesmo valor alimenta a barra de progresso. */
 const AUTOPLAY_MS = 5000;
@@ -191,15 +198,16 @@ export function SecurityCarousel() {
               /* Celular: termo em cima, complemento embaixo (≈72px). Desktop: os
                  dois na mesma linha, com o termo numa coluna fixa de 9rem —
                  é o alinhamento que faz quatro linhas lerem como tabela. */
-              className={`block w-full cursor-pointer border-b border-line px-3 py-4 text-left transition-colors duration-300 lg:grid lg:grid-cols-[9rem_1fr] lg:items-baseline lg:gap-4 ${
-                isActive ? "rounded-field bg-ink-700" : ""
-              }`}
+              className="item item-traco flex w-full cursor-pointer items-start gap-4 border-b border-line px-3 py-4 text-left"
             >
-              <span className="block text-[15px] leading-snug font-semibold text-cream">
-                {entry.term}
-              </span>
-              <span className="mt-1 block text-[15px] leading-snug text-muted lg:mt-0">
-                {entry.summary}
+              <IconeItem Icone={ICONES[index] ?? Vault} aceso={isActive} />
+              <span className="block min-w-0 flex-1 lg:grid lg:grid-cols-[9rem_1fr] lg:items-baseline lg:gap-4 lg:pt-2">
+                <span className="block text-[15px] leading-snug font-semibold text-cream">
+                  {entry.term}
+                </span>
+                <span className="mt-1 block text-[15px] leading-snug text-muted lg:mt-0">
+                  {entry.summary}
+                </span>
               </span>
             </button>
           );
@@ -234,7 +242,7 @@ export function SecurityCarousel() {
           role="tabpanel"
           id="security-panel"
           aria-labelledby={`security-tab-${active}`}
-          className="grid rounded-card bg-ink-750 p-6"
+          className="vidro grid p-6 sm:p-8"
         >
           {items.map((entry, index) => (
             <div
@@ -244,7 +252,8 @@ export function SecurityCarousel() {
                 index === active ? "opacity-100" : "pointer-events-none translate-y-2 opacity-0"
               }`}
             >
-              <h3 className="t-h3 text-cream">{entry.title}</h3>
+              <IconeItem Icone={ICONES[index] ?? Vault} aceso grande />
+              <h3 className="t-h3 mt-5 text-cream">{entry.title}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-muted">{entry.detail}</p>
             </div>
           ))}
@@ -277,5 +286,19 @@ export function SecurityCarousel() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** O ícone do item, numa telha de vidro. Aceso: anel e traço em laranja. */
+function IconeItem({ Icone, aceso, grande }: { Icone: LucideIcon; aceso: boolean; grande?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`vidro-raso flex shrink-0 items-center justify-center transition-[color,border-color,box-shadow] duration-300 ${
+        grande ? "h-12 w-12 rounded-2xl" : "h-9 w-9 rounded-xl"
+      } ${aceso ? "brilho text-brand" : "text-faint"}`}
+    >
+      <Icone className={grande ? "h-6 w-6" : "h-[18px] w-[18px]"} strokeWidth={1.75} />
+    </span>
   );
 }

@@ -152,6 +152,18 @@ export const GAMA_SRGB = 2.4;
 
 export const CAMADA_BRILHO = 11;
 
+/**
+ * A BORDA DO CANVAS DO PLANETA, em fração do raio da caixa (= 1 em NDC): os
+ * pontos esmaecem de `BORDA_DENTRO` a `BORDA_FORA` da DISTÂNCIA AO CENTRO.
+ *
+ * Era uma moldura QUADRADA (o máximo de |x| e |y|), e no modo cinema a borda
+ * de cima do canvas aparecia no halo como uma linha reta suave (rodada 3,
+ * item 8). Num círculo não há aresta reta para aparecer. Os dois pintores —
+ * o `particulas()` do 2D e o shader do 3D — leem estes dois números.
+ */
+export const BORDA_DENTRO = 0.84;
+export const BORDA_FORA = 0.99;
+
 /** Quanto dura o pulso do pino no pouso, em ms. */
 export const PULSO_MS = 600;
 
@@ -328,6 +340,13 @@ export type Cena = {
    */
   hover: number;
   /**
+   * O CURSOR SOBRE O GLOBO (etapa 2 da reforma): x e y em px da caixa do
+   * globo e, no terceiro campo, 1 com o mouse em cima da seção e 0 fora. É o
+   * que a cena 3D usa para o CALOR — os pontos de terra perto do cursor são
+   * empurrados e esquentam. Só `mouse` escreve aqui (o toque não tem cursor).
+   */
+  cursor: Float32Array;
+  /**
    * O DISCO APARENTE DURANTE O CINEMA, escrito pela cena 3D: o diâmetro em
    * px de CSS e o centro em coordenadas de .hero-globo.
    *
@@ -436,21 +455,10 @@ export type Cena = {
     /** As visibilidades, todas derivadas da ESCALA. */
     pontos: number;
     mapa: number;
-    predios: number;
-    logo: number;
-    /** O recorte de 4 km do centro, por cima do mapa de 22 km. */
-    detalhe: number;
-    /**
-     * O DETALHE DE PERTO: 0 = o mergulho de sempre, 1 = o retrato da torre.
-     *
-     * Sai da escala como as outras (acende entre Z = 12.000 e 26.000, ou seja
-     * vale ZERO em todo o mergulho até 9.200) e acende o que só existe a
-     * 0,59 m/px: as janelas por vão, a caixa de luz do letreiro, a cinta da
-     * coroa, as balizas dos mastros, a vitrine do saguão e os postes das ruas.
-     * Desde 03/11 chega no celular também: a câmera de lá vai aos 34.000 como
-     * no desktop (ver `mergulha`, no `HeroGlobe`).
-     */
-    fachada: number;
+    /* h7-C: `predios`, `logo`, `detalhe` e `fachada` saíram — eram da cena
+       sólida, e a cidade em partículas se monta pelo `zoom` (ver `BANDAS` em
+       `cidadePontos`). Quem quiser saber a fase no espião de testes lê
+       `fase` e `zoom`. */
     /**
      * O PALCO da linha do tempo (ver `linhaSP`): 0 no pouso, 1 nas quatro
      * fases de zoom, subindo na `chegada` e descendo na `despedida`.
@@ -546,6 +554,7 @@ const ESTADO: Cena = {
   mergulho: 0,
   tempo: 0,
   hover: -1,
+  cursor: new Float32Array([0, 0, 0]),
   cineLado: 0,
   cineX: 0,
   cineY: 0,
@@ -572,10 +581,6 @@ const ESTADO: Cena = {
     y: 0,
     pontos: 1,
     mapa: 0,
-    predios: 0,
-    logo: 0,
-    detalhe: 0,
-    fachada: 0,
     palco: 0,
   },
   nuvem: null,
@@ -658,6 +663,16 @@ export function entrega(ms: number) {
  * simplesmente a página de hoje.
  */
 let WEBGL: boolean | null = null;
+
+/**
+ * O resultado JÁ CONHECIDO do teste de WebGL, sem fazê-lo: `null` enquanto o
+ * portão ainda não perguntou. O laço do 2D lê isto por quadro para decidir se
+ * a entrada espera o 3D (ver `ESPERA_3D_MS` no `HeroGlobe`) — e por quadro o
+ * teste em si seria caro.
+ */
+export function webglConhecido() {
+  return WEBGL;
+}
 
 export function temWebGL() {
   if (WEBGL !== null) return WEBGL;

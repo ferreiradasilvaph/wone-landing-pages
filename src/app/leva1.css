@@ -157,8 +157,9 @@
    (65px, camada própria). Com movimento reduzido a regra global zera a
    duração: o sublinhado troca de lugar sem percurso, que é o pedido. */
 .header-sub {
-  transform-origin: left;
-  transform: translateX(var(--x, 0px)) scaleX(var(--w, 0));
+  /* Desde a etapa 1 da reforma é um PONTO de 4px: só `translateX`, sem
+     `scaleX` — o `--w` deixou de existir. */
+  transform: translateX(var(--x, 0px));
   transition:
     transform 0.34s var(--ease-out-expo),
     opacity 0.18s linear;
@@ -206,6 +207,12 @@
      proporção do arquivo): são um fato só, escrito em dois lugares. Mexeu na
      altura da arte, remede esta linha. */
   top: 200px;
+  /* A bolinha termina o voo em `translateX(100%)` com `fill: both`, e a caixa
+     dela (a largura da régua inteira) ficava ESTACIONADA à direita da tela:
+     medido em 03/12, `scrollWidth` 2.583 numa janela de 1.518 — a página rolava
+     de lado por programa. `clip` só no x: o pino e o pulso continuam vazando
+     para cima e para baixo do fio, que é onde eles moram. */
+  overflow-x: clip;
 }
 
 @keyframes trilha-fio {
@@ -575,4 +582,162 @@
 .fluxo-desenha {
   transform-origin: top;
   animation: fluxo-desenha 0.2s linear both;
+}
+
+/* --------------------------------------------------------------------------
+   ACABAMENTO S4 — o prefácio da vitrine: pedestal de luz, fio de progresso e
+   hover da célula.
+   -------------------------------------------------------------------------- */
+
+/* O fio do percurso: do laranja no 10K ao creme apagado no 1M — a linha diz
+   para onde o caminho vai, e o pino de cada parada continua sendo o laranja
+   cheio. */
+.trilha-fio {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--brand) 85%, transparent) 0%,
+    color-mix(in oklab, var(--brand) 45%, transparent) 55%,
+    color-mix(in oklab, var(--cream) 22%, transparent) 100%
+  );
+}
+
+/* O pedestal: elipse sob a base do troféu (o `<img>` mede 128/168px de altura
+   e começa no `pt-6`), abaixo da arte na pilha. */
+.previa-pedestal {
+  position: absolute;
+  left: 50%;
+  top: calc(1.5rem + 128px - 14px);
+  width: 9rem;
+  height: 2.25rem;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--brand) 34%, transparent),
+    color-mix(in oklab, var(--brand) 10%, transparent) 55%,
+    transparent
+  );
+  opacity: 0.7;
+  pointer-events: none;
+  transition:
+    opacity var(--t-medio) var(--ease-out-expo),
+    transform var(--t-medio) var(--ease-out-expo);
+}
+@media (min-width: 1024px) {
+  .previa-pedestal {
+    top: calc(1.5rem + 168px - 18px);
+    width: 11rem;
+    height: 2.75rem;
+  }
+}
+.previa-trofeu {
+  z-index: 1;
+  transition: transform var(--t-medio) var(--ease-out-expo);
+}
+/* A célula acende por baixo: um véu creme sobe do pé, sem caixa. */
+.previa-celula::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in oklab, var(--cream) 4%, transparent), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-medio) var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .previa-celula:hover::after {
+    opacity: 1;
+  }
+  .previa-celula:hover .previa-pedestal {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.12);
+  }
+  .previa-celula:hover .previa-trofeu {
+    transform: translateY(-4px);
+  }
+}
+.previa-celula:focus-visible .previa-pedestal {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   ACABAMENTO S4 — a vitrine de Premiações: o troféu sem caixa e o numeral.
+
+   O canvas da placa é OPACO de propósito (a face aditiva do vidro precisa de
+   um fundo de verdade para somar — ver `fundoDaSecao` em `AwardPlaque3D`), e
+   por isso se lia como um quadrado chapado sobre a página. A máscara radial
+   apaga as quatro bordas dele no preto; por baixo, um PEDESTAL DE LUZ (elipse
+   laranja larga, atrás do palco) e, por cima, o brilho do pódio em `screen`,
+   que só clareia — nunca tinge o texto, que não passa por aqui.
+   -------------------------------------------------------------------------- */
+/* Duas faixas cruzadas (interseção): as laterais e o topo apagam largo, o pé
+   só nos últimos 3% — é ali, a 6% do chão, que mora o "arraste para girar",
+   e uma máscara radial o apagava junto com a quina. */
+.premio-palco {
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
+    linear-gradient(180deg, transparent, #000 18%, #000 97%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent),
+    linear-gradient(180deg, transparent, #000 18%, #000 97%, transparent);
+  mask-composite: intersect;
+}
+
+.premio-cena::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  /* 100%, não mais: o pseudo não aparece em `querySelectorAll`, e a 390 os
+     110% de antes vazavam 2px da página na horizontal. */
+  width: min(40rem, 100%);
+  height: 38%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--brand) 22%, transparent),
+    color-mix(in oklab, var(--brand) 7%, transparent) 55%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.premio-palco::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: 64%;
+  height: 16%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--brand) 30%, transparent),
+    transparent
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* O horizonte do pódio: o fio de antes, agora apagando nas pontas. */
+.premio-horizonte {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--brand) 45%, transparent) 30%,
+    color-mix(in oklab, var(--brand) 45%, transparent) 70%,
+    transparent
+  );
+}
+
+/* O numeral gigante na Geist Pixel (a mesma família do fechamento e da marca
+   do rodapé): o marco lê como placar, não como mais um título. Peso 500 é o
+   único da família; o tamanho e a caixa vêm do componente. */
+.premio-numeral {
+  font-family: var(--font-px-square), ui-monospace, monospace;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }

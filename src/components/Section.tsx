@@ -1,17 +1,25 @@
 import type { ReactNode } from "react";
+import { atributosPalco, type Palco } from "./field/palco";
 
-/* Fundo por seção. A fronteira entre duas seções é a troca de tom — nunca uma
-   régua, nunca uma `border-t`: foi o que tirou da página o ar de documento
-   dividido em caixas. A alternância corre ink-950 → ink-850 pela página, com
-   ink-800 no bloco invertido de Segurança e o chão quente da vitrine. */
-const FUNDO = {
-  "ink-950": "bg-ink-950",
-  "ink-850": "bg-ink-850",
-  "ink-800": "bg-ink-800",
-  floor: "bg-floor",
+/* A LUZ AMBIENTE por seção (ACABAMENTO S4, 03/12).
+
+   Até aqui cada seção pintava um TOM chapado (ink-950, ink-850, ink-800 e o
+   marrom --floor), e a fronteira entre seções era a troca de tom — que, com o
+   campo de partículas passando por trás, virou emenda horizontal dura (pedido
+   do dono: "um fundo contínuo"). Agora o fundo é um só, o preto do `body`, e
+   cada seção acende só luz: duas elipses de alfa baixíssimo que se apagam
+   antes da borda (ver `.luz*` em `globals.css`). A alternância continua
+   existindo, mas como LUGAR da luz (esquerda, direita, centro, quente), não
+   como cor de retângulo. */
+const LUZ = {
+  esq: "luz luz-esq",
+  dir: "luz luz-dir",
+  centro: "luz luz-centro",
+  quente: "luz luz-quente",
+  nenhuma: "",
 } as const;
 
-export type SectionTone = keyof typeof FUNDO;
+export type SectionLuz = keyof typeof LUZ;
 
 /**
  * A moldura de toda seção da página: fundo, ritmo vertical e container.
@@ -34,23 +42,28 @@ export type SectionTone = keyof typeof FUNDO;
  */
 export function Section({
   anchor,
-  tone = "ink-950",
+  luz = "nenhuma",
   short,
   bleed,
+  stage,
   className = "",
   children,
 }: {
   anchor: string;
-  tone?: SectionTone;
+  /** Onde a luz ambiente da seção mora (ver `LUZ`). */
+  luz?: SectionLuz;
   short?: boolean;
   bleed?: boolean;
+  /** O que o campo de partículas faz enquanto esta seção está à vista
+   *  (vira `data-stage*`; ver `field/palco.ts`). */
+  stage?: Palco;
   className?: string;
   children: ReactNode;
 }) {
   const ritmo = short ? "[padding-block:var(--secao-y-curta)]" : "[padding-block:var(--secao-y)]";
 
   return (
-    <section data-section={anchor} className={`${FUNDO[tone]} ${ritmo}${className ? ` ${className}` : ""}`}>
+    <section data-section={anchor} {...atributosPalco(stage)} className={`${LUZ[luz]} ${ritmo}${className ? ` ${className}` : ""}`}>
       {bleed ? children : <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">{children}</div>}
     </section>
   );

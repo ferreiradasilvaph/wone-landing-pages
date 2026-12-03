@@ -85,7 +85,17 @@ const SIM_MS = 700;
  * a primeira linha, ao lado do nome do país. Em `<code>` nos dois casos — é
  * valor de máquina.
  */
-export function CheckoutBoard() {
+export function CheckoutBoard({
+  destaque = -1,
+  aoEscolher,
+}: {
+  /** O país em foco no globo de Pagamentos (reforma, etapa 2): a linha dele
+   *  ganha um ponto laranja ao lado da bandeira, sem abrir o painel — abrir
+   *  sozinho a cada 2,6 s mexeria a altura da tabela (CLS). */
+  destaque?: number;
+  /** Avisa a seção quando quem lê escolhe um país na tabela: o globo vai junto. */
+  aoEscolher?: (indice: number) => void;
+} = {}) {
   const { payments, highlights, ui, phone } = useContent();
   const table = payments.table;
   const checkout = highlights.demos.checkout;
@@ -146,9 +156,9 @@ export function CheckoutBoard() {
   const COLUNAS = "lg:grid lg:grid-cols-[1fr_2.6fr_0.85fr_1fr] lg:items-center lg:gap-x-6";
 
   return (
-    <div className="rounded-card overflow-hidden bg-ink-850">
+    <div className="vidro overflow-hidden">
       {/* Cabeçalho de tabela: só onde existe tabela. */}
-      <div className={`hidden border-b border-line-strong bg-ink-900 px-6 py-3.5 ${COLUNAS}`}>
+      <div className={`hidden border-b border-line-strong bg-black/20 px-6 py-3.5 ${COLUNAS}`}>
         <span className="t-label">{table.headers.country}</span>
         <span className="t-label">{table.headers.methods}</span>
         <span className="t-label">{table.headers.currency}</span>
@@ -206,6 +216,7 @@ export function CheckoutBoard() {
                 type="button"
                 onClick={() => {
                   setPais(indice);
+                  aoEscolher?.(indice);
                   /* Método volta ao primeiro do país novo: o índice 3 do
                      Brasil ("Cartão até 12x · 3DS") não quer dizer nada em
                      Portugal, que tem um método só. */
@@ -216,13 +227,23 @@ export function CheckoutBoard() {
                 }}
                 aria-expanded={escolhido}
                 className={`pais-linha w-full cursor-pointer px-5 py-3.5 text-left transition-colors lg:px-6 lg:py-5 ${COLUNAS} ${
-                  escolhido ? "bg-ink-800" : "hover:bg-ink-800/60"
+                  escolhido ? "bg-[var(--item-ativo)]" : "hover:bg-[var(--item-hover)]"
                 }`}
               >
                 <span className="flex items-center gap-3">
                   {/* `pais-bandeira` soma às medidas, não as substitui: 36×24 é
                       a medida da tabela e continua aqui. */}
-                  <FlagMark code={country.code} className="pais-bandeira h-6 w-9 shrink-0" />
+                  <span className="relative shrink-0">
+                    <FlagMark code={country.code} className="pais-bandeira h-6 w-9 shrink-0" />
+                    {/* O país em foco no globo, acima: um ponto laranja que
+                        pulsa no canto da bandeira. */}
+                    <span
+                      aria-hidden
+                      className={`linha-foco absolute -top-1 -right-1 h-2 w-2 rounded-full bg-brand transition-opacity duration-300 ${
+                        indice === destaque ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
+                  </span>
                   <span className="text-[17px] font-semibold text-cream">{country.name}</span>
                   {/* No celular esta é a única aparição do ISO. */}
                   <code className="lg:hidden">{country.code}</code>
@@ -280,7 +301,7 @@ export function CheckoutBoard() {
                   linha —, sem moldura e sem sombra: ele é a continuação da
                   linha, não um card dentro do card. */}
               {escolhido ? (
-                <div className="flex flex-col gap-3.5 bg-ink-900 px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-6 lg:py-4">
+                <div className="flex flex-col gap-3.5 bg-black/25 px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-6 lg:py-4">
                   <div className="min-w-0">
                     {/* A LINHA DO RÓTULO TEM ALTURA CRAVADA (h-7, os 28px do
                         chip) desde o primeiro quadro, vazia: é o que deixa o
@@ -356,7 +377,9 @@ export function CheckoutBoard() {
                       size="object"
                       loading={sim === "rodando"}
                       onClick={() => setSim("rodando")}
-                      className="whitespace-nowrap"
+                      /* `alvo-toque` (P6): o botão de objeto tem 36 px; o
+                         pseudo-elemento leva o alvo a 44 sem mudar o desenho. */
+                      className="alvo-toque whitespace-nowrap"
                     >
                       {sim === "aprovado"
                         ? phone.approved

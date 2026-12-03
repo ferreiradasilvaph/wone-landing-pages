@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
@@ -106,13 +107,58 @@ function getServerSnapshot(): Locale {
   return "pt";
 }
 
-async function aplicar(next: Locale) {
+/* --------------------------------------------------------------------------
+   A TROCA AUTOMÁTICA NÃO PODE EMPURRAR A PÁGINA (acabamento P6, CLS).
+
+   Quem já guardou inglês (ou tem navegador em outro idioma) vê o português
+   por uma ida à rede, e então o texto troca sozinho — sem clique, então o
+   Chrome conta como deslocamento de layout. Medido a 390×844: o lead do hero
+   em inglês tem uma linha a menos, o palco do planeta subia 26 px e a troca
+   custava 0,015 de CLS (o lead virava o LCP).
+
+   Escrever o idioma antes da pintura não cabe: o HTML do servidor é o
+   português, e um `<html>` com outro texto quebraria a hidratação. A saída é
+   reservar: os nós marcados com `data-reserva-idioma` têm a altura MEDIDA
+   antes da troca (o DOM ainda está no idioma velho) e, no `useLayoutEffect`
+   do provedor — depois do commit, antes da pintura —, quem encolheu ganha
+   `min-height` com a altura antiga. Nada abaixo dele se move. A reserva vale
+   só para a troca automática: na troca por clique o Chrome já desconta o
+   deslocamento (é resposta a um gesto) e o texto deve ocupar o que precisa.
+   -------------------------------------------------------------------------- */
+const RESERVA = "[data-reserva-idioma]";
+let alturasAntes: Map<HTMLElement, number> | null = null;
+
+function medirReservas() {
+  const mapa = new Map<HTMLElement, number>();
+  document.querySelectorAll<HTMLElement>(RESERVA).forEach((no) => {
+    no.style.minHeight = "";
+    mapa.set(no, no.getBoundingClientRect().height);
+  });
+  return mapa;
+}
+
+function reservar() {
+  if (!alturasAntes) return;
+  alturasAntes.forEach((antes, no) => {
+    if (no.isConnected && no.getBoundingClientRect().height < antes - 0.5) {
+      no.style.minHeight = `${antes}px`;
+    }
+  });
+  alturasAntes = null;
+}
+
+async function aplicar(next: Locale, automatica = false) {
   if (next === aplicado) return;
 
   if (!DICIONARIOS[next]) {
     const { en } = await import("./en");
     DICIONARIOS.en = en;
   }
+
+  /* Na troca por clique as reservas antigas saem (o texto volta a ocupar só o
+     que precisa); na automática elas são medidas agora, com o idioma velho. */
+  if (automatica) alturasAntes = medirReservas();
+  else document.querySelectorAll<HTMLElement>(RESERVA).forEach((no) => (no.style.minHeight = ""));
 
   aplicado = next;
   listeners.forEach((listener) => listener());
@@ -123,8 +169,8 @@ async function aplicar(next: Locale) {
    isto a promessa rejeitada vira um erro não tratado no console. Com ele, a
    página simplesmente continua no idioma em que estava — que é o pior caso
    honesto de uma tradução que não baixou. */
-function pedir(next: Locale) {
-  aplicar(next).catch(() => {});
+function pedir(next: Locale, automatica = false) {
+  aplicar(next, automatica).catch(() => {});
 }
 
 function writeLocale(next: Locale) {
@@ -151,8 +197,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
      pedido. O `getSnapshot` não pode fazer isso: ele é síncrono e teria de
      devolver um idioma sem texto. */
   useEffect(() => {
-    pedir(readStored());
+    pedir(readStored(), true);
   }, []);
+
+  /* Depois do commit e antes da pintura: quem encolheu na troca automática
+     fica com a altura antiga (ver `reservar`). */
+  useLayoutEffect(() => {
+    reservar();
+  }, [locale]);
 
   // Mantém o atributo lang do documento alinhado ao idioma escolhido.
   useEffect(() => {

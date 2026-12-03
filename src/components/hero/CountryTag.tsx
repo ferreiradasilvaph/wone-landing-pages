@@ -1,3 +1,4 @@
+import type React from "react";
 import { Chip } from "../Chip";
 import { FlagMark } from "../FlagMark";
 
@@ -34,6 +35,7 @@ export function CountryTag({
   sempre,
   active,
   animated,
+  inicial = false,
   pinRef,
 }: {
   /** Código da moeda — serve de `key` do anel, para ele remontar por ativação. */
@@ -59,11 +61,25 @@ export function CountryTag({
   active: boolean;
   /** `true` só depois de o relógio começar a andar e sem movimento reduzido. */
   animated: boolean;
+  /**
+   * O país da PRIMEIRA tela (o Brasil). Pedido do dono, 03/12: o estado
+   * inicial mostrava as sete etiquetas e o 3D, ao assumir, só a do país da vez —
+   * mais um salto da troca de "molde". Agora o servidor pinta o que o laço e o
+   * 3D vão pintar no primeiro quadro: o cartão do país da vez e, nos outros
+   * seis, só o ponto (`--rotulo-op: 0`). É CONSTANTE por pino (não segue o
+   * país ativo), então o React nunca reescreve a classe nem a variável depois
+   * da hidratação — quem manda nelas a partir daí é o laço, por quadro.
+   */
+  inicial?: boolean;
   /** O laço do globo pega este nó para escrever o `transform` de cada quadro. */
   pinRef?: (el: HTMLSpanElement | null) => void;
 }) {
   return (
-    <span ref={pinRef} className="absolute h-0 w-0" style={{ left, top }}>
+    <span
+      ref={pinRef}
+      className={`absolute h-0 w-0${inicial ? " hero-pino--foco" : ""}`}
+      style={{ left, top, "--rotulo-op": inicial ? "1" : "0" } as React.CSSProperties}
+    >
       {/* O ponto. Desde 14/10 ele é CREME com anel laranja, e não laranja
           chapado: a terra firme do globo passou a ser toda do laranja da marca,
           e um pino laranja sobre um planeta laranja não é um pino. O creme é a
@@ -124,7 +140,14 @@ export function CountryTag({
           1420 e não 1440: media query mede a viewport SEM a barra de rolagem, e
           uma janela de 1440 no Windows reporta 1430. */}
       <span
-        style={{ transform: `translateY(calc(-50% + ${nudge}px))` }}
+        style={
+          {
+            transform: `translateY(calc(-50% + ${nudge}px))`,
+            /* O fio do cartão de vidro (hero.css) desfaz este empurrão para
+               nascer na altura do ponto. */
+            "--nudge": `${nudge}px`,
+          } as React.CSSProperties
+        }
         className={`hero-rotulo absolute top-1/2 w-max transition-opacity duration-300 ${
           sempre ? "hero-rotulo--sempre" : ""
         } ${
@@ -142,7 +165,9 @@ export function CountryTag({
             em `display: none` (a regra está em `.hero-pino--foco`, em
             `hero.css`). Em repouso os sete rótulos ficam como estavam — sete
             bandeiras de 18px num disco de 536 seriam ruído, e quem já mostra as
-            sete ao mesmo tempo é o bloco de abertura do texto.
+            sete ao mesmo tempo é a órbita (`OrbitaBandeiras`, h7-B). A partir
+            de `lg`, fora do cinema, os rótulos ficam apagados: quem nomeia o
+            país da vez é o cartão da órbita (ver `hero.css`).
             No zoom ela ganha função: o rótulo passa a ser o ÚNICO na tela, e é
             ele que tem de dizer de qual país é aquele enquadramento —
             bandeira + cidade + método · preço, as identidades que a página já

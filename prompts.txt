@@ -1528,3 +1528,44 @@ acessíveis por um administrador, rate limit multi estratégico e testes
 unitários, regressivos e de integração são obrigatórios" palavras do meu cto,
 faça isso pra mim e me explique o oque fez e fora alterado. trabalhe, bom
 trabalho.
+
+[175] 2026-12-03
+===============================================================================
+o globo começa com o molde antigo e só depois muda para o novo que criamos,
+corrija isso. melhore a disposição do hero
+
+[176] 2026-12-03
+===============================================================================
+deixe tudo perfeito, melhore o visual de todas as sessões
+
+[177] 2026-12-03
+===============================================================================
+corrija os pontos pendentes e deixa tudo perfeito. ainda há sessões que vamos
+melhorar por partes. termine e rode tudo localmente na 3005
+
+[178] 2026-12-03
+===============================================================================
+beseie o texto/disposição/fonte do hero, da sessão (cobrança, entrega e
+rastreio) nos efeitos visuais novos, presentes na pagina.Tambem seja criativo
+em uma nova disposição das bandeirinhas dos paises, crie algo fantástico.
+TODOS os zooms no Globo, até chegar na torre, em sp, deve ser no mesmo tema do
+globo atual. mesmos efeitos visuais (seja bastante criativo pra deixar com
+cara de "uma coisa só". quando o zoom deixa de ser igual a imagem visual nova,
+do globo, fere as vistas). tudo deve estar na mesma sintonia. as demais
+observações eu vou te falando. E, não use a mesma fonte onde aparecem "Venda
+no Brasil" , "Vende en Argentina". a ideia é boa, mas faça algo mais "fora da
+curva" e com outra fonte.
+
+[179] 2026-12-03
+===============================================================================
+corrija os pontos pendentes e deixe tudo perfeito
+
+[180] 2026-12-03
+===============================================================================
+logo depois, pode disparar o deploy para a url onde o projeto se encontra
+("https://wone.bot/")*
+
+[181] 2026-12-03
+===============================================================================
+"Só toma cuidado com a performance" diz meu CTO, em relação ao site ficar
+lento ou travando. atente-se à isto. bom trabalho, está incrível.

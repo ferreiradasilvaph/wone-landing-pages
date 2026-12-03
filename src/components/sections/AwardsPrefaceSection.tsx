@@ -190,7 +190,7 @@ export function AwardsPrefaceSection() {
   };
 
   return (
-    <Section anchor="premios-previa" tone="floor" short>
+    <Section anchor="premios-previa" luz="quente" short stage={{ forma: "espaco", opacidade: 0.5 }}>
       <SectionHead
         variant="A"
         id="premios-previa"
@@ -225,7 +225,7 @@ export function AwardsPrefaceSection() {
         >
           {/* O fio: 1px de creme a 18%, recolhido à esquerda e desenhado pela
               própria bolinha (`scaleX`, mesma duração, mesma curva linear). */}
-          <span className="trilha-fio absolute inset-x-0 top-0 h-px bg-cream/18" />
+          <span className="trilha-fio absolute inset-x-0 top-0 h-px" />
 
           {/* Os quatro pinos, nos centros das colunas: 12,5%, 37,5%, 62,5% e
               87,5%. Cada um é um ponto que FICA e um anel que abre e apaga —
@@ -294,7 +294,7 @@ export function AwardsPrefaceSection() {
                   numeral vira laranja, e nada mais se move. */}
               <a
                 href="#premios"
-                className="group flex h-full flex-col items-center px-3 pt-6 pb-7 text-center lg:px-6"
+                className="previa-celula group relative flex h-full flex-col items-center px-3 pt-6 pb-7 text-center lg:px-6"
               >
                 {/* A ilustração do troféu, em caixa CRAVADA (e não `w-auto`): os
                     quatro arquivos têm 479×662, menos o de 100K, que tem 479×664.
@@ -311,8 +311,12 @@ export function AwardsPrefaceSection() {
                   height={664}
                   loading="lazy"
                   decoding="async"
-                  className="h-[128px] w-[93px] shrink-0 object-contain lg:h-[168px] lg:w-[122px]"
+                  className="previa-trofeu relative h-[128px] w-[93px] shrink-0 object-contain lg:h-[168px] lg:w-[122px]"
                 />
+                {/* ACABAMENTO S4: o PEDESTAL DE LUZ sob cada troféu — uma elipse
+                    laranja baixa, que acende mais no hover. Decorativa, fora do
+                    fluxo (absoluta), então não move nada. */}
+                <span aria-hidden className="previa-pedestal" />
 
                 {/* O numeral do marco: 2rem em 600, tabular (os quatro ficam com
                     a mesma largura de dígito numa fileira só).
@@ -356,7 +360,11 @@ export function AwardsPrefaceSection() {
       {/* A ação de menos peso da página fecha o prefácio: leva à vitrine, que é
           onde o marco se abre inteiro. */}
       <p className="mt-8">
-        <TextLink href="#premios">{awardsPreface.link}</TextLink>
+        {/* `alvo-toque` (P6): o link mede 23 px de altura; o pseudo-elemento
+            leva o alvo a 44 sem ocupar layout (ver `globals.css`). */}
+        <TextLink href="#premios" className="alvo-toque">
+          {awardsPreface.link}
+        </TextLink>
       </p>
     </Section>
   );

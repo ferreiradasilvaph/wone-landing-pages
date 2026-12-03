@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/i18n";
+import { PIXEL_VARIAVEIS } from "./fontesPixel";
+import { unbounded } from "./fonteExibicao";
 import { SITE_URL } from "@/lib/site";
 import { WAITLIST_URL_META, WAITLIST_URL_PLACEHOLDER } from "@/lib/waitlist-url";
 
@@ -105,6 +107,10 @@ export const viewport: Viewport = {
  *    porteiro desiste — puxar a tela de volta debaixo da mão de quem está
  *    lendo seria pior que não fazer nada.
  *
+ * A mesma condição põe `wone-rv`: é ela que arma o estado inicial das
+ * revelações ao rolar (`Fade`, `TitleReveal`). Sem a classe — sem JS, script
+ * quebrado ou movimento reduzido — tudo nasce visível.
+ *
  * `performance.now()` fica em `data-entrada`: é o relógio da entrada, e o
  * globo do hero o lê para saber se ainda vale acender a onda (ver `HeroGlobe`).
  */
@@ -112,7 +118,7 @@ const ENTRADA = `(function(){var d=document.documentElement,u=0,
 t=function(){u||scrollTo(0,0)},m=function(){u=1};
 try{history.scrollRestoration="manual"}catch(e){}
 if(location.hash)try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
-if(!matchMedia("(prefers-reduced-motion:reduce)").matches)d.classList.add("wone-entrando");
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)d.classList.add("wone-entrando","wone-rv");
 d.dataset.entrada=String(Math.round(performance.now()));
 addEventListener("wheel",m,{passive:1,once:1});addEventListener("touchstart",m,{passive:1,once:1});
 addEventListener("keydown",m,{once:1});addEventListener("pageshow",t);
@@ -122,7 +128,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${unbounded.variable} ${PIXEL_VARIAVEIS} h-full antialiased`}
       /* O script acima escreve `class="… wone-entrando"` e `data-entrada` no
          `<html>` ANTES de o React hidratar — é todo o ponto dele. Sem este
          `suppressHydrationWarning`, a hidratação compara o `<html>` servido com

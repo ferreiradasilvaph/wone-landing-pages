@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Menu, X } from "lucide-react";
-import { useContent } from "@/i18n";
+import { useLanguage } from "@/i18n";
 import { CtaButton } from "./CtaButton";
 import { HEADER_LINK } from "./cta";
 import { WoneLogo } from "./WoneMark";
@@ -146,7 +146,10 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState<"fechado" | "aberto" | "fechando">("fechado");
   const [activeSection, setActiveSection] = useState("");
-  const { nav, hero, header } = useContent();
+  const {
+    locale,
+    t: { nav, hero, header },
+  } = useLanguage();
 
   /** O fio de progresso de leitura, escrito por `transform` fora do React. */
   const fioRef = useRef<HTMLSpanElement>(null);
@@ -201,8 +204,9 @@ export function SiteHeader() {
        leitor rolou a página, não trocou de seção. Desligar a transição, medir
        e religar custa um reflow forçado, uma vez por visita. */
     if (!subNoLugar.current) barra.style.transition = "none";
-    barra.style.setProperty("--x", `${(caixa.left - base.left).toFixed(1)}px`);
-    barra.style.setProperty("--w", caixa.width.toFixed(1));
+    /* O PONTO vai ao CENTRO do item (etapa 1 da reforma: era um fio esticado
+       na largura do rótulo). O ponto mede 4px, daí o −2. */
+    barra.style.setProperty("--x", `${(caixa.left - base.left + caixa.width / 2 - 2).toFixed(1)}px`);
     barra.style.opacity = "1";
     if (!subNoLugar.current) {
       void barra.offsetWidth;
@@ -294,7 +298,10 @@ export function SiteHeader() {
           setActiveSection(visible.target.getAttribute("data-section") ?? "");
         }
       },
-      { rootMargin: "-45% 0px -50% 0px", threshold: [0, 0.25, 0.5, 1] },
+      /* A LINHA DOS 40%: a seção ativa é a que cruza a linha horizontal a 40% da
+         altura da janela (etapa 1 da reforma). As seções são contíguas, então
+         uma só cruza a linha por vez. */
+      { rootMargin: "-40% 0px -60% 0px", threshold: 0 },
     );
 
     sections.forEach((section) => observer.observe(section));
@@ -304,8 +311,11 @@ export function SiteHeader() {
   // Trava a rolagem do fundo enquanto o menu móvel está aberto.
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
+    /* A rolagem suave (Lenis) não obedece ao `overflow` do body: ela ouve isto. */
+    window.dispatchEvent(new CustomEvent("wone:trava-rolagem", { detail: menuOpen }));
     return () => {
       document.body.style.overflow = "";
+      window.dispatchEvent(new CustomEvent("wone:trava-rolagem", { detail: false }));
     };
   }, [menuOpen]);
 
@@ -318,8 +328,12 @@ export function SiteHeader() {
     <header className="fixed inset-x-0 top-0 z-[70] transform-gpu backface-hidden will-change-transform">
       <div
         className={`relative transition-colors duration-500 ${
+          /* VIDRO depois de 24px (etapa 1 da reforma): o campo de partículas
+             passa por baixo da barra desfocado e escurecido, em vez de sumir
+             atrás de um preto chapado. O fio de baixo é o `--vidro-fio` dos
+             painéis (acabamento P6), não o `--line` de 6% das réguas. */
           scrolled
-            ? "border-b border-line bg-ink-950"
+            ? "border-b border-(--vidro-fio) bg-ink-950/65 backdrop-blur-md backdrop-saturate-150"
             : "border-b border-transparent bg-transparent"
         }`}
       >
@@ -362,8 +376,14 @@ export function SiteHeader() {
               marca completa, o link da logo (que agora encolhe em vez de
               transbordar) ia a 0px de largura. A 1024 cabe tudo em uma linha com
               a marca inteira (178px); entre 768 e 1023 vale o menu do celular. */}
-          <nav ref={navRef} className="relative hidden items-center gap-6 lg:flex">
-            {nav.map((link) => {
+          {/* `key={locale}` (h7-C, CLS da troca automática de idioma): o nav é
+              centrado entre a marca e o bloco da direita, e os rótulos em
+              inglês são mais curtos — o MESMO nó andava 21 px para o lado sem
+              gesto (0,0002 de CLS medido a 1280 e 1528). Um nó novo não é
+              deslocamento. Os refs são lidos na hora (`posicionaSub`), então a
+              remontagem não deixa nenhum preso ao nó velho. */}
+          <nav key={locale} ref={navRef} className="relative hidden items-center gap-6 lg:flex">
+            {nav.map((link, indice) => {
               const isActive = activeSection === link.href.slice(1);
               return (
                 <a
@@ -376,23 +396,36 @@ export function SiteHeader() {
                   /* `whitespace-nowrap`: com o "Login" na barra (11/11/2026), entre 1024 e ~1100px o
                      nav ficava sem folga e "Como funciona" quebrava em duas linhas. O rótulo não
                      quebra; quem cede é a logo, que já encolhe por desenho (`min-w-0`). */
-                  className={`whitespace-nowrap text-[15px] font-medium transition-colors ${
+                  className={`whitespace-nowrap text-[15px] font-medium transition-colors duration-(--t-rapido) ${
                     isActive ? "text-cream" : "text-muted hover:text-cream"
                   }`}
                 >
+                  {/* A NUMERAÇÃO "01 02 03…" em mono, antes do rótulo. Só a
+                      partir de `xl`: entre 1024 e 1279 a barra já está no
+                      limite com o "Login" (ver o `whitespace-nowrap` acima), e
+                      os cinco números somariam ~110px. */}
+                  <span
+                    aria-hidden
+                    className={`mr-1.5 hidden font-mono text-[11px] tabular-nums transition-colors xl:inline ${
+                      isActive ? "text-brand" : "text-faint"
+                    }`}
+                  >
+                    {String(indice + 1).padStart(2, "0")}
+                  </span>
                   {link.label}
                 </a>
               );
             })}
 
-            {/* O SUBLINHADO. Um nó, 1px de largura, esticado por `--w` e levado
-                por `--x` (ver `.header-sub` em leva1.css). Fica DENTRO do nav:
-                é ali que ele se mede, e é o que o faz desaparecer sozinho
-                abaixo de `lg`, onde o nav é `display: none`. */}
+            {/* O PONTO LARANJA que desliza entre os itens (era o sublinhado de
+                2px até a etapa 1 da reforma). Um nó, levado por `--x` (ver
+                `.header-sub` em leva1.css). Fica DENTRO do nav: é ali que ele
+                se mede, e é o que o faz desaparecer sozinho abaixo de `lg`,
+                onde o nav é `display: none`. */}
             <span
               ref={subRef}
               aria-hidden
-              className="header-sub pointer-events-none absolute -bottom-2 left-0 h-0.5 w-px bg-brand opacity-0"
+              className="header-sub pointer-events-none absolute -bottom-2.5 left-0 h-1 w-1 rounded-full bg-brand opacity-0"
             />
           </nav>
 
@@ -425,8 +458,12 @@ export function SiteHeader() {
             </a>
 
             {/* Visível em todos os tamanhos: o mesmo rótulo do hero e do submit,
-                três vezes na página, é o que fixa qual é a ação do site. */}
-            <CtaButton href="#fila-de-espera" size="bar" className="shrink-0 whitespace-nowrap">
+                três vezes na página, é o que fixa qual é a ação do site.
+                `min-w-[10.75rem]` (P6): a largura do rótulo inglês (171,7 px
+                medidos). Com a escolha "en" guardada a troca chega depois da
+                hidratação; sem o piso o botão crescia para a esquerda e a barra
+                inteira se deslocava (CLS contado, sem gesto). */}
+            <CtaButton href="#fila-de-espera" size="bar" className="min-w-[10.75rem] shrink-0 whitespace-nowrap">
               {hero.ctaPrimary}
             </CtaButton>
 
@@ -467,13 +504,17 @@ export function SiteHeader() {
             menuOpen ? "header-menu-in" : "header-menu-out"
           }`}
         >
+          {/* Os itens do menu são `.item` (acabamento P6): o mesmo véu creme de
+              hover e as mesmas durações (`--t-medio`/`--t-rapido`) das linhas
+              de lista dos painéis — antes era um `hover:bg-ink-800` próprio,
+              o único item interativo da página fora do sistema. */}
           <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6">
             {nav.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={fecharMenu}
-                className="rounded-field px-3 py-3 text-base text-cream/80 transition-colors hover:bg-ink-800 hover:text-cream"
+                className="item px-3 py-3 text-base text-cream/80 hover:text-cream"
               >
                 {link.label}
               </a>
@@ -483,7 +524,7 @@ export function SiteHeader() {
             <a
               href="/login"
               onClick={fecharMenu}
-              className="rounded-field px-3 py-3 text-base text-cream/80 transition-colors hover:bg-ink-800 hover:text-cream"
+              className="item px-3 py-3 text-base text-cream/80 hover:text-cream"
             >
               {header.login}
             </a>

@@ -79,7 +79,7 @@ const FLOOR =
  * em texto real de 14-15px, e aqui não há nada focável. Quem narra a troca para
  * leitor de tela é a região viva abaixo.
  */
-export function OperationStage({ show }: { show: StepShow }) {
+export function OperationStage({ show, className = "" }: { show: StepShow; className?: string }) {
   const { howItWorks } = useContent();
   const { steps, demo } = howItWorks;
   const { active, playing } = show;
@@ -93,7 +93,7 @@ export function OperationStage({ show }: { show: StepShow }) {
       id="hiw-stage"
       role="tabpanel"
       aria-labelledby={`hiw-tab-${active}`}
-      className="relative mt-8 overflow-hidden rounded-card bg-ink-900 lg:mt-12 xl:h-[560px]"
+      className={`vidro mt-8 overflow-hidden lg:mt-12 xl:h-[560px] ${className}`}
     >
       {/* `off` enquanto a seleção anda sozinha: anunciar a cada 6 s encheria o
           leitor de interrupções que ninguém pediu. Com o ponteiro, o foco ou o
@@ -171,20 +171,29 @@ export function OperationStage({ show }: { show: StepShow }) {
             do layout por `display: none`. */}
         <StageWire axis="y" step={active} className="my-1 xl:hidden" />
 
-        <CustomerDevice
-          step={active}
-          /* 250×500 em `left: 888`, de frente → 270×520 em `left: 828`, virado
-             para o centro. Cresce 8% e chega 55px mais perto do painel; a
-             projeção devolve 256×531 visíveis, de (833, 8) a (1089, 539) — tudo
-             dentro dos 1216×560 do card. Abaixo de `xl` nada disso vale: ali
-             ele empilha de frente, com as mesmas alturas de antes (o orçamento
-             da seção a 412 não mudou). */
-          /* `--giro` vem de `.palco-aparelho` (leva2.css), pelo mesmo motivo
-             do painel acima: a paralaxe anima `transform` e precisa do giro. */
-          className="palco-aparelho h-[360px] w-[240px] sm:h-[400px] xl:absolute xl:top-3 xl:left-[828px] xl:h-[520px] xl:w-[270px] xl:[transform:var(--giro)]"
-        />
+        {/* OS SATÉLITES (reforma, etapa 2): o aparelho e o fio num invólucro
+            só, para a cena presa ao scroll poder trazê-los de fora — grandes e
+            desfocados — sem tocar no `transform` de cada um, que já é da
+            perspectiva e da paralaxe. Abaixo de `xl` o invólucro não existe
+            (`contents`): os filhos voltam a ser itens da coluna. A perspectiva
+            é a MESMA do pai, repetida aqui porque ela só vale para filhos
+            diretos. */}
+        <div className="hiw-satelite contents xl:pointer-events-none xl:absolute xl:inset-0 xl:block xl:[perspective:1600px] xl:[perspective-origin:50%_46%]">
+          <CustomerDevice
+            step={active}
+            /* 250×500 em `left: 888`, de frente → 270×520 em `left: 828`, virado
+               para o centro. Cresce 8% e chega 55px mais perto do painel; a
+               projeção devolve 256×531 visíveis, de (833, 8) a (1089, 539) — tudo
+               dentro dos 1216×560 do card. Abaixo de `xl` nada disso vale: ali
+               ele empilha de frente, com as mesmas alturas de antes (o orçamento
+               da seção a 412 não mudou). */
+            /* `--giro` vem de `.palco-aparelho` (leva2.css), pelo mesmo motivo
+               do painel acima: a paralaxe anima `transform` e precisa do giro. */
+            className="palco-aparelho h-[360px] w-[240px] sm:h-[400px] xl:absolute xl:top-3 xl:left-[828px] xl:h-[520px] xl:w-[270px] xl:[transform:var(--giro)]"
+          />
 
-        <StageWire axis="x" step={active} className="hidden xl:block" />
+          <StageWire axis="x" step={active} className="hidden xl:block" />
+        </div>
       </div>
     </div>
   );

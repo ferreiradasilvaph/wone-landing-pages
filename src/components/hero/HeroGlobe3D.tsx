@@ -14,6 +14,8 @@ import {
   type OrthographicCamera,
   type Points,
   type ShaderMaterial,
+  Sphere,
+  Vector2,
   Vector3,
 } from "three";
 /* As linhas de espessura em PIXEL vêm dos exemplos do próprio three — nada
@@ -35,6 +37,8 @@ import {
   cena,
   type Cena,
   CHEGOU_DENTRO,
+  BORDA_DENTRO,
+  BORDA_FORA,
   CHEGOU_FORA,
   COSTA,
   PAIS_BORDA,
@@ -44,20 +48,24 @@ import {
   VIGIA_DENTRO,
   VIGIA_FORA,
   ZOOM_ANEL,
-  type Nuvem,
 } from "./cena";
 import {
   alvo,
+  baseVector,
+  CAPITAIS,
   EUROPEUS,
   naPerna,
+  PLANETA_K,
+  PLANETA_K_LEVE,
   rede,
   REDE_PASSOS,
   REDE_PERNAS,
-  solXYZ,
 } from "./globeMath";
-import { ZOOM_TORRE } from "./mergulhoSP";
-import SaoPauloCena from "./SaoPauloCena";
-import SaoPauloLuzes from "./SaoPauloLuzes";
+import { nuvemDoPlaneta } from "./planeta";
+import { SP_MAPA } from "./spMapa";
+import { PAISES_CAMPO } from "../field/formas";
+import { FORMA_CURSOR_PADRAO, GLSL_GLOBO } from "../field/glslGlobo";
+import SaoPauloPontos from "./SaoPauloPontos";
 
 /* --------------------------------------------------------------------------
    ETAPA 5 — O PÓS-PROCESSAMENTO, NUM CHUNK PRÓPRIO E SÓ NO DESKTOP
@@ -307,239 +315,208 @@ const atmosferaFrag = /* glsl */ `
 `;
 
 /* --------------------------------------------------------------------------
-   ETAPA 2 — OS PONTOS DE TERRA, COM LUZ E PROFUNDIDADE
+   O PLANETA DE PARTÍCULAS (reforma, etapa 2)
 
-   Pedido: "pontos com profundidade: tamanho e alfa caindo com a inclinação em
-   relação à câmera (o 2D já faz isso com 0,62 + 0,38·z₂) — replique no shader
-   dos `Points` via atributo/uniform, não em JS por quadro".
+   Pedido do dono: "o globo do hero deve ser igual ao globo na seção de
+   pagamentos, a mesma lógica e permanecendo a ideia do globo do hero, com os
+   zooms até a torre na cidade de SP".
 
-   É o que está abaixo, e é a conta do `HeroGlobe` copiada LINHA POR LINHA para
-   GLSL: o fator de volume, a luz de cima-à-esquerda, o realce de estúdio, a
-   queda do alfa no limbo, a rampa dos dez baldes, o creme dos sete países e o
-   degrau e meio do país da vez. O que no 2D é um laço de 5.458 iterações em
-   JavaScript por quadro, aqui é o vertex shader — e por isso ele pode ser
-   EXATO em vez de uma média: a luz é fixa em espaço de CÂMERA (ela não gira com
-   o planeta), e era justamente isso que não cabia num atributo de vértice.
+   Os 5.458 pontos em grade da espiral de Fibonacci saíram. O planeta agora é a
+   MESMA nuvem do globo do campo (`field/formas.ts`, `geraGlobo`: terra pela
+   máscara, mar fraco, graticule, halo de pontos soltos, aglomerados e feixes
+   nos sete países), com o MESMO sorteio e o MESMO shader de cor (os trechos de
+   `field/glslGlobo.ts`). O que é do hero continua do hero: a câmera ortográfica
+   (é ela que mantém pinos, rede, cometa e o mergulho colados), o voo, o país da
+   vez, o mergulho em São Paulo.
 
-   A RAMPA DOS BALDES, SEM OS BALDES. O 2D quantiza o alfa calculado em seis
-   degraus (`balde = (alfa·13,04)|0`, depois `ALFA[balde]`), e essa tabela NÃO é
-   a identidade: ela multiplica por ~1,56 e soma 0,09. Ignorar isso foi o que
-   deixou a primeira versão da nuvem 3D pálida ao lado da 2D. Aqui a mesma
-   transformação é aplicada de forma contínua — mesmos extremos (0,09 e 0,70),
-   sem os degraus, ou seja sem o faixamento que os seis níveis produzem numa
-   terra firme agora muito mais acesa.
-
-   O PAÍS DA VEZ É UM `uniform`, não um buffer reescrito: `uAtivo` é o índice da
-   cidade, e o vértice compara com o seu próprio (`aPonto.w`). Sete trocas por
-   volta deixaram de custar um envio de 87 kB à GPU.
+   O que este vertex shader acrescenta ao do campo é só o que a câmera muda:
+   - PROFUNDIDADE: no campo o lado de trás apaga pela distância da câmera em
+     perspectiva; aqui, pelo z da normal em espaço de vista — o mesmo efeito,
+     escrito para a ortográfica (as partículas NÃO são recortadas pela esfera:
+     como no campo, o lado de trás aparece fraco através do planeta);
+   - ENTRADA: na primeira montagem cada partícula chega de fora da caixa até o
+     seu lugar, com atraso próprio (a fase do sorteio, como no campo);
+   - CAOS: o redemoinho do campo, que aqui sobe no MERGULHO — o planeta se abre
+     em espiral para a cidade aparecer, e se recompõe na subida;
+   - CALOR do cursor no plano da tela.
    -------------------------------------------------------------------------- */
 
-/**
- * A LUZ DE PREENCHIMENTO, fria e fraca (etapa 2).
- *
- * Direção oposta à principal e um pouco abaixo, para pegar o lado que a luz
- * quente abandona. A cor é um azul de madrugada muito dessaturado, e a força é
- * 0,10: o bastante para o continente do lado escuro continuar sendo um
- * continente — e não um buraco — sem roubar o laranja da marca, que é a cor
- * desta página. Acima de ~0,15 ela começa a cinzar a silhueta, que é o defeito
- * que uma luz de preenchimento existe para evitar.
- */
-const FRIA_DIR = [0.52, -0.38, 0.33];
-const FRIA_COR = "#3d5878";
-const FRIA_FORCA = 0.1;
-
-/**
- * O TAMANHO DO SPRITE contra o raio que o 2D desenha.
- *
- * O `PointsMaterial` desenhava quadrados; aqui o fragment recorta um DISCO com
- * a borda suavizada entre 0,34 e 0,50 do sprite. A área coberta por esse disco
- * equivale à de um círculo cheio de raio 0,42·S, então para o ponto ter na tela
- * o mesmo raio que o `arc()` do canvas 2D desenha, o sprite precisa de
- * `S = raio / 0,42 = 2,4·raio`. Em px de DISPOSITIVO, daí o `uDpr`.
- *
- * O disco suavizado no shader é também o que permitiu DESLIGAR o MSAA do
- * canvas: a única aresta da cena eram as bordas dos pontos, e elas agora são
- * resolvidas por um `smoothstep` de dois fragmentos em vez de pelo resolve de
- * um framebuffer inteiro.
- */
+/** O SPRITE dos anéis e do cometa (ver `cometaVert`): 2,4·raio em px. */
 const SPRITE = 2.65;
 
-const pontosVert = /* glsl */ `
-  attribute vec4 aPonto;        /* rb, ac (costa), tingimento, índice do país */
+/* O PLANETA INTEIRO NA CAIXA. A câmera do voo é um enquadre de DETALHE (o zoom
+   nunca desce de 1,1): ela mostrava a calota do meio, recortada pela vigia. O
+   globo do campo é uma esfera inteira, com halo — então a câmera 3D multiplica
+   o zoom do voo por `PLANETA_K` e a esfera cabe na caixa. No mergulho o fator
+   volta a 1 antes de a cidade aparecer, e a descida até a torre é a de sempre.
+   O número mora em `globeMath` desde 03/12: o canvas 2D, o HTML do servidor e
+   os pinos desenham o planeta com ele, e o 3D tem de dar o mesmo raio. As
+   contagens de partículas e a própria nuvem moram em `planeta.ts`. */
+
+const planetaVert = /* glsl */ `
+  attribute vec4 aRand;     /* tamanho, alfa, fase, brasa — o sorteio do campo */
+  attribute float aGloboA;  /* alfa do ponto no globo (mar e grade apagados) */
+  attribute float aPais;    /* k+1 aglomerado, -(k+1) feixe, 0 nenhum */
+  attribute vec4 aCidade;   /* xyz = luz de SP a que o ponto converge; w = 0 (não vai) ou 1 + brilho */
+  uniform float uCidade;    /* 0–1: o quanto os pontos de SP já convergiram (pela escala) */
+  uniform float uCidadeA;   /* alfa dos pontos convergidos (eles cedem ao mapa depois) */
+  uniform vec3 uSP;         /* a direção de São Paulo na esfera, unitária */
   uniform float uDpr;
-  uniform float uGrao;          /* Z^0,6: o grao do 2D, do outro lado da conta */
-  uniform float uAtivo;
-  uniform vec3 uBraseiro;
-  uniform vec3 uLaranja;
-  uniform vec3 uCosta;
-  uniform vec3 uPaisBorda;
-  uniform vec3 uPaisNucleo;
-  uniform vec3 uFria;
-  uniform vec3 uFriaDir;
-  uniform float uFriaForca;
+  uniform float uGrao;
+  uniform float uTempo;
+  uniform float uFoco;      /* país da vez, na ordem de Pagamentos, +1 */
+  uniform float uHover;     /* país sob o ponteiro, mesma ordem, +1 (ou -1) */
+  uniform float uHoverK;
+  uniform float uCaos;
+  uniform float uEntrada;
+  uniform vec2 uCursor;
+  uniform float uCursorR;
+  uniform float uCursorK;
+  uniform float uForma;     /* 0 círculo, 1 losango (FORMA_CURSOR) */
+  uniform vec2 uCursor2;    /* o cursor lento: o rastro */
+  uniform float uOndaT;     /* s desde a troca do país */
+  uniform vec3 uOndaO;      /* o país novo, unitário */
   uniform float uVela;
   uniform float uGamaAlfa;
-  /* O SOL, em espaço LOCAL da esfera: ele gira em volta da geografia, não
-     da tela, e por isso o terminador atravessa os continentes em vez de
-     ficar parado num canto do disco. Uma volta em 150 s. */
-  uniform vec3 uSol;
-  uniform float uTempo;     /* segundos, independente do voo */
-  uniform float uNoite;     /* 0 desliga o terminador e as luzes */
-  uniform float uHover;     /* índice do país sob o ponteiro, ou -1 */
-  uniform float uHoverK;    /* a subida do realce, 0 a 1 em ~200 ms */
+  uniform vec3 uCreme;
+  uniform vec3 uFrio;
+  uniform vec3 uAmbar;
+  uniform vec3 uLaranja;
   varying vec4 vCor;
 
+  ${GLSL_GLOBO}
+
   void main() {
-    /* (x₁, y₂, z₂): o vetor JÁ GIRADO, em espaço de câmera. Com w = 0 a
-       matriz aplica só a rotação — e como o ponto é unitário, o resultado
-       também é. São as mesmas três variáveis do laço do 2D. */
-    vec3 p = (modelViewMatrix * vec4(position, 0.0)).xyz;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    float fase = aRand.z;
 
-    float z2 = p.z;
-    /* VOLUME: z2 é o cosseno do ângulo ao centro do disco, então este fator
-       vale 1 no meio da bola e 0,62 no limbo, e multiplica ALFA e RAIO. É o que
-       separa uma esfera de um adesivo. */
-    float vol = 0.62 + 0.38 * z2;
-    float lit = clamp((-0.55 * p.x + 0.62 * p.y + 0.56 * p.z) * 0.55 + 0.45, 0.0, 1.0);
-    float realce = max(0.0, lit - 0.74) * 1.4;
-    float u = clamp(z2 / 0.18, 0.0, 1.0);
-    float limbo = u * u * (3.0 - 2.0 * u);
-
-    float rb = aPonto.x;
-    float ac = aPonto.y;
-    float t  = aPonto.z;
-    /* 1,0 quando este ponto pertence à cidade da vez. aPonto.w é 255 para
-       "nenhum país", e 255 nunca empata com um índice de 0 a 6. */
-    float aceso = 1.0 - step(0.5, abs(aPonto.w - uAtivo));
-
-    /* O TERMINADOR. A variável position é o ponto na esfera NÃO girada, e este
-       produto escalar é a latitude solar dele: 1 ao meio-dia, -1 à
-       meia-noite. A faixa de ±0,22 é um arco de ±12,7°, ou seja os ~25° de
-       transição pedidos — larga o bastante para a passagem do dia para a
-       noite ser um gradiente e não uma linha desenhada. */
-    float dia = dot(normalize(position), uSol);
-    float sol = mix(1.0, smoothstep(-0.22, 0.22, dia), uNoite);
-
-    /* 1 quando este ponto é o país sob o ponteiro. Mesmo truque do aceso:
-       os pontos de terra têm w = 255 e nunca empatam com -1..6. */
-    float sobHover = (1.0 - step(0.5, abs(aPonto.w - uHover))) * uHoverK;
-
-    vec3 cor;
-    float alfa;
-    float extra = 1.0;
-
-    if (t > 0.02) {
-      /* Os sete países em creme, e o da vez meio passo acima — a queda até o
-         limbo é mais branda aqui (0,75 a 1,0) porque são eles que carregam a
-         informação da tela. Os três degraus subiram com o pedido de 17/10
-         ("países marcados em creme mais luminoso"): 0,26/0,50/0,86 viraram
-         0,32/0,64/0,98. */
-      /* O HOVER SOBE O PAÍS INTEIRO UM DEGRAU, e é o convite para clicar
-         (pedido do dono, 17/10). Ele multiplica o MESMO s que já separa
-         borda de núcleo, então o país não ganha cor nova: ele sobe na
-         própria escada — a borda vira núcleo, o núcleo satura. 1,75 é o que
-         leva o balde de baixo (0,30) acima do limiar do de cima (1,2) nos
-         pontos de tingimento alto, sem acender a franja do vizinho. */
-      float s = t * mix(1.0, 1.6, aceso) * mix(1.0, 1.75, sobHover) * (0.75 + 0.25 * z2);
-      alfa = s >= 1.2 ? 0.90 : (s >= 0.6 ? 0.60 : 0.30);
-      cor = s >= 1.2 ? uPaisNucleo : uPaisBorda;
-      extra = 1.18 + 0.16 * sobHover;
-    } else {
-      float bruto = (0.06 + 0.32 * lit + 0.1 * realce + ac) * limbo * vol;
-      /* A RAMPA, mais vívida (pedido do dono, 17/10). Era a tabela de baldes
-         do 2D escrita de forma contínua — 0,09 a 0,70 —, e o que mudou foi o
-         TOPO, não o pé: 0,90 no lado do sol contra os mesmos 0,09 no lado da
-         sombra. A razão entre os dois passou de 7,8 para 10, e é ESSA razão que
-         é a vivacidade — o pedido diz com todas as letras que "o contraste
-         claro/escuro é a vivacidade, não um brilho uniforme". Levantar o pé
-         junto teria clareado o planeta e achatado o volume. */
-      alfa = clamp(0.09 + 2.3 * bruto, 0.09, 0.84);
-      /* A COR SAI DA LUZ, nao do alfa. No 2D as duas coisas eram a mesma — o
-         balde escolhia cor E alfa —, e isso funcionava porque la o alfa
-         saturava rapido. Aqui o alfa quase nunca chega ao teto, entao amarrar
-         a cor a ele deixava o continente inteiro num meio-termo avermelhado:
-         nenhum ponto chegava ao #FF7700, que e justamente a cor da marca e o
-         que o pedido de 17/10 manda ver no lado do sol. Com a luz no comando,
-         todo o quadrante iluminado e laranja CHEIO, e e o ALFA que diz o quao
-         forte ele aparece. Duas variaveis, dois trabalhos. */
-      cor = mix(uBraseiro, uLaranja, smoothstep(0.30, 0.78, lit));
-      /* O NÚCLEO CREME nos pontos de sol a pino, e é a referência que o dono
-         aprovou (public/images/sp-noite.webp, o mapa noturno de São Paulo):
-         as vias mais fortes não são "mais laranja", elas têm um FIO CREME por
-         dentro do laranja. Aqui o mesmo: só o topo da luz (acima de 0,88, uns
-         6% dos pontos acesos) puxa até 30% para o creme da marca. Pouco de
-         propósito — o creme CHEIO é a cor dos sete países, e ela não pode ser
-         diluída num planeta de terra laranja. */
-      cor = mix(cor, uPaisNucleo, smoothstep(0.88, 1.0, lit) * 0.3);
-      /* A costa só vira laranja claro ONDE HÁ LUZ: um fio claro no lado da
-         sombra desenharia um litoral que o sol não está mostrando. O corte é o
-         mesmo do 2D (balde >= 4, ou seja bruto >= 4/13,04). */
-      if (ac > 0.0 && bruto >= 0.3067) {
-        cor = uCosta;
-        alfa = 0.68;
-      }
-
-      /* O DIA UM DEGRAU MAIS QUENTE, A NOITE UM DEGRAU MAIS APAGADA.
-
-         Só no ramo da TERRA: os sete países são informação, e um país que
-         some porque o sol passou seria o planeta escondendo o que a página
-         está afirmando. O alfa é quem carrega quase tudo (0,58 contra
-         1,06), porque é ele que o olho lê como presença; a cor anda pouco,
-         12% na direção do laranja cheio, para o lado do sol não ficar só
-         mais forte e sim mais QUENTE. */
-      alfa *= mix(0.58, 1.06, sol);
-      cor = mix(cor, uLaranja, sol * 0.12);
-
-      /* AS LUZES DE CIDADE, no lado da noite.
-
-         7% dos pontos de terra, sorteados por um hash da própria posição
-         — ou seja determinístico e sem um atributo a mais no buffer: o
-         mesmo ponto é luz em toda aba e em todo deploy. Elas são creme (a
-         cor da página), um pouco maiores, e cintilam com um seno de
-         período 3 a 6 s e fase própria, o que é o bastante para o olho ler
-         VIDA sem ler pisca-pisca.
-
-         É ILUMINAÇÃO, NÃO DADO: nenhuma cidade nova é afirmada aqui. As
-         sete que a página afirma são os pinos, e continuam sendo os únicos
-         com nome.
-
-         O piso de 0,40 é multiplicado por limbo e por vol de propósito: sem
-         isso uma luz no limbo ressuscitaria um ponto que a curvatura já
-         tinha apagado, e o planeta ganharia uma borda granulada. */
-      float dado = fract(
-        sin(dot(position.xy, vec2(12.9898, 78.233)) + position.z * 41.137) *
-          43758.5453
-      );
-      float ehLuz = step(dado, 0.07) * (1.0 - sol) * uNoite;
-      if (ehLuz > 0.001) {
-        float per = 3.0 + 3.0 * fract(dado * 17.0);
-        float cintila = 0.86 + 0.14 * sin(uTempo * 6.2831853 / per + dado * 6.2831853);
-        cor = mix(cor, uPaisNucleo, 0.8 * ehLuz);
-        alfa = mix(alfa, max(alfa, 0.40 * limbo * vol) * cintila, ehLuz);
-        extra *= 1.0 + 0.3 * ehLuz;
-      }
+    /* A CIDADE NASCE DAS PARTÍCULAS (etapa 3, B1). Uma fração dos pontos —
+       os mais perto de São Paulo — tem um alvo: uma luz do mapa noturno
+       (avenida, janela). No mergulho eles giram em vórtice em volta do eixo
+       de SP e convergem para ela, cada um com atraso próprio; na subida, o
+       caminho inverso (o sinal é a ESCALA, não o tempo). */
+    vec3 p0 = position;
+    float kc = 0.0;
+    if (aCidade.w > 0.5 && uCidade > 0.0) {
+      kc = clamp((uCidade - fase * 0.4) / 0.6, 0.0, 1.0);
+      kc = kc * kc * (3.0 - 2.0 * kc);
+      vec3 d = position - aCidade.xyz;
+      float th = kc * (3.2 + fase * 2.6);
+      float cth = cos(th);
+      float sth = sin(th);
+      d = d * cth + cross(uSP, d) * sth + uSP * dot(uSP, d) * (1.0 - cth);
+      /* Sai um pouco da superfície no meio do caminho: o vórtice tem altura. */
+      p0 = aCidade.xyz + d * (1.0 - kc) + uSP * sin(kc * 3.14159) * 0.05 * (0.4 + fase);
     }
 
-    /* O PREENCHIMENTO FRIO, só onde a luz quente não chega. */
-    float frio = max(0.0, dot(normalize(p), normalize(uFriaDir))) * (1.0 - lit);
-    cor += uFria * frio * uFriaForca;
+    vec3 n = (modelViewMatrix * vec4(normalize(p0), 0.0)).xyz;
+    vec4 vp = modelViewMatrix * vec4(p0, 1.0);
 
-    float raio = rb * (0.72 + 0.4 * lit + 0.12 * realce) * vol * extra * uGrao;
-    gl_PointSize = raio * uDpr * ${SPRITE.toFixed(2)};
-    vCor = vec4(cor, pow(alfa * uVela, uGamaAlfa));
+    /* A ENTRADA, com o atraso da fase (a mesma regra do campo). */
+    float e = clamp((uEntrada - fase * 0.6) / 0.4, 0.0, 1.0);
+    e = e * e * (3.0 - 2.0 * e);
+    /* O CAOS: o redemoinho do campo em volta do eixo da tela — sobe na
+       entrada e no mergulho. Quem está convergindo para a cidade sai dele. */
+    float caos = (uCaos + (1.0 - e) * 0.6) * (1.0 - kc);
+    if (caos > 0.001) {
+      float r = length(vp.xy);
+      float ang = caos * (1.7 - min(r, 3.0) * 0.32) * (0.55 + fase);
+      float ca = cos(ang);
+      float sa = sin(ang);
+      vp.xy = mat2(ca, sa, -sa, ca) * vp.xy;
+      vp.xyz += onda(position * 0.8 + fase * 5.0, uTempo * 0.5 + fase * 4.0) * caos * 0.25;
+      /* E abre: no mergulho o planeta se dispersa para fora. */
+      vp.xy *= 1.0 + caos * (0.35 + fase * 0.6);
+    }
+    if (e < 1.0) {
+      vec2 dir = vp.xy + vec2(fase - 0.5, fract(fase * 7.13) - 0.5) * 0.4;
+      dir /= max(length(dir), 1e-3);
+      vp.xy += dir * (1.0 - e) * (1.4 + fase * 1.4);
+    }
+    /* Respiração mínima, sempre — menos em quem virou luz da cidade: 0,004
+       de raio terrestre são 25 km, mais que a cidade inteira (22 km). */
+    vp.xyz += onda(position * 3.1, uTempo * 0.7) * 0.004 * (1.0 - kc);
+    gl_Position = projectionMatrix * vp;
+
+    /* CALOR do cursor, no plano da tela; só a face da frente. */
+    vec2 dv = gl_Position.xy - uCursor;
+    float dc = distCursor(dv, uForma);
+    float frente = smoothstep(-0.1, 0.2, n.z);
+    float calor = (1.0 - smoothstep(0.0, uCursorR, dc)) * uCursorK * frente;
+    calor = clamp(calor + arestaCursor(dc, uCursorR) * uCursorK * frente * 0.5, 0.0, 1.0);
+    float d2 = distCursor(gl_Position.xy - uCursor2, uForma);
+    float rastro = (1.0 - smoothstep(0.0, uCursorR * 1.3, d2)) * uCursorK * frente;
+    calor = max(calor, rastro * (1.0 - calor) * 0.38);
+    float emp = calor * calor * (3.0 - 2.0 * calor);
+    gl_Position.xy += (dv / max(dc, 1e-4)) * emp * 0.06;
+
+    /* A COR É A DO CAMPO, linha por linha (glslGlobo). */
+    float h = clamp(position.y * 0.465 + 0.5 + (fase - 0.5) * 0.4, 0.0, 1.0);
+    vec3 cor = globoRepouso(h);
+    float alfa = aRand.y * aGloboA;
+    float tam = aRand.x;
+    cor = mix(cor, uLaranja, aRand.w * 0.9);
+    globoPais(aPais, uFoco, fase, uTempo, 1.0, cor, alfa, tam);
+    if (uOndaT < 2.0) aplicaOnda(globoOnda(normalize(position), uOndaO, uOndaT), cor, alfa, tam);
+    /* O país sob o ponteiro sobe um degrau, como antes. */
+    float sob = (1.0 - step(0.5, abs(abs(aPais) - uHover))) * uHoverK;
+    alfa *= 1.0 + 0.6 * sob;
+    tam *= 1.0 + 0.3 * sob;
+    cor = globoCalor(cor, calor);
+
+    /* O PONTO QUE VIROU LUZ DA CIDADE toma a cor dela: do âmbar ao laranja
+       nas vias, creme nas mais claras — e encolhe, que luz de rua é miúda. */
+    if (kc > 0.0) {
+      float lum = clamp(aCidade.w - 1.0, 0.0, 1.0);
+      vec3 luz = mix(mix(uAmbar, uLaranja, fase), uCreme, smoothstep(0.55, 1.0, lum));
+      cor = mix(cor, luz, kc);
+      tam *= mix(1.0, 0.55 + lum * 0.25, kc);
+      alfa = mix(alfa, 0.55 + lum * 0.45, kc);
+    }
+
+    /* PROFUNDIDADE: o lado de trás apaga (no campo, pela distância). */
+    float prof = mix(0.28, 1.0, smoothstep(-0.6, 0.55, n.z));
+    float a = alfa * prof * (0.75 + calor * 0.6) * mix(0.0, 1.0, e);
+    /* A dispersão do mergulho também apaga — menos quem vai para a cidade. */
+    a *= mix(1.0 - smoothstep(0.6, 1.6, uCaos), 1.0, kc);
+    /* A BORDA DO CANVAS (etapa 3, defeito A2): o feixe do país e o halo que
+       passavam da caixa eram cortados em linha reta pela borda dela. Agora
+       todo ponto esmaece nos últimos 12% do quadro, antes de chegar lá. */
+    /* RADIAL desde a rodada 3 (ver BORDA_DENTRO em cena.ts): a moldura
+       quadrada de antes aparecia no cinema como uma linha reta no halo. */
+    vec2 ndc = gl_Position.xy / gl_Position.w;
+    a *= 1.0 - smoothstep(${BORDA_DENTRO.toFixed(3)}, ${BORDA_FORA.toFixed(3)}, length(ndc));
+    /* O TETO DO SPRITE cai na dispersão do mergulho (etapa 3, A4): a 24 px o
+       aglomerado do Brasil e o feixe dele viravam bolhas de bokeh na subida. */
+    float teto = mix(24.0, 9.0, smoothstep(0.15, 1.0, uCaos));
+    /* E CAI COM O ZOOM (rodada 3, item 7): na SUBIDA de São Paulo o caos já
+       voltou a zero com a câmera ainda perto, e o grão (que cresce com a
+       escala) levava os pontos do planeta de volta ao teto de 24 px — as
+       bolhas desfocadas da despedida. O grão sobe de 1,1 a 1,6 entre as
+       escalas ~1,6 e ~3,5; o teto desce junto até 8 px. Quem virou luz da
+       cidade fica fora: é miúdo por conta própria e é o mapa do pouso. */
+    teto = min(teto, mix(mix(24.0, 8.0, smoothstep(1.1, 1.6, uGrao)), 24.0, kc));
+    gl_PointSize = min(3.0 * tam * uDpr * uGrao * (0.85 + 0.25 * n.z) * (1.0 + calor * 0.8), teto * uDpr);
+    /* A vela do planeta (o mergulho o apaga) não vale para quem virou cidade:
+       esses seguem uCidadeA, que os entrega ao mapa mais adiante. */
+    float vela = mix(uVela, uCidadeA, kc);
+    /* A GAMA DO ALFA só em parte (35%): o campo soma luz direto no canvas
+       sRGB; aqui o compositor soma em linear e codifica depois, o que clareia.
+       A gama inteira (2,4) apagava o planeta a um terço do brilho do campo;
+       medido lado a lado, 35% da correção deixa os dois globos parecidos. */
+    vCor = vec4(cor, pow(clamp(a, 0.0, 1.0) * vela, 1.0 + (uGamaAlfa - 1.0) * 0.35));
   }
 `;
 
-const pontosFrag = /* glsl */ `
+const planetaFrag = /* glsl */ `
   varying vec4 vCor;
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float m = 1.0 - smoothstep(0.40, 0.5, d);
-    if (m <= 0.002) discard;
-    /* Linear para sRGB: ver PARA_SRGB, acima. O alfa é direto — a mistura
-       normal do three multiplica por ele no blend. */
-    gl_FragColor = vec4(linearToOutputTexel(vec4(vCor.rgb, 1.0)).rgb, vCor.a * m);
+    vec2 c = gl_PointCoord - 0.5;
+    float r = length(c);
+    if (r > 0.5) discard;
+    /* O disco macio do campo (pow 1,6) e a mistura aditiva: luz somada. */
+    float a = pow(clamp(1.0 - r * 2.0, 0.0, 1.0), 1.6);
+    vec3 cor = linearToOutputTexel(vec4(vCor.rgb, 1.0)).rgb;
+    gl_FragColor = vec4(cor, a * vCor.a);
   }
 `;
 
@@ -673,6 +650,31 @@ const cometaFrag = /* glsl */ `
   }
 `;
 
+/* A ENTRADA E O CALOR do planeta de partículas (reforma, etapa 2). */
+
+/**
+ * A ENTRADA, em segundos: as partículas chegam do espaço enquanto o planeta 2D
+ * (o marcador de lugar) e as camadas de CSS se apagam por baixo.
+ */
+const ENTRADA_S = 1.6;
+/**
+ * A entrada é da PRIMEIRA montagem da página, não de cada remontagem.
+ *
+ * NASCE FEITA desde 03/12. Ela existia porque o 3D chegava sobre OUTRO planeta
+ * (o disco do 2D) e as partículas "pousavam" nele; agora o 2D já desenha esta
+ * mesma nuvem, no mesmo lugar, desde a hidratação — partículas chegando de
+ * fora da caixa por cima de um planeta que já está ali seriam o salto que o
+ * dono apontou ("começa com o molde antigo e só depois muda"). A onda de
+ * entrada que sobra é a do 2D, de baixo para cima, no primeiro segundo.
+ */
+const ENTRADA = { feita: true, t0: 0 };
+
+/** O raio do calor do cursor, em NDC do canvas (1 = metade da caixa). Era
+ *  0,26 com o planeta a 0,63 da caixa; acompanha o K para cobrir o mesmo
+ *  pedaço do PLANETA depois que a caixa cresceu em volta dele. */
+const CURSOR_RAIO = (0.26 * PLANETA_K) / 0.63;
+
+
 /* --------------------------------------------------------------------------
    ETAPA 3 — OS ARCOS DA REDE
 
@@ -703,41 +705,120 @@ const FLASH_FIO = 2.2;
 const FLASH_MS = 1000;
 
 /**
- * A nuvem de terra virada em geometria: UM `BufferGeometry`, UM `drawcall`.
- *
- * `position` são os vetores da base da projeção — os mesmos `bx/by/bz` que o 2D
- * gira por quadro, sem nenhuma conversão: a base do 2D JÁ é a base do 3D.
- * `aPonto` leva os quatro números que o shader precisa e que não dependem do
- * quadro: o raio base do ponto, o acréscimo de costa, a força do tingimento e
- * de qual dos sete países ele é.
+ * O PLANETA DE PARTÍCULAS virado em geometria: a nuvem do globo do campo
+ * (`geraGlobo`), na base da projeção do hero — `baseVector`, a mesma de pinos,
+ * rede e mergulho. Um `BufferGeometry`, um `drawcall`.
  */
-function geometriaDaTerra(nuvem: Nuvem, salto: number) {
-  /* O SALTO é a versão leve do celular (etapa 6): 2 toma um ponto sim, um
-     não, e a nuvem cai de 5.458 para 2.729. É o MESMO `salto` que o canvas 2D
-     já usava lá desde sempre, e é o jeito certo de ralear uma espiral de
-     Fibonacci — ela é uniforme por construção, então metade dela continua
-     uniforme. Peneirar por região deixaria buracos; sortear deixaria grumos. */
-  const n = Math.ceil(nuvem.bx.length / salto);
-  const pos = new Float32Array(n * 3);
-  const dado = new Float32Array(n * 4);
-  for (let k = 0; k < n; k += 1) {
-    const i = k * salto;
-    pos[k * 3] = nuvem.bx[i];
-    pos[k * 3 + 1] = nuvem.by[i];
-    pos[k * 3 + 2] = nuvem.bz[i];
-    dado[k * 4] = nuvem.rb[i];
-    dado[k * 4 + 1] = nuvem.ac[i];
-    dado[k * 4 + 2] = nuvem.tingimento[i];
-    dado[k * 4 + 3] = nuvem.pais[i];
-  }
+function geometriaDoPlaneta(leve: boolean) {
+  /* A MESMA nuvem que o canvas 2D já desenhou (ver `planeta.ts`): o 3D não
+     gera outra, e é por isso que o crossfade não troca de planeta. */
+  const nuvem = nuvemDoPlaneta(leve);
   const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(pos, 3));
-  g.setAttribute("aPonto", new BufferAttribute(dado, 4));
-  /* A esfera de contorno é conhecida (raio 1 na origem): varrer 5.458 vértices
-     devolveria o mesmo número por 0,1 ms. */
-  g.computeBoundingSphere();
-  g.boundingSphere!.radius = 1;
+  g.setAttribute("position", new BufferAttribute(nuvem.pos, 3));
+  g.setAttribute("aRand", new BufferAttribute(nuvem.rand, 4));
+  g.setAttribute("aGloboA", new BufferAttribute(nuvem.alfa, 1));
+  g.setAttribute("aPais", new BufferAttribute(nuvem.pais, 1));
+  /* O alvo na cidade (B1): zerado até o mapa noturno ser amostrado (ver
+     `alvosDaCidade`); com w = 0 o ponto não vai a lugar nenhum. */
+  g.setAttribute("aCidade", new BufferAttribute(new Float32Array(nuvem.n * 4), 4));
+  /* Halo e feixes passam do raio 1: a esfera de contorno é a deles. */
+  g.boundingSphere = new Sphere(new Vector3(), 1.5);
   return g;
+}
+
+/**
+ * A CIDADE QUE NASCE DAS PARTÍCULAS (etapa 3, B1): quantos pontos do planeta
+ * vão virar luz de São Paulo. Uns 8% — o bastante para o mapa parecer nascer
+ * deles, pouco o bastante para o aglomerado não estourar em branco quando a
+ * cidade ainda mede 30 px (a soma é aditiva).
+ */
+const CIDADE_N = 2400;
+const CIDADE_N_LEVE = 900;
+/** A escala em que a convergência começa e termina, e a faixa em que os
+ *  pontos se apagam depois que o mapa assumiu (ver `LIMIAR` em mergulhoSP). */
+const CIDADE_CONVERGE: [number, number] = [2, 34];
+const CIDADE_CEDE: [number, number] = [90, 320];
+
+/**
+ * Os ALVOS DA CIDADE: amostra as luzes do mapa noturno (`sp-noite.webp`) e dá a
+ * cada um dos `quantos` pontos mais perto de São Paulo uma luz para onde ir.
+ *
+ * Roda uma vez, depois que a cena montou (pós-LCP), num momento de ócio: a
+ * imagem já é pedida pela `SaoPauloCena`, e o navegador a serve do cache. O
+ * sorteio é ponderado pelo brilho do pixel, então as avenidas (laranja com
+ * núcleo creme) recebem mais pontos que os bairros apagados.
+ */
+async function alvosDaCidade(geo: BufferGeometry, quantos: number) {
+  const img = new Image();
+  img.src = SP_MAPA.textura;
+  await img.decode();
+  const L = 384;
+  const c = document.createElement("canvas");
+  c.width = L;
+  c.height = L;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return false;
+  ctx.drawImage(img, 0, 0, L, L);
+  const px = ctx.getImageData(0, 0, L, L).data;
+
+  /* Brilho por pixel e a soma acumulada, para o sorteio ponderado. Só a parte
+     clara conta (o limiar tira o chão escuro e o rio). */
+  const acum = new Float32Array(L * L);
+  let soma = 0;
+  for (let i = 0; i < L * L; i += 1) {
+    const lum = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+    soma += lum > 0.16 ? Math.pow(lum, 1.6) : 0;
+    acum[i] = soma;
+  }
+  if (soma <= 0) return false;
+
+  /* Os pontos mais perto de São Paulo, por ângulo (produto escalar). */
+  const pos = geo.getAttribute("position") as BufferAttribute;
+  const sp = baseVector(SP_MAPA.torre.lat, SP_MAPA.torre.lon);
+  const n = pos.count;
+  const perto = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    perto[i] = (x * sp[0] + y * sp[1] + z * sp[2]) / (Math.hypot(x, y, z) || 1);
+  }
+  const ordem = Array.from({ length: n }, (_, i) => i).sort((a, b) => perto[b] - perto[a]);
+
+  const alvo = geo.getAttribute("aCidade") as BufferAttribute;
+  const arr = alvo.array as Float32Array;
+  const { bbox } = SP_MAPA;
+  /* Sorteio determinístico (mesma cidade a cada visita). */
+  let s = 7331;
+  const rnd = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  const k = Math.min(quantos, n);
+  for (let q = 0; q < k; q += 1) {
+    const r = rnd() * soma;
+    /* Busca binária na soma acumulada. */
+    let lo = 0;
+    let hi = acum.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (acum[m] < r) lo = m + 1;
+      else hi = m;
+    }
+    const x = (lo % L) + rnd();
+    const y = Math.floor(lo / L) + rnd();
+    const lon = bbox.oeste + (x / L) * (bbox.leste - bbox.oeste);
+    const lat = bbox.norte - (y / L) * (bbox.norte - bbox.sul);
+    const v = baseVector(lat, lon);
+    const lum = (0.2126 * px[lo * 4] + 0.7152 * px[lo * 4 + 1] + 0.0722 * px[lo * 4 + 2]) / 255;
+    const i = ordem[q];
+    arr[i * 4] = v[0];
+    arr[i * 4 + 1] = v[1];
+    arr[i * 4 + 2] = v[2];
+    arr[i * 4 + 3] = 1 + lum;
+  }
+  alvo.needsUpdate = true;
+  return true;
 }
 
 /** Uma polilinha de `n` pontos virada em segmentos para o `LineSegments2`. */
@@ -811,23 +892,11 @@ function Planeta({
    * Em LOGARITMO e não na escala crua porque o degrau tem de ser RELATIVO: um
    * limiar absoluto de 1/64 sobre um número que vai de 1,35 a 34.000 dispararia
    * um render por quadro na metade de cima do mergulho.
+   *
+   * h7-A: ESTE ESTADO DEIXOU DE EXISTIR. A cidade virou partículas
+   * (`SaoPauloPontos`), que leem o zoom contínuo de `cena().sp` no próprio
+   * `useFrame` — nenhum render de React no mergulho inteiro.
    */
-  const [cidadeSP, setCidadeSP] = useState({
-    mapa: 0,
-    predios: 0,
-    logo: 0,
-    detalhe: 0,
-    fachada: 0,
-    zoomLog: LN_TORRE_SP,
-  });
-  const ultimaSP = useRef({
-    mapa: 0,
-    predios: 0,
-    logo: 0,
-    detalhe: 0,
-    fachada: 0,
-    zoomLog: LN_TORRE_SP,
-  });
   const grupo = useRef<Group>(null);
   const terra = useRef<Points>(null);
   const cometaNo = useRef<Points>(null);
@@ -847,38 +916,43 @@ function Planeta({
    * uniformes que o `useFrame` escreve.
    */
   const cena3d = useMemo(() => {
-    const q = cena();
     const cores = {
       braseiro: new Color(TERRA_PE),
       laranja: new Color(TERRA[TERRA.length - 1]),
       costa: new Color(COSTA),
       paisBorda: new Color(PAIS_BORDA),
       paisNucleo: new Color(PAIS_NUCLEO),
-      fria: new Color(FRIA_COR),
       atm: new Color(ATM_COR),
     };
 
     /* ------------------------------------------------------- a terra firme */
-    const geoTerra = q.nuvem ? geometriaDaTerra(q.nuvem, leve ? 2 : 1) : null;
+    const geoTerra = geometriaDoPlaneta(leve);
     const uTerra = {
       uDpr: { value: 1 },
       uGrao: { value: 1 },
-      uAtivo: { value: -1 },
-      uBraseiro: { value: cores.braseiro },
-      uLaranja: { value: cores.laranja },
-      uCosta: { value: cores.costa },
-      uPaisBorda: { value: cores.paisBorda },
-      uPaisNucleo: { value: cores.paisNucleo },
-      uFria: { value: cores.fria },
-      uFriaDir: { value: FRIA_DIR },
-      uFriaForca: { value: FRIA_FORCA },
-      uVela: { value: 1 },
-      uGamaAlfa: { value: 1 },
-      uSol: { value: new Vector3(1, 0.31, 0).normalize() },
       uTempo: { value: 0 },
-      uNoite: { value: 1 },
+      uFoco: { value: -1 },
       uHover: { value: -1 },
       uHoverK: { value: 0 },
+      uCaos: { value: 0 },
+      uEntrada: { value: ENTRADA.feita ? 1 : 0 },
+      uCursor: { value: new Vector2(9, 9) },
+      uCursorR: { value: CURSOR_RAIO },
+      uCursorK: { value: 0 },
+      uCursor2: { value: new Vector2(9, 9) },
+      uForma: { value: FORMA_CURSOR_PADRAO },
+      uOndaT: { value: 9 },
+      uOndaO: { value: new Vector3(0, 0, 1) },
+      uVela: { value: 1 },
+      uGamaAlfa: { value: 1 },
+      uCidade: { value: 0 },
+      uCidadeA: { value: 1 },
+      uSP: { value: new Vector3(...baseVector(SP_MAPA.torre.lat, SP_MAPA.torre.lon)) },
+      /* A paleta do CAMPO, as mesmas quatro cores de `campo.ts`. */
+      uCreme: { value: new Color("#ffffe3") },
+      uFrio: { value: new Color("#a9b6d2") },
+      uAmbar: { value: new Color("#ffbf73") },
+      uLaranja: { value: new Color("#ff7700") },
     };
 
     /* ----------------------------------------------------------- a esfera */
@@ -887,7 +961,12 @@ function Planeta({
     const defines = leve ? { LEVE: "" } : {};
     const uAtm = {
       uCor: { value: cores.atm },
-      uForca: { value: ATM_FORCA },
+      /* Reforma, etapa 2: a atmosfera em ZERO. Ela era a borda acesa da vigia
+         de um planeta recortado; com a esfera de partículas inteira na caixa
+         ela virava um anel laranja grosso em volta dela — outro globo. A
+         esfera continua, pela PROFUNDIDADE que ela escreve (arcos e cometa do
+         lado de trás somem). */
+      uForca: { value: 0 * ATM_FORCA },
       uExp: { value: ATM_EXP },
       uZoom: { value: 1 },
       uVela: { value: 1 },
@@ -1071,7 +1150,7 @@ function Planeta({
 
   useEffect(
     () => () => {
-      cena3d.geoTerra?.dispose();
+      cena3d.geoTerra.dispose();
       cena3d.linhaRede.geometry.dispose();
       cena3d.linhaRede.material.dispose();
       cena3d.linhaNucleo.geometry.dispose();
@@ -1083,6 +1162,25 @@ function Planeta({
     },
     [cena3d],
   );
+
+  /* OS ALVOS DA CIDADE (B1), num momento de ócio depois da montagem. Sem
+     movimento reduzido nem há cena 3D (o portão do `HeroGlobe` não a monta). */
+  useEffect(() => {
+    let vivo = true;
+    const roda = () => {
+      if (!vivo) return;
+      alvosDaCidade(cena3d.geoTerra, leve ? CIDADE_N_LEVE : CIDADE_N).catch(() => {
+        /* Sem a imagem, o mergulho segue com o cruzamento de sempre. */
+      });
+    };
+    const temOcio = typeof window.requestIdleCallback === "function";
+    const id = temOcio ? window.requestIdleCallback(roda, { timeout: 4000 }) : window.setTimeout(roda, 1200);
+    return () => {
+      vivo = false;
+      if (temOcio) window.cancelIdleCallback(id);
+      else window.clearTimeout(id);
+    };
+  }, [cena3d, leve]);
 
   const escala = useRef(0);
   /** A última gama de alfa aplicada (ver `GAMA_SRGB`). */
@@ -1100,14 +1198,16 @@ function Planeta({
      quadro e pagaria um reflow síncrono sessenta vezes por segundo. */
   /** O realce do país sob o ponteiro, perseguido em ~200 ms. */
   const hoverK = useRef(0);
+  /** Quando a onda do país nasceu (em `q.tempo`). */
+  const ondaT0 = useRef(-99);
   /** O sol, reusado: um `Vector3` novo por quadro é lixo por quadro. */
-  const solDir = useRef(new Vector3(1, 0.31, 0).normalize());
-  const solCru = useRef<[number, number, number]>([1, 0, 0]);
 
   /** O último aviso de cidade dado ao compositor, para não repetir. */
   const naCidade = useRef(false);
 
   const cineM = useRef(0);
+  /** O lado do DISCO no fundo do mergulho (pode ser menor que `cineM`). */
+  const cineDisco = useRef(0);
   const cineBase = useRef(0);
   const cineAlvo = useRef<[number, number]>([0, 0]);
 
@@ -1222,7 +1322,14 @@ function Planeta({
             ),
           );
           cineBase.current = base;
+          /* O CANVAS mede o maior dos dois e o DISCO vai até `M`, e desde
+             03/12 eles podem discordar: a caixa do globo cresceu em volta do
+             planeta (folga para os feixes, ver `PLANETA_K`) e pode ser MAIOR
+             que o disco da cidade. Então o canvas fica do tamanho da caixa e
+             o disco encolhe até `M` pela câmera e pela vigia — o mergulho
+             continua com o enquadre que o dono aprovou, em qualquer caixa. */
           cineM.current = Math.max(base, M);
+          cineDisco.current = M;
           const rc = caixa.getBoundingClientRect();
           /* O destino é o meio da BANDA, não o meio da janela: com a barra
              ocupando 65 px no topo, centrar na janela empurraria o disco
@@ -1282,7 +1389,7 @@ function Planeta({
          sempre teve, inteiro. Só quando a descida começa é que ele cresce
          — e aí o texto já saiu e as camadas CSS do planeta já estão
          apagando pela mesma variável. */
-      const aparente = base + (M - base) * q.mergulho;
+      const aparente = base + (cineDisco.current - base) * q.mergulho;
       /* DUAS RAMPAS, E NÃO UMA: o tamanho sobe desde o começo, a POSIÇÃO só
          depois de 35%.
 
@@ -1359,7 +1466,27 @@ function Planeta({
        `kCine` é o único fator que já existiu nesta linha, e ele vale 1 fora do
        cinema — a igualdade com o 2D que mantém os pinos colados continua exata
        em todo quadro em que há pino para colar. */
-    const zoomCam = zoom * kCine;
+    /* O PLANETA INTEIRO NA CAIXA (reforma, etapa 2; ver `PLANETA_K`): fora do
+       mergulho o zoom do voo é multiplicado por K, e o planeta de partículas
+       cabe na caixa com halo e tudo. Na descida para São Paulo o fator volta a
+       1 entre os zooms 1,4 e 6 — bem antes de a cidade acender (o mapa só
+       aparece perto de 14) —, e daí para baixo o mergulho é o de sempre. */
+    const kBase = leve ? PLANETA_K_LEVE : PLANETA_K;
+    const kPlaneta = mergulho ? kBase + (1 - kBase) * suavinha(zoom, 1.4, 6) : kBase;
+    const zoomCam = zoom * kCine * kPlaneta;
+    /* A VIGIA só fecha quando o planeta passa do tamanho da caixa: em repouso
+       o recorte circular fica largo (o halo de partículas respira para fora do
+       disco), e na descida ele volta ao círculo de sempre, que é a moldura da
+       cidade. */
+    if (divCine) {
+      /* `kCine` entra aqui também: com a caixa maior que o disco da cidade
+         (ver `cineDisco`), a vigia de 50% cortaria um círculo do tamanho da
+         CAIXA; o disco tem o tamanho aparente, e o recorte vai junto. Fora
+         do cinema `kCine` é 1 e nada muda. */
+      const vig = (50 + 22 * (1 - suavinha(zoomCam, 0.95, 1.5))) * kCine;
+      const txt = vig.toFixed(1) + "%";
+      if (divCine.style.getPropertyValue("--vigia") !== txt) divCine.style.setProperty("--vigia", txt);
+    }
     if (zoomCam !== escala.current) {
       escala.current = zoomCam;
       camera.zoom = zoomCam;
@@ -1370,7 +1497,9 @@ function Planeta({
       const grao = Math.pow(zoomCam, 0.6);
       const mt = terra.current?.material as ShaderMaterial | undefined;
       const mc = cometa3d.material as ShaderMaterial;
-      if (mt) mt.uniforms.uGrao.value = grao;
+      /* As partículas crescem devagar com o zoom, a partir do tamanho do
+         campo no pouso. */
+      if (mt) mt.uniforms.uGrao.value = Math.min(1.8, Math.max(0.8, Math.pow(zoomCam / (1.35 * kBase), 0.5)));
       mc.uniforms.uGrao.value = grao;
       /* A atmosfera precisa do zoom para saber ONDE fica a borda da vigia. */
       const ma = esferaNo.current?.material as ShaderMaterial | undefined;
@@ -1424,10 +1553,23 @@ function Planeta({
 
     /* O PAÍS DA VEZ: um `uniform`, não um buffer reescrito. */
     if (q.cidade !== cidade.current) {
+      /* A PRIMEIRA CIDADE NÃO É UMA TROCA: no quadro em que a cena monta, o
+         país da vez já é o que o 2D estava pintando, e uma onda nascendo nele
+         seria um clarão em pleno crossfade — o 3D "chegando" por cima de um
+         planeta que já estava ali (rodada 3, item 1). */
+      const primeira = cidade.current === -1;
       cidade.current = q.cidade;
       const mt = terra.current?.material as ShaderMaterial | undefined;
-      if (mt) mt.uniforms.uAtivo.value = q.cidade;
+      /* Na ORDEM DE PAGAMENTOS (a do gerador), não na fila do voo. */
+      if (mt) mt.uniforms.uFoco.value = PAISES_CAMPO.indexOf((q.codigos[q.cidade] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
       montaFlash(q, cena3d, flash3d);
+      /* A ONDA nasce no país novo e corre pela superfície (ver `globoOnda`). */
+      const cap = CAPITAIS[q.codigos[q.cidade] ?? ""];
+      if (mt && cap && !primeira) {
+        const v = baseVector(cap.lat, cap.lon);
+        (mt.uniforms.uOndaO.value as Vector3).set(v[0], v[1], v[2]);
+        ondaT0.current = q.tempo;
+      }
     }
 
     /* A RESOLUÇÃO das linhas de espessura em pixel. Só na mudança de tamanho —
@@ -1475,16 +1617,26 @@ function Planeta({
        um planeta. */
     const mTerra = terra.current?.material as ShaderMaterial | undefined;
     if (mTerra) {
-      solXYZ(q.tempo, solCru.current);
-      const d = solDir.current;
-      d.set(solCru.current[0], solCru.current[1], solCru.current[2]);
-      mTerra.uniforms.uSol.value = d;
       mTerra.uniforms.uTempo.value = q.tempo;
+      mTerra.uniforms.uOndaT.value = q.tempo - ondaT0.current;
 
-      /* As nuvens leem O MESMO sol — e tinham de ler: duas direções de luz
-         num planeta só é a definição de um quadro que não fecha. A deriva
-         delas é em UV, no sentido contrário, e a 0,2°/s contra os 2,4°/s do
-         sol: elas andam, mas o terminador passa por cima delas. */
+      /* O CAOS do campo, no hero: um sopro no voo e, no MERGULHO, o planeta
+         se abrindo em redemoinho para a cidade aparecer — ele sobe conforme
+         os pontos cedem a vez (`sp.pontos`) e desce igual na subida. */
+      const caosVoo = q.fase === "voo" ? 0.07 * Math.sin(Math.PI * Math.max(0, Math.min(1, q.u))) : 0;
+      mTerra.uniforms.uCaos.value = mergulho ? Math.max(caosVoo, (1 - q.sp.pontos) * 1.7) : caosVoo;
+
+      /* A CIDADE NASCE DAS PARTÍCULAS (B1): pela ESCALA do mergulho, em log,
+         como todas as visibilidades — a subida desfaz exatamente a descida. */
+      if (mergulho) {
+        const lz = Math.log(q.sp.zoom);
+        const rampa = (a: number, b: number) => suavinha(lz, Math.log(a), Math.log(b));
+        mTerra.uniforms.uCidade.value = rampa(CIDADE_CONVERGE[0], CIDADE_CONVERGE[1]);
+        mTerra.uniforms.uCidadeA.value = 1 - rampa(CIDADE_CEDE[0], CIDADE_CEDE[1]);
+      } else if (mTerra.uniforms.uCidade.value !== 0) {
+        mTerra.uniforms.uCidade.value = 0;
+        mTerra.uniforms.uCidadeA.value = 1;
+      }
 
       /* O HOVER SOBE E DESCE EM ~200 ms. Perseguição exponencial, a mesma
          do cursor: o índice muda num quadro, o realce leva um quinto de
@@ -1493,51 +1645,64 @@ function Planeta({
       const alvoHover = q.hover >= 0 ? 1 : 0;
       const kh = 1 - Math.exp(-Math.min(0.1, dtQuadro) / 0.2);
       hoverK.current += (alvoHover - hoverK.current) * kh;
-      if (q.hover >= 0) mTerra.uniforms.uHover.value = q.hover;
+      if (q.hover >= 0) {
+        mTerra.uniforms.uHover.value =
+          PAISES_CAMPO.indexOf((q.codigos[q.hover] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
+      }
       mTerra.uniforms.uHoverK.value = hoverK.current;
+
+      /* A ENTRADA (reforma, etapa 2): sobe de 0 a 1 em ENTRADA_S, uma vez por
+         página. O passo tem teto — o primeiro quadro do r3f pode trazer um dt
+         enorme, e a entrada não pode acontecer inteira nele. */
+      const dtE = Math.min(0.05, Math.max(0, dtQuadro));
+      if (!ENTRADA.feita) {
+        /* Pelo RELÓGIO DE PAREDE e não pelo dt do quadro: numa máquina que
+           entrega 20 quadros por segundo a entrada tem de durar o mesmo 1,6 s,
+           e não esticar junto com o teto do dt. */
+        const agora = performance.now();
+        if (ENTRADA.t0 === 0) ENTRADA.t0 = agora;
+        const ue = mTerra.uniforms.uEntrada;
+        ue.value = Math.min(1, (agora - ENTRADA.t0) / 1000 / ENTRADA_S);
+        if (ue.value >= 1) ENTRADA.feita = true;
+      }
+
+      /* O CALOR DO CURSOR. A posição é perseguida rápido (~60 ms) e a força
+         devagar (~250 ms): o calor acompanha a mão sem tremer, e quando ela
+         sai os pontos voltam ao lugar e esfriam suavemente. No cinema e no
+         mergulho não há calor — o disco já não é o da caixa. */
+      const cur = q.cursor;
+      const lado = q.lado || 1;
+      const quer = cur[2] > 0 && !mergulho && q.cine === 0 && cineM.current === 0;
+      const uc = mTerra.uniforms.uCursor.value as Vector2;
+      const kp = 1 - Math.exp(-dtE / 0.06);
+      const kf = 1 - Math.exp(-dtE / 0.25);
+      if (quer) {
+        const nx = (cur[0] / lado) * 2 - 1;
+        const ny = 1 - (cur[1] / lado) * 2;
+        if (mTerra.uniforms.uCursorK.value < 0.01) uc.set(nx, ny);
+        else uc.set(uc.x + (nx - uc.x) * kp, uc.y + (ny - uc.y) * kp);
+      }
+      /* O RASTRO: um segundo cursor, lento (~350 ms), que só esquenta até o
+         âmbar claro — o losango deixa atrás de si um rastro que esfria. */
+      const uc2 = mTerra.uniforms.uCursor2.value as Vector2;
+      const kr = 1 - Math.exp(-dtE / 0.35);
+      if (mTerra.uniforms.uCursorK.value < 0.01) uc2.copy(uc);
+      else uc2.set(uc2.x + (uc.x - uc2.x) * kr, uc2.y + (uc.y - uc2.y) * kr);
+      const kAlvo = quer ? 1 : 0;
+      mTerra.uniforms.uCursorK.value += (kAlvo - mTerra.uniforms.uCursorK.value) * kf;
     }
 
     desenhaCometa(q, cena3d, cometa3d);
     desenhaMarcas(q, marcas3d, cena3d.marcas);
 
-    /* A cidade, em degraus de 1/64 — e a escala, em degraus de 1/16 de nat
-       (ver `cidadeSP`). */
-    const alvoSP = mergulho
-      ? {
-          mapa: q.sp.mapa,
-          predios: q.sp.predios,
-          logo: q.sp.logo,
-          detalhe: q.sp.detalhe,
-          fachada: q.sp.fachada,
-          zoomLog: Math.log(q.sp.zoom),
-        }
-      : ZERO_SP;
-    const u = ultimaSP.current;
-    if (
-      Math.abs(alvoSP.mapa - u.mapa) > DEGRAU_SP ||
-      Math.abs(alvoSP.predios - u.predios) > DEGRAU_SP ||
-      Math.abs(alvoSP.logo - u.logo) > DEGRAU_SP ||
-      Math.abs(alvoSP.detalhe - u.detalhe) > DEGRAU_SP ||
-      Math.abs(alvoSP.fachada - u.fachada) > DEGRAU_SP ||
-      /* A escala só vale render ENQUANTO O DETALHE DE PERTO EXISTE: fora da
-         fase `fachada` ninguém lê o `zoom` (os postes nem são montados), e
-         deixar o degrau de escala disparar sozinho poria ~90 renders de React
-         no mergulho inteiro em troca de nada. Os dois lados do `||` olham o
-         sinal — o alvo e o último publicado —, senão a última escala do
-         retrato ficaria congelada quando ele se apaga. */
-      ((alvoSP.fachada > 0 || u.fachada > 0) &&
-        Math.abs(alvoSP.zoomLog - u.zoomLog) > DEGRAU_SP_LN) ||
-      (alvoSP.mapa === 0) !== (u.mapa === 0)
-    ) {
-      ultimaSP.current = alvoSP;
-      setCidadeSP(alvoSP);
-    }
+    /* A cidade (h7-A) se monta sozinha, pelo zoom contínuo, dentro do
+       `SaoPauloPontos`: aqui sobra só o aviso ao compositor. */
 
     /* O AVISO DO ANTISSERRILHAMENTO sobe junto, pelo mesmo degrau: o compositor
        recompilar a cadeia de efeitos quando a lista muda, e isso é caro o
        bastante para não poder depender de um número contínuo. Duas vezes por
        mergulho, na entrada e na saída do mapa. */
-    const dentro = alvoSP.mapa > 0.5;
+    const dentro = mergulho && q.sp.mapa > 0.5;
     if (dentro !== naCidade.current) {
       naCidade.current = dentro;
       aoCidade(dentro);
@@ -1587,7 +1752,6 @@ function Planeta({
     }
   });
 
-  if (!cena3d.geoTerra) return null;
 
   return (
     <group ref={grupo}>
@@ -1639,10 +1803,14 @@ function Planeta({
           vez de um recortar o outro, que é o que o `fill` do 2D faz. */}
       <points ref={terra} geometry={cena3d.geoTerra}>
         <shaderMaterial
-          vertexShader={pontosVert}
-          fragmentShader={pontosFrag}
+          vertexShader={planetaVert}
+          fragmentShader={planetaFrag}
           transparent
           depthWrite={false}
+          /* Como no campo: aditivo e SEM teste de profundidade — o lado de
+             trás aparece fraco através do planeta (quem o apaga é o shader). */
+          depthTest={false}
+          blending={AdditiveBlending}
           uniforms={cena3d.uTerra}
         />
       </points>
@@ -1667,63 +1835,16 @@ function Planeta({
         />
       </points>
 
-      {/* SÃO PAULO, no fundo do mergulho (pedido do dono, 17/10).
+      {/* SÃO PAULO EM PARTÍCULAS (h7-A, no lugar da cena sólida e dos postes).
 
           DENTRO do grupo que gira, como irmã dos pontos de terra: a cidade é um
-          pedaço da superfície do planeta, não um objeto por cima dele. O
-          componente devolve `null` enquanto `mapa` é zero, então fora da parada
-          em São Paulo ele não custa um `drawcall` nem um triângulo.
-
-          As visibilidades vêm todas da ESCALA (ver `visibilidades`), e por isso
-          a cidade aparece na subida no mesmo zoom em que apareceu na descida.
-          Desde 03/11 elas chegam INTEIRAS em toda largura: o celular também
-          desce até o retrato da torre (ver `mergulha`, no `HeroGlobe`). O que
-          `leve` ainda decide aqui é só o que é orçamento de desenho — o bloom
-          e a textura que só ele pede. */}
-      <SaoPauloCena
-        mapa={cidadeSP.mapa}
-        predios={cidadeSP.predios}
-        logo={cidadeSP.logo}
-        detalhe={cidadeSP.detalhe}
-        /* O DETALHE DE PERTO (18/10): 0 em todo o mergulho até 9.200, 1 no
-           fundo da fase `fachada`. É o sinal que acende as janelas por vão, a
-           caixa de luz do letreiro, a cinta da coroa, as balizas e a vitrine. */
-        fachada={cidadeSP.fachada}
-        /* A ESCALA, por DEGRAUS de 1/16 de nat (ver `cidadeSP`) e já desfeita
-           do logaritmo aqui, para a cena receber a grandeza com que ela pensa.
-           Quem a lê são as peças cujo tamanho é em PIXELS e não em metros. */
-        zoom={Math.exp(cidadeSP.zoomLog)}
-        /* A textura de detalhe (214 kB) é baixada em toda largura desde
-           03/11: a câmera do celular passou a ir aos 34.000 da fachada, e sem
-           o recorte de 4 km o chão do retrato seria o mapa de 22 km ampliado
-           58× — quadrados de cor, não uma cidade. Ela só é pedida quando a
-           cena monta, que é depois do LCP e do primeiro gesto. */
-        querDetalhe
-        /* A marca na fachada é o quinto objeto do bloom da etapa 5. No celular
-           não há compositor nenhum, e a camada não é pedida — a placa aparece
-           pela própria cor, sem o halo. */
-        camadaBrilho={leve ? undefined : CAMADA_BRILHO}
-      />
-
-      {/* OS POSTES DAS RUAS, logo depois da cena e dentro do mesmo grupo que
-          gira — eles são a continuação dela por outros meios.
-
-          POR QUE UM COMPONENTE SEPARADO e não mais uma malha lá dentro: o
-          `SaoPauloCena` é geometria em METROS, construída de dados (o OSM e a
-          ficção da torre) e desenhada com cor de vértice; isto aqui é um campo
-          de SPRITES em pixels, colhido de uma IMAGEM e desenhado com mistura
-          aditiva. São duas naturezas, dois ciclos de vida (a cena nasce com o
-          canvas, as lâmpadas nascem quando a textura decodifica) e dois
-          orçamentos. Juntá-los só porque ocupam o mesmo lugar no espaço seria
-          pagar o acoplamento sem comprar um draw call.
-
-          EM TODA LARGURA desde 03/11, pelo mesmo motivo dos prédios: o
-          celular também chega ao retrato da torre, `fachada` sobe lá e a
-          textura de detalhe passou a ser baixada — há de onde colher. Só o
-          bloom continua desktop: sem compositor, a camada não é pedida. */}
-      <SaoPauloLuzes
-        fachada={cidadeSP.fachada}
-        zoom={Math.exp(cidadeSP.zoomLog)}
+          pedaço da superfície do planeta. É o MESMO material dele — pontos
+          aditivos creme/âmbar/laranja, disco macio, esmaecimento radial —, e a
+          montagem em redemoinho sai do zoom contínuo, lido lá dentro. Fora do
+          mergulho o grupo fica invisível e não custa um `drawcall`. */}
+      <SaoPauloPontos
+        leve={leve}
+        composto={composto}
         camadaBrilho={leve ? undefined : CAMADA_BRILHO}
       />
 
@@ -2124,7 +2245,8 @@ function posicionaPinos(q: Cena, camera: OrthographicCamera, grupo: Group) {
        polui o planeta, e é o que dá ao visitante um alvo para escolher o país.
        O RÓTULO, que é a caixa de texto capaz de invadir a coluna do título,
        continua com a régua inteira. */
-    const texto = chegou * (q.rotulos + (1 - q.rotulos) * foco);
+    /* Só o rótulo do país da vez (rodada 3, item 4) — o mesmo número do 2D. */
+    const texto = chegou * foco;
     const efetiva =
       Math.min(visivel, naVigia) *
       Math.max(chegou, PISO_PONTO) *
@@ -2251,31 +2373,6 @@ const SOBRE = { indice: -1 };
 
 /** O código de moeda da cidade que ganha o mergulho. Ver o HeroGlobe. */
 const CIDADE_MERGULHO = "BRL";
-
-/** O degrau mínimo que faz a cidade de São Paulo valer um render de React. */
-const DEGRAU_SP = 1 / 64;
-/**
- * O degrau da ESCALA, em nats: 1/16 de nat são 6,5% de zoom. Ver `cidadeSP`
- * para por que ele é separado e por que é em logaritmo.
- */
-const DEGRAU_SP_LN = 1 / 16;
-/**
- * O repouso: a cidade apagada, com a escala no fim da contemplação.
- *
- * `zoomLog` em `ZOOM_TORRE` e não em zero porque `Math.exp(0)` daria uma escala
- * de 1, e o padrão da prop `zoom` do `SaoPauloCena` é justamente `ZOOM_TORRE` —
- * os dois lados do fio dizem a mesma coisa quando não há mergulho. Não que
- * importe para o pixel: com `mapa = 0` o componente devolve `null`.
- */
-const LN_TORRE_SP = Math.log(ZOOM_TORRE);
-const ZERO_SP = {
-  mapa: 0,
-  predios: 0,
-  logo: 0,
-  detalhe: 0,
-  fachada: 0,
-  zoomLog: LN_TORRE_SP,
-};
 
 /** Espessura do fio dos dois anéis, em px de CSS. */
 const ANEL_FIO = 1.4;
@@ -2435,9 +2532,13 @@ export default function HeroGlobe3D({ leve = false }: { leve?: boolean }) {
      vê é um ponto ficando mais nítido, não dois planetas. */
   useEffect(() => {
     if (!vivo) return;
+    /* Com a ENTRADA da reforma o 2D segura a terra até o último ponto 3D
+       pousar: os pontos chegam SOBRE o planeta 2D, e ele só é largado quando
+       os dois coincidem de novo — sem um quadro de buraco no meio. */
+    const espera = ENTRADA.feita ? FADE_MS : Math.max(FADE_MS, ENTRADA_S * 1000 + 120);
     const t = window.setTimeout(() => {
       cena().pronto = true;
-    }, FADE_MS);
+    }, espera);
     return () => window.clearTimeout(t);
   }, [vivo]);
 

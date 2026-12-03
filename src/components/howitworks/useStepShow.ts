@@ -55,7 +55,12 @@ export type StepShow = ReturnType<typeof useStepShow>;
  * `useReducedMotion` no render): em `SecurityCarousel` está medido o erro de
  * hidratação que a leitura no render causava.
  */
-export function useStepShow(blockRef: RefObject<HTMLDivElement | null>) {
+export function useStepShow(
+  blockRef: RefObject<HTMLDivElement | null>,
+  /** `guiado`: na cena presa ao scroll (reforma, etapa 2) quem anda é a
+   *  ROLAGEM, e o relógio não liga. */
+  { guiado = false }: { guiado?: boolean } = {},
+) {
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
 
@@ -74,7 +79,7 @@ export function useStepShow(blockRef: RefObject<HTMLDivElement | null>) {
   const onScreen = useOnScreen(blockRef, { amount: 0.3 });
 
   const paused = userPaused || hovering || focused || tabHidden || !onScreen;
-  const playing = !reduced && !paused;
+  const playing = !reduced && !paused && !guiado;
 
   /** Quanto falta do passo atual. */
   const remaining = useRef<number>(STEP_MS[0]);

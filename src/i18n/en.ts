@@ -19,6 +19,16 @@ export const en: Content = {
   },
 
   hero: {
+    /** Mesmas frases de `pt.ts`, cada uma no idioma do país e com o código da moeda. */
+    faixaPaises: [
+      { code: "GBP", texto: "SELL IN THE UK." },
+      { code: "BRL", texto: "VENDA NO BRASIL." },
+      { code: "ARS", texto: "VENDE EN ARGENTINA." },
+      { code: "MXN", texto: "VENDE EN MÉXICO." },
+      { code: "COP", texto: "VENDE EN COLOMBIA." },
+      { code: "USD", texto: "VENDE EN ECUADOR." },
+      { code: "EUR", texto: "VENDA EM PORTUGAL." },
+    ],
     /** Abaixo de `sm` entra a versão curta; veja `pt.ts`. */
     /* Continente no lugar dos quatro nomes desde 15/10; veja `pt.ts`. */
     kicker: "Billing, delivery and tracking · Brazil, Latin America and Europe",
@@ -1039,6 +1049,8 @@ export const en: Content = {
     pause: "pause",
     play: "play",
     simulation: "Simulation",
+    /** O botão que salta as cenas presas ao scroll (reforma, etapa 2). */
+    skip: "Skip this part",
     of: "of",
   },
 

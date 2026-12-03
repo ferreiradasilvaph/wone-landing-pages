@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useContent } from "@/i18n";
+import { useMemo, useState } from "react";
+import { useContent, useLanguage } from "@/i18n";
 import { CtaButton } from "@/components/CtaButton";
 import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
+import { PixelText } from "@/components/pixel/PixelText";
 import { TEXT_LINK } from "@/components/cta";
 import { TELEGRAM_URL, WaitlistForm } from "@/components/WaitlistForm";
 
@@ -33,6 +34,13 @@ import { TELEGRAM_URL, WaitlistForm } from "@/components/WaitlistForm";
  */
 export function WaitlistSection() {
   const { cta, form, proof } = useContent();
+  const { locale } = useLanguage();
+  /* As três linhas do título em caixa alta, para o fechamento pixel. Memo: o
+     `PixelText` remede a fonte quando a lista muda. */
+  const frasesPixel = useMemo(
+    () => cta.titleLines.map((linha) => linha.toLocaleUpperCase(locale === "en" ? "en" : "pt-BR")),
+    [cta.titleLines, locale],
+  );
 
   /* Cópia local do endereço do Telegram porque o TypeScript não mantém o
      estreitamento de um símbolo IMPORTADO dentro de uma função: o `telegram &&`
@@ -47,13 +55,17 @@ export function WaitlistSection() {
      na primeira montagem isso roubaria a rolagem da página. */
   const [voltouAoFormulario, setVoltouAoFormulario] = useState(false);
 
+  /* ACABAMENTO S4: o formulário mora num painel de vidro, o mesmo padrão dos
+     painéis de demonstração da página. */
   const formulario = (
-    <WaitlistForm autoFocus={voltouAoFormulario} onSuccess={setSucesso} />
+    <div className="vidro p-5 sm:p-8">
+      <WaitlistForm autoFocus={voltouAoFormulario} onSuccess={setSucesso} />
+    </div>
   );
 
   if (sucesso) {
     return (
-      <Section anchor="fila-de-espera" tone="ink-850">
+      <Section anchor="fila-de-espera" luz="centro">
         {/* A mesma grade do `SectionHead` variante B com `asideStart={7}`: a
             coluna do texto nas 1–5 e o formulário nas 7–12, para a confirmação
             nascer exatamente onde o cabeçalho estava. */}
@@ -121,16 +133,57 @@ export function WaitlistSection() {
   }
 
   return (
-    <Section anchor="fila-de-espera" tone="ink-850">
+    <Section
+      anchor="fila-de-espera"
+      luz="centro"
+      /* A marca da Wone em partículas, ATRÁS DO TÍTULO PIXEL (etapa 3, A5):
+         ela segue o centro dele na tela (`ancora`) e mede 0,54 — a ~0,9 de
+         antes ela descia até os campos Nome e E-mail do formulário. A 0,54
+         ela mede ~190 px de altura a 1528×732, contra 109 do título. No
+         celular (`ms`) 0,48: a 0,6 ela cobria a lista "Cadastro/Levas". */
+      /* ACABAMENTO S4: a marca SAIU de trás do título pixel. Lá ela embolava
+         com as letras (o `difference` invertia a letra onde a partícula
+         clareava, e "A LEVA É POR ORDEM." ficava ilegível e marrom). Agora ela
+         tem zona própria, na coluna da esquerda, abaixo da lista — o espaço
+         que o formulário, mais alto, deixava vazio. No celular a zona some e a
+         marca fica fraca atrás do painel do formulário. */
+      stage={{
+        forma: "marca",
+        ancora: ".fila-campo-zona",
+        ajusta: true,
+        escala: 0.8,
+        opacidade: 0.85,
+        mx: 0,
+        /* No celular a marca desce para trás do painel do formulário: a −0,12
+           ela caía em cima de "chega por e-mail", na lista. */
+        my: -0.34,
+        ms: 0.55,
+        mo: 0.22,
+      }}
+    >
+      {/* O FECHAMENTO PIXEL (etapa 1 da reforma): o título da seção, o MESMO
+          texto de sempre (`cta.titleLines`), vira uma faixa gigante em Geist
+          Pixel, em caixa alta, uma frase de cada vez. O `<h2>` continua sendo o
+          título da seção para quem lê com leitor de tela (`sr-only`); a faixa é
+          decorativa. `mix-blend-mode: difference` sobre a marca de partículas
+          e um brilho laranja discreto por trás (ver `.fechamento-*`). A âncora
+          da fila de espera sobe para cá: é o alto do bloco. */}
+      <div id="fila-de-espera" className="fechamento-titulo relative mb-10 scroll-mt-24 lg:mb-14">
+        <p className="t-kicker relative mb-6">{cta.kicker}</p>
+        <h2>
+          <span className="sr-only">{cta.titleLines.join(" ")}</span>
+          <PixelText
+            frases={frasesPixel}
+            className="fechamento-pixel text-cream"
+            intervalo={3600}
+          />
+        </h2>
+      </div>
       <SectionHead
         variant="B"
-        id="fila-de-espera"
-        /* O formulário vai às colunas 7–12, não 6–12: na coluna 6 ele ficava a
-           30px da lista "termo — complemento" ao lado, e a espec dá uma coluna
-           inteira de vão entre os dois. */
+        /* O formulário nas colunas 7–12: com 6 ele encostava na lista
+           "termo — complemento" ao lado (30px de vão medidos). */
         asideStart={7}
-        kicker={cta.kicker}
-        titleLines={[cta.titleLines[0], cta.titleLines[1], cta.titleLines[2]]}
         lead={cta.lead}
         aside={formulario}
       >
@@ -170,6 +223,9 @@ export function WaitlistSection() {
             </div>
           ))}
         </dl>
+        {/* A zona da marca de partículas (ver o `stage` da seção). Vazia de
+            texto por definição; só existe a partir de `lg`. */}
+        <div aria-hidden className="fila-campo-zona mt-10 hidden h-56 lg:block" />
       </SectionHead>
     </Section>
   );

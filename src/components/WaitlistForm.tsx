@@ -44,7 +44,7 @@ export const TELEGRAM_URL = process.env.NEXT_PUBLIC_TELEGRAM_URL?.trim() || null
  * `focus:ring-2` — era um segundo contorno em cima do primeiro.
  */
 const FIELD_BASE =
-  "w-full rounded-field border bg-transparent px-4 py-3 text-[15px] text-cream placeholder:text-faint outline-none transition-colors focus:border-brand";
+  "campo-vidro w-full rounded-field border px-4 py-3 text-[15px] text-cream placeholder:text-faint outline-none focus:border-brand";
 
 const LABEL = "text-[13px] font-medium text-muted";
 

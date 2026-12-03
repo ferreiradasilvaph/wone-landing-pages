@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scripts de captura e medição do Playwright MCP (não são código do site).
+    ".playwright-mcp/**",
   ]),
 ]);
 

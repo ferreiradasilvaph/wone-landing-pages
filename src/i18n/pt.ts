@@ -110,6 +110,23 @@ export const pt = {
 
   hero: {
     /**
+     * A frase do país da vez, escrita pelo enxame de partículas em cima do
+     * planeta (`FraseEnxame`, rodada h7-B): uma frase por país da Wone, cada
+     * uma NO IDIOMA DO PAÍS. Era uma lista em rodízio próprio (a faixa pixel);
+     * agora cada frase leva o `code` da moeda — a mesma chave de
+     * `payments.table.countries` —, e a frase que aparece é a do país em que o
+     * globo pousou. Os textos são os mesmos de antes, nos dois idiomas.
+     */
+    faixaPaises: [
+      { code: "BRL", texto: "VENDA NO BRASIL." },
+      { code: "ARS", texto: "VENDE EN ARGENTINA." },
+      { code: "MXN", texto: "VENDE EN MÉXICO." },
+      { code: "COP", texto: "VENDE EN COLOMBIA." },
+      { code: "USD", texto: "VENDE EN ECUADOR." },
+      { code: "EUR", texto: "VENDA EM PORTUGAL." },
+      { code: "GBP", texto: "SELL IN THE UK." },
+    ],
+    /**
      * Kicker da primeira dobra: posicionamento · cobertura, com o ponto-médio
      * entre termos irmãos. Abaixo de `sm` a cobertura não cabe em uma linha de
      * 13px, então entra a versão curta — é a única diferença entre as duas.
@@ -121,9 +138,10 @@ export const pt = {
        América Latina de propósito, porque é o país de quem lê. */
     kicker: "Cobrança, entrega e rastreio · Brasil, América Latina e Europa",
     kickerShort: "Cobrança, entrega e rastreio",
-    /* A cobertura, ao lado das sete bandeiras. Em caixa de frase e não em caixa
-       alta: as bandeiras ja carregam o peso visual da linha, e uma segunda
-       linha em versalete so competiria com o kicker logo acima. */
+    /* A cobertura, numa linha quieta logo abaixo do kicker (as sete bandeiras
+       que a acompanhavam passaram a orbitar o planeta na h7-B). Em caixa de
+       frase e não em caixa alta: uma segunda linha em versalete so competiria
+       com o kicker logo acima. */
     kickerReach: "Brasil, América Latina e Europa",
 
     /**
@@ -1528,6 +1546,8 @@ export const pt = {
     pause: "pausar",
     play: "retomar",
     simulation: "Simulação",
+    /** O botão que salta as cenas presas ao scroll (reforma, etapa 2). */
+    skip: "Pular esta parte",
     of: "de",
   },
 

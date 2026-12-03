@@ -4,6 +4,7 @@ import { useContent } from "@/i18n";
 import { Section } from "./Section";
 import { SectionHead } from "./SectionHead";
 import { DashboardPreview } from "./DashboardPreview";
+import { Desdobra } from "./revelar/Desdobra";
 
 /**
  * Análises: cabeçalho da variante A (título à esquerda, lead ao lado com a
@@ -22,7 +23,7 @@ export function AnalyticsSection() {
   const { analytics } = useContent();
 
   return (
-    <Section anchor="analises" tone="ink-850">
+    <Section anchor="analises" luz="centro" stage={{ forma: "espaco", opacidade: 0.4 }}>
       <SectionHead
         id="analises"
         variant="A"
@@ -34,7 +35,10 @@ export function AnalyticsSection() {
       {/* Do cabeçalho até a demo: 56px no desktop, 40 no celular (a régua da
           espec, igual em todas as seções). */}
       <div className="mt-10 lg:mt-14">
-        <DashboardPreview />
+        {/* Reforma, etapa 2: o painel se desdobra com a rolagem. */}
+        <Desdobra>
+          <DashboardPreview />
+        </Desdobra>
       </div>
     </Section>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Fade, TitleReveal } from "./revelar/Revelar";
 
 /* A grade é a mesma nas quatro variantes: 12 colunas a partir de `lg`, uma
    coluna só abaixo disso. O que muda é onde cada peça cai. */
@@ -13,9 +14,11 @@ const LATERAL_7 = "lg:col-start-7 lg:col-span-6";
 const ASIDE_CELULAR = "mt-4 lg:mt-0";
 
 type SectionHeadProps = {
-  /** Vai no bloco do título: é a âncora de navegação da seção. */
-  id: string;
-  kicker: string;
+  /** Vai no bloco do título: é a âncora de navegação da seção. Opcional
+   *  quando quem usa põe a âncora num título próprio (o fechamento pixel). */
+  id?: string;
+  /** Opcional pelo mesmo motivo: o fechamento leva o kicker acima do título pixel. */
+  kicker?: string;
   title?: string;
   /**
    * O título quebrado em três linhas CRAVADAS, em vez de deixar a quebra cair
@@ -57,8 +60,10 @@ type SectionHeadProps = {
  *
  * Anatomia comum: kicker (traço laranja + caixa alta) → H2 → lead. O `<h2>` é
  * o ÚNICO heading do bloco — o kicker é um `<p>`, não um h3 —, nada é
- * centralizado, nada anima na entrada e nenhum H2 leva palavra colorida (a
- * única exceção da página é a terceira linha da tese, variante D).
+ * centralizado e nenhum H2 leva palavra colorida (a
+ * única exceção da página é a terceira linha da tese, variante D). Desde a
+ * etapa 1 da reforma o título entra palavra por palavra e o lead aparece ao
+ * rolar (`TitleReveal` e `Fade`, só CSS — ver `revelar/Revelar.tsx`).
  *
  *  A — título à esquerda (cols 1–7) e lead ao lado, com barra laranja, nas
  *      cols 9–12 centrado ao título; a demo vem larga embaixo.
@@ -104,26 +109,24 @@ export function SectionHead({
      variantes usam o mesmo `t-h2` de sempre e as três linhas saem todas em
      creme. O que `titleLines` dá em comum às duas é só a QUEBRA cravada. */
   const ehTese = variant === "D";
-  const titulo =
-    titleLines ? (
-      <h2 className={`${ehTese ? "t-h2-tese" : "t-h2"} text-cream${h2Caps}`}>
-        <span className="block">{titleLines[0]}</span>
-        <span className="block">{titleLines[1]}</span>
-        {/* Na tese, a terceira linha é a única cor em título fora do h1: sobre
-            preto, um cinza fraco aqui leria como texto desabilitado, não como
-            ênfase. Fora dela, as três linhas têm o mesmo peso. */}
-        <span className={ehTese ? "block text-brand" : "block"}>{titleLines[2]}</span>
-      </h2>
-    ) : (
-      /* Sem `max-w` na variante A: a coluna de 7 já limita o título a 696px
-         (medido a 1440, container de 1280 com gap-x-8), e o 44rem=704px que
-         morava aqui nunca chegou a valer. Segurança e Premiações saem em três
-         linhas porque os títulos têm 56 e 59 caracteres — acima dos 48 que a
-         régua de copy dá a duas linhas —, não por causa de largura. */
-      <h2 className={`t-h2 text-cream${h2Caps}`}>{title}</h2>
-    );
+  /* O título entra palavra por palavra ao aparecer (`TitleReveal`): o texto
+     real fica em `sr-only` e as palavras animadas são decorativas. A quebra
+     cravada de `titleLines` continua sendo um bloco por linha. */
+  const titulo = titleLines ? (
+    <TitleReveal
+      className={`${ehTese ? "t-h2-tese" : "t-h2"} text-cream${h2Caps}`}
+      linhas={[
+        { texto: titleLines[0], bloco: true },
+        { texto: titleLines[1], bloco: true },
+        /* Na tese, a terceira linha é a única cor em título fora do h1. */
+        { texto: titleLines[2], bloco: true, className: ehTese ? "text-brand" : undefined },
+      ]}
+    />
+  ) : title ? (
+    <TitleReveal className={`t-h2 text-cream${h2Caps}`} linhas={[{ texto: title }]} />
+  ) : null;
 
-  const marca = <p className="t-kicker mb-6">{kicker}</p>;
+  const marca = kicker ? <p className="t-kicker mb-6">{kicker}</p> : null;
 
   if (variant === "A") {
     return (
@@ -132,7 +135,7 @@ export function SectionHead({
           {marca}
           {titulo}
         </div>
-        {lead ? <p className="t-lead-side self-center lg:col-start-9 lg:col-span-4">{lead}</p> : null}
+        {lead ? <Fade as="p" className="t-lead-side self-center lg:col-start-9 lg:col-span-4">{lead}</Fade> : null}
         {children ? <div className="lg:col-span-7">{children}</div> : null}
       </div>
     );
@@ -149,7 +152,7 @@ export function SectionHead({
         </div>
         <div className={lateral}>
           {titulo}
-          {lead ? <p className="t-lead mt-6 max-w-[29rem]">{lead}</p> : null}
+          {lead ? <Fade as="p" atraso={120} className="t-lead mt-6 max-w-[29rem]">{lead}</Fade> : null}
           {children ? <div className="mt-8">{children}</div> : null}
         </div>
         {aside ? <div className={`${ASIDE_CELULAR} ${lateral}`}>{aside}</div> : null}
@@ -162,7 +165,7 @@ export function SectionHead({
       <div id={id} className={`scroll-mt-24 ${colunaTexto}`}>
         {marca}
         {titulo}
-        {lead ? <p className="t-lead mt-6 max-w-[29rem]">{lead}</p> : null}
+        {lead ? <Fade as="p" atraso={120} className="t-lead mt-6 max-w-[29rem]">{lead}</Fade> : null}
         {children ? <div className="mt-8">{children}</div> : null}
       </div>
       {aside ? <div className={`${ASIDE_CELULAR} ${lateral}`}>{aside}</div> : null}

@@ -9,8 +9,8 @@
  *
  * Este arquivo é PURO: não conhece DOM, React nem three. Ele devolve, para um
  * instante em ms desde o começo da parada, a escala da câmera, a obliquidade,
- * a órbita e as VISIBILIDADES das camadas. Quem desenha (o `HeroGlobe3D` e o
- * `SaoPauloCena`) só aplica.
+ * a órbita e as VISIBILIDADES das camadas. Quem desenha (o `HeroGlobe3D` e a
+ * cidade de pontos, `SaoPauloPontos`) só aplica.
  *
  * AS VISIBILIDADES SAEM DO ZOOM, NÃO DO TEMPO. É de propósito: o mesmo zoom
  * mostra a mesma coisa descendo e subindo, então a volta não precisa de uma
@@ -85,24 +85,11 @@ export type EstadoSP = {
   readonly pontos: number;
   /** 0 = sem o chão de São Paulo; 1 = o mapa noturno opaco. */
   readonly mapa: number;
-  /** 0 = prédios rentes ao chão; 1 = na altura real. */
-  readonly predios: number;
-  /** 0 = as vias do mapa acesas (néon); 1 = apagadas (asfalto). */
-  readonly avenidas: number;
-  /** 0 = marca apagada na torre; 1 = acesa. */
-  readonly logo: number;
-  /** 0 = só o mapa de 22 km; 1 = o recorte de 4 km do centro por cima. */
-  readonly detalhe: number;
-  /**
-   * 0 = o mergulho de sempre; 1 = estamos NO RETRATO DA TORRE.
-   *
-   * É o sinal que acende tudo o que só existe de perto: as janelas por vão, a
-   * caixa de luz do letreiro, a cinta da coroa, as balizas dos mastros, a
-   * vitrine do saguão e os postes das ruas. Sai da ESCALA como as outras
-   * visibilidades (`LIMIAR.fachada`), e por isso se desfaz sozinho na subida e
-   * em qualquer desvio por clique.
-   */
-  readonly fachada: number;
+  /* h7-C: `predios`, `avenidas`, `logo`, `detalhe` e `fachada` saíram daqui.
+     Eram as rampas da cena SÓLIDA (malha, texturas, placas), e a cidade em
+     partículas (`SaoPauloPontos`) monta cada camada pelo zoom contínuo, com
+     as faixas próprias de `BANDAS` em `cidadePontos` — ninguém mais lia estes
+     cinco números. */
   /**
    * O PALCO: 0 = o hero como sempre, 1 = o hero entregue ao planeta.
    *
@@ -158,7 +145,8 @@ export const ZOOM_CIDADE = 405;
  * aparece ampliada 7,5×. Num mapa NOTURNO de filamentos de luz a ampliação lê
  * como brilho de rua espalhado, não como borrão de foto — e, a 0,9 km de
  * largura, dois terços do quadro são telhado e parede, não chão. Mesmo assim o
- * `SaoPauloCena` escurece o chão no fundo do mergulho (veja `CHAO_NO_FUNDO`).
+ * chão escurecia no fundo do mergulho (o `CHAO_NO_FUNDO` da antiga
+ * `SaoPauloCena`, que a cidade de pontos `SaoPauloPontos` substituiu na h7-A).
  */
 export const ZOOM_TORRE = 9200;
 
@@ -187,7 +175,8 @@ export const ZOOM_TORRE = 9200;
  * V e os postes da L) é metade do que faz a vista parecer real. E porque abaixo
  * de ~0,5 m/px a textura do chão — 1,95 m por texel no recorte de detalhe —
  * passa de "borrão de luz" a "quadrado de cor": é por isso que o chão escurece
- * mais 45% aqui (ver `CHAO_NA_FACHADA` no `SaoPauloCena`) e quem carrega o
+ * mais 45% aqui (era o `CHAO_NA_FACHADA` da antiga `SaoPauloCena`, hoje
+ * `SaoPauloPontos`) e quem carrega o
  * quadro passam a ser os prédios e os postes.
  *
  * SEM RISCO DE LIMBO A 55°, e isso tinha de ser conferido antes de subir de 32°:
@@ -202,9 +191,10 @@ export const ZOOM_FACHADA = 34000;
 /**
  * Os 30 m que o chão de São Paulo sobe acima da superfície da esfera.
  *
- * É o `ALTURA_CHAO` do `SaoPauloCena`, DUPLICADO aqui de propósito: este
- * arquivo é PURO (não conhece DOM nem three) e o `SaoPauloCena` é um componente
- * de react-three-fiber — importá-lo daqui arrastaria o three para dentro do
+ * É o `ALTURA_CHAO` de `cidadePontos.ts` (lido pela `SaoPauloPontos`),
+ * DUPLICADO aqui de propósito: este arquivo é PURO (não conhece DOM nem three)
+ * e a `SaoPauloPontos` é um componente de react-three-fiber — puxar a cidade
+ * para cá arrastaria o three para dentro do
  * modelo de tempo, que é a única coisa que este arquivo não pode deixar
  * acontecer. Se um dos dois mudar, o outro muda: os dois comentários se citam.
  *
@@ -503,95 +493,12 @@ export const LIMIAR = {
    * demais para ser confundido com um pino.
    */
   mapa: [18, 40],
-  /**
-   * OS PRÉDIOS sobem no meio da aproximação. Em Z = 1.600 o disco tem
-   * 12,6 m/px e o percentil 95 dos prédios (65 m, já com o encurtamento de 32°
-   * da vista oblíqua) mede 2,7 px — o suficiente para o relevo começar a
-   * aparecer sem virar serrilha; em 5.000 (4,0 m/px) esse mesmo prédio tem
-   * 8,6 px e a cidade já é tridimensional. Eles sobem em ALTURA (a escala no
-   * eixo "para cima" do grupo), não em opacidade: nascem do chão.
-   */
-  predios: [1600, 5000],
-  /**
-   * AS AVENIDAS APAGAM NA MESMA RAMPA EM QUE OS PRÉDIOS SOBEM — pedido do dono,
-   * 17/10: "no último zoom, na cidade de São Paulo (…) têm duas linhas
-   * tracejadas em laranja que se cruzam. Preciso que, nesse zoom da maquete,
-   * esse tracejado suma."
-   *
-   * O QUE ELE VIU. As duas linhas não são da rede de arcos (essa já está
-   * apagada desde Z = 14, por `pontos`): são as vias de classe `expressa` da
-   * textura noturna — laranja da marca com NÚCLEO CREME, 2,2 px de textura a
-   * 1,95 m/px, ou seja 4,3 m de creme quase branco. No zoom da cidade isso é
-   * meio pixel de filamento e é lindo; no zoom da torre, a 2,19 m/px, é uma
-   * fita de 2 px de brilho máximo passando por baixo de uma maquete — e, como
-   * os prédios a cortam em pedaços, ela lê como TRACEJADO. O defeito não é a
-   * via existir, é ela continuar sendo néon depois que o chão virou maquete.
-   *
-   * POR QUE O MESMO PAR DE `predios`, E NÃO UM PRÓPRIO. Porque é a mesma
-   * troca, lida dos dois lados: a cidade tem uma quantidade de luz, e quem a
-   * carrega muda de dono no meio da aproximação. Até Z = 1.600 quem acende o
-   * quadro é o chão (as vias são a FONTE DE LUZ do mapa noturno, e é por isso
-   * que o `CHAO_NO_FUNDO` do `SaoPauloCena` caiu de 30% para 12%); de 5.000 em
-   * diante quem acende são as arestas e as janelas dos prédios, que crescem
-   * com `brilho = predios^1,35`. Fazer as duas rampas com o mesmo par é o que
-   * mantém o total de luz do quadro aproximadamente constante na travessia —
-   * com um par próprio, mais tarde, haveria um trecho com as duas acesas
-   * (clarão) e, mais cedo, um trecho com nenhuma (buraco escuro).
-   *
-   * E O ZOOM DA CIDADE NÃO É TOCADO, por construção: em Z = 405 esta rampa
-   * ainda vale ZERO (405 < 1.600), e o mapa noturno de São Paulo inteira —
-   * que o dono aprovou e não pediu para mexer — continua exatamente como era.
-   * (Até 03/11 o celular parava em 405 e ela nunca saía de zero lá; hoje o
-   * mergulho é o mesmo em toda largura.)
-   */
-  avenidas: [1600, 5000],
-  /**
-   * A MARCA é a última coisa a acender, e só no fim: em Z = 5.000 a placa de
-   * 46 m mede 11 px (a marca ainda seria um borrão laranja); em 9.000 mede
-   * 21 px e os dois anéis do símbolo se separam; no fundo do mergulho, 32 px.
-   * Acesa a 87% da aproximação, ela fica inteira pelos ~2 s da demora.
-   */
-  logo: [5000, 9000],
-  /**
-   * A TEXTURA DE DETALHE do centro (SP_CENTRO, 4 km nos mesmos 2048 px).
-   *
-   * A grande cobre 22 km a 10,74 m/px, e no fundo do mergulho a câmera
-   * chega a 1,44 m/px: são 7,5 texels de tela por texel de textura, ou
-   * seja uma ampliação de borrão. A de detalhe tem 1,95 m/px — 1,36x de
-   * ampliação no mesmo ponto, que é nítido.
-   *
-   * 1.500 e 3.000 saem da geometria do disco, não do gosto: a 13.248/Z
-   * metros por pixel, o disco de 633 px mostra 2.795 m de raio em 1.500 e
-   * 1.398 m em 3.000. O recorte de detalhe é cheio até 1.400 m e desvanece
-   * até 2.000 — ou seja, a troca TERMINA exatamente no zoom a partir do
-   * qual a borda dele deixa de caber no quadro. Depois de 3.000 o que se
-   * vê é só a parte cheia, e a emenda não tem mais onde aparecer.
-   */
-  detalhe: [1500, 3000],
-  /**
-   * O DETALHE DE PERTO — o sinal da fase `fachada`.
-   *
-   * 12.000 e 26.000, e os dois números são escolhidos por uma garantia e um
-   * enquadre:
-   *
-   * A GARANTIA é 12.000 > 9.200. A contemplação termina exatamente em
-   * `ZOOM_TORRE`, e nela este sinal tem de valer ZERO CRAVADO — não "quase
-   * zero": tudo o que ele acende (janelas por vão de 0,3 m de montante, cinta
-   * da coroa de 1,2 m, balizas de 1 m, aro no chão) mede menos de um pixel a
-   * 2,19 m/px, e meio pixel de detalhe acendendo é moiré, não detalhe. Os 2.800
-   * de folga são 0,27 nat, ou 0,38 s na cadência da aproximação: o sinal não
-   * encosta na emenda nem com o arredondamento de float.
-   *
-   * O ENQUADRE é 26.000 < 34.000. O detalhe tem de estar INTEIRO antes de a
-   * câmera parar, senão os 2,3 s de demora começariam com o prédio ainda
-   * acendendo. 26.000 fica a 79% do caminho em nats (1,04 de 1,31), o que com o
-   * smoothstep da aproximação cai a ~70% dela: 1,34 s de fase, com 0,55 s de
-   * sobra antes de a câmera parar. O retrato chega pronto.
-   *
-   * Em 26.000 o disco mostra 490 m a 0,77 m/px: o montante de 0,3 m vale 0,39 px
-   * e a cinta da coroa 1,6 px. É daí para cima que estas peças existem.
-   */
-  fachada: [12000, 26000],
+  /* h7-C: os limiares da cena SÓLIDA (`predios` 1.600–5.000, `avenidas`
+     idem, `logo` 5.000–9.000, `detalhe` 1.500–3.000 e `fachada`
+     12.000–26.000) saíram — ninguém os lia desde que a cidade virou
+     partículas. As faixas de montagem da cidade moram em `BANDAS`
+     (`cidadePontos`). O histórico das escolhas está no git e no backup
+     `wone-backups/2026-12-03/pre-h7C`. */
 } as const;
 
 function entre(x: number, a: number, b: number) {
@@ -603,20 +510,13 @@ function entre(x: number, a: number, b: number) {
  * não o relógio, é o contrato: quem integra pode chamá-la com o zoom que tiver
  * na mão (inclusive fora do mergulho) e receber um estado coerente.
  *
- * `avenidas` sai do MESMO par de `predios` (ver `LIMIAR.avenidas`) e por isso
- * vale, em todo zoom, exatamente o mesmo número. É de propósito, e é o que
- * deixa o `SaoPauloCena` ler o sinal do fio que ele já recebe em vez de pedir
- * um quinto: enquanto os dois pares forem iguais, não há o que transportar.
+ * Só as duas que alguém lê: `pontos` (os pontos de terra cedem a vez) e
+ * `mapa` (o véu dos pinos e o "dentro da cidade" do `HeroGlobe3D`).
  */
 export function visibilidades(zoom: number) {
   return {
     pontos: 1 - entre(zoom, LIMIAR.pontos[0], LIMIAR.pontos[1]),
     mapa: entre(zoom, LIMIAR.mapa[0], LIMIAR.mapa[1]),
-    predios: entre(zoom, LIMIAR.predios[0], LIMIAR.predios[1]),
-    avenidas: entre(zoom, LIMIAR.avenidas[0], LIMIAR.avenidas[1]),
-    logo: entre(zoom, LIMIAR.logo[0], LIMIAR.logo[1]),
-    detalhe: entre(zoom, LIMIAR.detalhe[0], LIMIAR.detalhe[1]),
-    fachada: entre(zoom, LIMIAR.fachada[0], LIMIAR.fachada[1]),
   };
 }
 

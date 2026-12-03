@@ -98,7 +98,7 @@ function RevenueView({ reduced }: ViewProps) {
           <span className="text-[15px] text-muted">{analytics.panel.accumulated}</span>
         </div>
 
-        <div className="rounded-field bg-ink-750 px-3 py-1.5 text-right">
+        <div className="vidro-raso rounded-field px-3 py-1.5 text-right">
           {/* A hora é valor de máquina: vai em `<code>`, não num utilitário de
               família. A palavra "pico" ao lado é rótulo, e rótulo é `.t-label`. */}
           <span className="block">
@@ -493,7 +493,7 @@ export function DashboardPreview() {
   const View = VIEWS[view.id] ?? RevenueView;
 
   return (
-    <div className="rounded-card bg-ink-800 p-5 sm:p-7">
+    <div className="vidro p-5 sm:p-7">
       {/* As cinco abas. No celular a fileira rola na horizontal dentro do
           respiro do card, com encaixe — nenhuma aba fica cortada pela metade. */}
       <div
@@ -539,8 +539,10 @@ export function DashboardPreview() {
               }}
               /* h-11: os 44px do portão de acessibilidade sem precisar de
                  padding extra. */
-              className={`h-11 shrink-0 snap-start rounded-field px-4 text-[15px] font-medium transition-colors ${
-                isActive ? "bg-ink-750 text-cream" : "text-muted hover:text-cream"
+              className={`h-11 shrink-0 snap-start rounded-full border px-4 text-[15px] font-medium transition-[color,background-color,border-color,box-shadow] duration-200 ${
+                isActive
+                  ? "vidro-raso brilho rounded-full text-cream"
+                  : "border-transparent text-muted hover:bg-[var(--item-hover)] hover:text-cream"
               }`}
             >
               {entry.short}

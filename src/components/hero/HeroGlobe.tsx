@@ -9,17 +9,16 @@ import {
   CHEGOU_FORA,
   COSTA,
   entrega,
-  PAIS_BORDA,
+  GAMA_SRGB,
   PAIS_NUCLEO,
   PULSO_MS,
-  TERRA,
   temWebGL,
   VIGIA_DENTRO,
+  webglConhecido,
   VIGIA_FORA,
-  ZOOM_ANEL,
-  type Nuvem,
 } from "./cena";
 import { CountryTag } from "./CountryTag";
+import { OrbitaBandeiras } from "./OrbitaBandeiras";
 import {
   DURACAO_SP_MS,
   enquadraSP,
@@ -28,25 +27,16 @@ import {
   visibilidades,
 } from "./mergulhoSP";
 import {
-  GLOBE_COAST,
-  GLOBE_COUNT,
-  GLOBE_DELTAS,
-  GLOBE_EU_COUNT,
-  GLOBE_EU_DELTAS,
-  GLOBE_EU_SAMPLES,
-} from "./globeDots";
-import {
   alvo,
-  amostra,
   baseVector,
   CAPITAIS,
   centraliza,
   EUROPEUS,
-  naEuropa,
   GLOBE_STEP,
   LAT0,
   LON0,
-  noise,
+  PLANETA_K,
+  PLANETA_K_LEVE,
   rede,
   REDE_PASSOS,
   REDE_PERNAS,
@@ -69,6 +59,8 @@ import {
   type Estado,
   type Ponto,
 } from "./voo";
+import { dadosDoPlaneta, janelaDoPlaneta, rasterizaPlaneta } from "./planeta2d";
+import { PAISES_CAMPO } from "../field/formas";
 
 /* --------------------------------------------------------------------------
    O GLOBO DO PALCO
@@ -195,10 +187,6 @@ const RASTRO_SOME_MS = 1000;
 /** Alfa do rastro no voo. O mesmo peso das pernas acesas da rede. */
 const RASTRO_ALFA = 0.5;
 
-/** Raio angular, em radianos, do núcleo e da borda do tingimento (500/1.100 km). */
-const NUCLEO = 500 / 6371;
-const BORDA = 1100 / 6371;
-
 /* --------------------------------------------------------------------------
    A CÂMERA QUE ACOMPANHA A BOLINHA (pedido do dono, 17/10)
 
@@ -270,6 +258,15 @@ const BORDA = 1100 / 6371;
  * quadro do laço cai sobre o quadro do servidor, pixel a pixel.
  */
 const ESPERA_MS = 2200;
+
+/**
+ * Quanto o planeta fica PARADO depois que o 3D assumiu, antes de a câmera
+ * descer (rodada 3, item 2): é o que separa a troca de pintor do movimento de
+ * câmera — o olho lê a troca como nada, e a aproximação como aproximação.
+ */
+const REPOUSO_3D_MS = 700;
+/** O teto da espera pelo 3D, além dos 2,2 s: depois disto o tour segue. */
+const ESPERA_3D_MS = 6000;
 
 /**
  * O ANEL DE ALVO no pino da cidade da vez, em px de tela. É o que o Maps põe no
@@ -488,10 +485,6 @@ const EMPURRAO = 0.25;
 const CLIQUE_SECO_PX = 6;
 const CLIQUE_SECO_MS = 300;
 
-/** O fio da circunferência, igual ao de `.globe-air` (globals.css). */
-const BORDA_ALFA = 0.22;
-const BORDA_FIO = 1.5;
-
 /* --------------------------------------------------------------------------
    A ONDA DE ENTRADA (pedido do dono, 15/10)
 
@@ -517,8 +510,6 @@ const BORDA_FIO = 1.5;
 const ONDA_MS = 1100;
 /** Altura da crista, em fração do diâmetro. */
 const ONDA_BANDA = 0.12;
-/** Quanto a crista multiplica o alfa de cada balde. */
-const ONDA_BRILHO = 1.8;
 
 /**
  * `cubic-bezier(0.2, 0.7, 0.2, 1)` resolvida em JavaScript — a MESMA curva que
@@ -560,176 +551,6 @@ function cubica(p: number, x1: number, y1: number, x2: number, y2: number) {
   }
   const u = 1 - t;
   return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
-}
-
-/**
- * Alfa e cor de cada balde: 6 níveis de terra (braseiro → laranja), 1 de costa
- * e 3 dos países em creme. São dez `fill` por quadro, não um por ponto.
- *
- * O laranja pede mais alfa que o creme pedia para a mesma presença: a 0,42 o
- * creme sobre o preto dá um cinza de luminância ~0,42, e o #FF7700 dá ~0,25.
- * Os países sobem até 0,86 porque é deles que o olho precisa sair com a
- * informação.
- *
- * A RAMPA DA TERRA SUBIU EM 17/10, a pedido do dono ("clarear mais o globo, em
- * específico os continentes"): de 0,05–0,52 para 0,09–0,70. O degrau entre os
- * níveis cresceu junto (era ~0,094, agora ~0,12), e isso é de propósito — com o
- * planeta mais aceso, um degrau pequeno demais empastaria o relevo que a luz
- * de cima-à-esquerda desenha. O PISO subiu quase o dobro porque é ele que
- * decide se a terra no lado escuro EXISTE: a 0,05 o continente sumia antes do
- * limbo e a silhueta do planeta se desfazia.
- *
- * O mar, a costa e os países NÃO mudaram: o pedido era dos continentes, e
- * subir o resto junto só devolveria o mesmo contraste de antes, mais claro. */
-const ALFA = [0.09, 0.21, 0.33, 0.45, 0.57, 0.7, 0.56, 0.26, 0.5, 0.86];
-const COR = [...TERRA, COSTA, PAIS_BORDA, PAIS_BORDA, PAIS_NUCLEO];
-/** Quantos baldes o laço percorre. */
-const BALDES = ALFA.length;
-
-/**
- * Monta a nuvem a partir dos deltas de `globeDots.ts`.
- *
- * Os deltas são os índices dos candidatos da espiral que caíram em terra; para
- * cada um se refaz lat/lon (`amostra`), a rotação de base (`baseVector`) e as
- * duas constantes do desenho. O tingimento dos quatro países também sai daqui,
- * uma vez — não por quadro.
- */
-function monta(codes: string[]): Nuvem {
-  /* Os pontos da espiral principal MAIS os da espiral europeia, numa nuvem
-     so: o laco de desenho nao sabe de onde cada ponto veio, e nao precisa. */
-  const n = GLOBE_COUNT + GLOBE_EU_COUNT;
-  const nuvem: Nuvem = {
-    bx: new Float32Array(n),
-    by: new Float32Array(n),
-    bz: new Float32Array(n),
-    rb: new Float32Array(n),
-    ac: new Float32Array(n),
-    tingimento: new Float32Array(n),
-    pais: new Uint8Array(n),
-    /* O `fleck` é guardado desde 17/10 porque a cena 3D o lê para a COR e para
-       o ALFA de cada ponto (ver `HeroGlobe3D`). Aqui ele continua entrando
-       dissolvido em `rb`; recuperá-lo de lá seria desfazer uma conta de três
-       termos, e a semente dele — o índice da espiral — não sobrevive à
-       montagem. 20 kB numa nuvem de 180. */
-    fleck: new Float32Array(n),
-  };
-  /* 255 e "nenhum pais", e nao 0: desde que a Europa inteira ganhou tingimento
-     permanente, um ponto tingido PODE nao pertencer a capital nenhuma — e com
-     o zero padrao a Franca inteira acenderia junto com o Brasil, que e o indice
-     0 da lista. */
-  nuvem.pais.fill(255);
-
-  const alvos = codes.map((code) => {
-    const lugar = CAPITAIS[code] ?? { lat: 0, lon: 0 };
-    return baseVector(lugar.lat, lugar.lon);
-  });
-
-  const deltas = atob(GLOBE_DELTAS);
-  const costas = atob(GLOBE_COAST);
-  let indice = -1;
-  let acumulado = 0;
-  let k = 0;
-
-  for (let p = 0; p < deltas.length; p += 1) {
-    const byte = deltas.charCodeAt(p);
-    /* 255 é escape: soma e continua (o maior vão do Pacífico tem 678). */
-    if (byte === 255) {
-      acumulado += 255;
-      continue;
-    }
-    indice += acumulado + byte;
-    acumulado = 0;
-    if (k >= n) break;
-
-    const { lat, lon } = amostra(indice);
-    const [x, y, z] = baseVector(lat, lon);
-    nuvem.bx[k] = x;
-    nuvem.by[k] = y;
-    nuvem.bz[k] = z;
-
-    const costa = (costas.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1;
-    const fleck = noise(indice + 0.25);
-    nuvem.rb[k] = 1.15 * (0.86 + 0.3 * fleck + 0.18 * costa);
-    nuvem.ac[k] = 0.12 * costa;
-    nuvem.fleck[k] = fleck;
-
-    tinge(nuvem, k, x, y, z, alvos, naEuropa(lat, lon));
-    k += 1;
-  }
-
-  /* A SEGUNDA ESPIRAL, só da Europa: os mesmos passos, com o número de
-     candidatos dela. Entram no fim da nuvem, e o laço de desenho os trata como
-     todos os outros — o que os distingue é o tingimento, logo abaixo. Sem
-     bitmap de costa aqui: o litoral europeu já sai claro pelo tingimento, e um
-     segundo bitmap custaria mais bytes do que o efeito vale. */
-  const deltasEu = atob(GLOBE_EU_DELTAS);
-  let indiceEu = -1;
-  acumulado = 0;
-
-  for (let p = 0; p < deltasEu.length; p += 1) {
-    const byte = deltasEu.charCodeAt(p);
-    if (byte === 255) {
-      acumulado += 255;
-      continue;
-    }
-    indiceEu += acumulado + byte;
-    acumulado = 0;
-    if (k >= n) break;
-
-    const { lat, lon } = amostra(indiceEu, GLOBE_EU_SAMPLES);
-    const [x, y, z] = baseVector(lat, lon);
-    nuvem.bx[k] = x;
-    nuvem.by[k] = y;
-    nuvem.bz[k] = z;
-    nuvem.fleck[k] = noise(indiceEu + 0.25);
-    nuvem.rb[k] = 1.15 * (0.86 + 0.3 * nuvem.fleck[k]);
-    nuvem.ac[k] = 0;
-    tinge(nuvem, k, x, y, z, alvos, true);
-    k += 1;
-  }
-
-  return nuvem;
-}
-
-/**
- * O tingimento de um ponto: creme no lugar do laranja da terra.
- *
- * Duas origens, e a mais forte vence:
- *
- *  - as CAPITAIS, como sempre: 1 dentro de 500 km, caindo por smoothstep até 0
- *    em 1.100 km (o produto escalar já é o cosseno da distância angular). O
- *    ponto guarda de qual das sete ele é, e o país da vez ganha meio passo a
- *    mais de brilho no laço de desenho;
- *  - a EUROPA inteira, desde 15/10: 0,78 fixo em toda a janela do continente,
- *    sem raio e sem queda. É o pedido do dono — "melhore a visibilidade dos
- *    países do continente europeu" —, e um halo em volta de Lisboa e de
- *    Londres não resolveria: o que precisa aparecer é o CONTINENTE, com Espanha,
- *    França, Itália e Alemanha dentro. 0,78 cai no balde do creme quente
- *    (#FFE2B8, alfa 0,5 contra os 0,33 médios da terra laranja) e os pontos
- *    ganham os mesmos 18% de raio dos países acesos.
- */
-function tinge(
-  nuvem: Nuvem,
-  k: number,
-  x: number,
-  y: number,
-  z: number,
-  alvos: [number, number, number][],
-  europa: boolean,
-) {
-  if (europa) nuvem.tingimento[k] = 0.78;
-
-  for (let j = 0; j < alvos.length; j += 1) {
-    const d = x * alvos[j][0] + y * alvos[j][1] + z * alvos[j][2];
-    if (d < Math.cos(BORDA)) continue;
-    const ang = Math.acos(Math.min(1, d));
-    const u = 1 - Math.min(1, Math.max(0, (ang - NUCLEO) / (BORDA - NUCLEO)));
-    const t = u * u * (3 - 2 * u);
-    if (t > nuvem.tingimento[k]) {
-      nuvem.tingimento[k] = t;
-      nuvem.pais[k] = j;
-    }
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -908,19 +729,7 @@ export function HeroGlobe({
 }) {
   const caixa = useRef<HTMLDivElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
-  /**
-   * As duas peças de CSS que o zoom mexe: o limbo, que ESCALA com o planeta
-   * (ele é o sombreado da esfera, e sombreado parado sobre terra que corre é o
-   * defeito clássico de um zoom de imagem), e a marca da Wone, que DISSOLVE (um
-   * logotipo de 83% do diâmetro cortado pela vigia seria um borrão).
-   * As duas continuam pintadas pelo servidor e continuam custando zero por
-   * quadro enquanto a escala é 1 — os 2,2 s da entrada: o laço só escreve nelas
-   * depois disso.
-   */
-  const limbo = useRef<HTMLSpanElement>(null);
-  const marca = useRef<HTMLSpanElement>(null);
   const alfinetes = useRef<(HTMLSpanElement | null)[]>([]);
-  const nuvem = useRef<Nuvem | null>(null);
   const geo = useRef<Geometria | null>(null);
   /**
    * O estado de câmera do último quadro — guinada, inclinação e ESCALA.
@@ -946,7 +755,15 @@ export function HeroGlobe({
    * mergulho até a primeira cidade), e `mergulhou` diz que ela acabou. Eles
    * sobrevivem à remontagem do efeito: só o que o voo já andou é que conta.
    */
-  const relogio = useRef({ ms: 0, entrada: 0, mergulhou: false });
+  const relogio = useRef({
+    ms: 0,
+    entrada: 0,
+    mergulhou: false,
+    /** `entrada` no quadro em que o 3D assumiu (−1 = ainda não). */
+    assentou: -1,
+    /** `entrada` no quadro em que o mergulho de entrada começou (−1 = não). */
+    desce: -1,
+  });
   /**
    * O aviso de troca de cidade para o `Hero`, num `ref`: o laço precisa dele
    * por quadro, e uma função nova a cada render do `Hero` remontaria o efeito
@@ -1330,38 +1147,50 @@ export function HeroGlobe({
    */
   const trocaParada = voa ? "" : String(activeIndex);
 
-  /* Listas de trabalho do desenho, alocadas uma vez: posição, raio e balde de
-     cada ponto visível. Reusar é o que mantém o laço sem lixo para coletar. */
-  const buffers = useRef({
-    x: new Float32Array(GLOBE_COUNT + GLOBE_EU_COUNT),
-    y: new Float32Array(GLOBE_COUNT + GLOBE_EU_COUNT),
-    r: new Float32Array(GLOBE_COUNT + GLOBE_EU_COUNT),
-    b: new Uint8Array(GLOBE_COUNT + GLOBE_EU_COUNT),
-  });
-
   const codes = pins.map((pin) => pin.code).join(",");
 
   useEffect(() => {
     const box = caixa.current;
     const canvas = tela.current;
     if (!box || !canvas) return;
+    /* "PARADO" É O MODO DE ANTES DE SABER A LARGURA (o do servidor e o do
+       primeiro render). Desenhar nele era desenhar o planeta do DESKTOP num
+       celular por um quadro — e, com a imagem do servidor por baixo, trocá-la
+       por um planeta do tamanho errado. O efeito espera o modo de verdade,
+       que chega no render seguinte. */
+    if (modo === "parado") return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const lista = codes.split(",");
-    if (!nuvem.current) nuvem.current = monta(lista);
-    const dados = nuvem.current;
-    const trab = buffers.current;
 
-    /* O ESTADO COMPARTILHADO com a cena 3D (ver `cena.ts`). A nuvem é publicada
-       aqui, no único lugar que a monta: o 3D a LÊ, nunca a refaz — quem decide
-       se um ponto é terra, costa ou país é o gerador, e uma segunda peneira
-       seria uma segunda geografia. */
-    /** Celular: nuvem pela metade, dpr 1, sem pino. */
+    /** Celular: a nuvem leve, dpr 1, sem pino. */
     const celular = modo === "celular";
 
+    /* O PLANETA DE PARTÍCULAS para o 2D: a MESMA nuvem do 3D (`planeta.ts`),
+       memorizada — a cena 3D, quando chegar, recebe esta e não gera outra. */
+    const planeta = dadosDoPlaneta(celular);
+    /** O fator de raio do planeta na caixa (ver `PLANETA_K`). */
+    const kPlaneta = celular ? PLANETA_K_LEVE : PLANETA_K;
+    /** A gama do alfa do 3D: com o compositor do desktop, 35% de 2,4. */
+    const expoAlfa = celular ? 1 : 1 + (GAMA_SRGB - 1) * 0.35;
+    /** O desktop soma a luz em linear, como o compositor do 3D (ver `CORES_2D_LIN`). */
+    const somaLinear = !celular;
+    /* O ACUMULADOR DE LUZ do desenho (ver `particulas`): refeito só quando a
+       janela muda de tamanho, zerado a cada quadro. */
+    const acumula: { img: ImageData | null; soma: Float32Array } = {
+      img: null,
+      soma: new Float32Array(0),
+    };
+    /* O ÚLTIMO QUADRO RASTERIZADO (acabamento P6, custo do 2D): a câmera, o
+       foco e o relógio do pulso. Com a câmera PARADA (a espera da entrada, o
+       pouso sem cursor) a única coisa que anda é o pulso dos sete países, uma
+       senoide de 2,9 s de período — refazê-la a 60 Hz era rasterizar 30 mil
+       pontos para mexer em algumas centenas. Câmera igual e menos de 50 ms
+       de pulso: o quadro reusa a imagem que já está pronta. */
+    const ultimoRaster = { chave: "", tempo: -1 };
+
     const palco = cena();
-    palco.nuvem = dados;
     palco.codigos = lista;
     palco.leve = celular;
     /**
@@ -1378,21 +1207,15 @@ export function HeroGlobe({
        precisa sobreviver à remontagem do efeito — o tempo que o voo já andou e
        a câmera do último quadro — mora em `relogio` e `angulo`, lá em cima.
 
-       `escala` é a escala do quadro (1 = o enquadramento do servidor, 1,8 = o
-       detalhe da cidade) e `ancX/ancY` a translação que a ancora no CENTRO da
-       caixa: escalar por Z em torno de `a` é `p' = a + Z·(p − a)`, ou seja uma
-       matriz de escala Z com translação `a·(1 − Z)`. Como a câmera já
-       centraliza o ponto de interesse, `a` é o meio do disco — e o MESMO par
-       (escala, translação) vai para o `translate3d` de cada pino e do limbo.
-       Uma conta, três camadas: é isso que impede os pinos de descolarem do
-       planeta.
+       `escala` é a escala do quadro (1 = o enquadramento do servidor, 1,35 = o
+       pouso numa cidade) e `rp` o RAIO DO PLANETA na tela, `K · escala · R`:
+       a mesma conta da câmera ortográfica do 3D (`zoom = escala · K`). O 2D,
+       os pinos e o 3D projetam com ele — uma conta, três camadas.
 
-       `revela` é "quanto do detalhe está aplicado", de 0 a 1: é ele que acende
-       a malha de 15°, a segunda trama de mar e o fio da borda, e que dissolve a
-       marca da Wone. Deriva da escala, não de um relógio próprio. */
+       `revela` é "quanto do detalhe está aplicado", de 0 a 1, e deriva da
+       escala: quem o lê é o anel de alvo do 3D. */
     let escala = 1;
-    let ancX = 0;
-    let ancY = 0;
+    let rp = 0;
     let revela = 0;
     /**
      * O 2D ainda pinta o planeta? `false` depois do crossfade do globo 3D (ver
@@ -1400,29 +1223,6 @@ export function HeroGlobe({
      * porque `malha()` também o lê — e nenhum dos dois pode decidir isso por si.
      */
     let planeta2d = true;
-    /**
-     * QUANTO DO PLANETA 2D AINDA APARECE — e por que esta variável existe.
-     *
-     * Defeito que o dono viu em produção, 17/10: "tire o tracejado laranja no
-     * último zoom, o que aparece a maquete da cidade". As linhas eram a GRADE
-     * DE MERIDIANOS do canvas 2D.
-     *
-     * A cadeia é esta: durante a parada de São Paulo o canvas 2D fica em 1,35×
-     * (ele não tem cidade para mostrar), e continua pintando a grade e a trama
-     * do mar — eu as havia deixado de propósito, porque não estão em etapa
-     * nenhuma do plano e compunham por baixo dos pontos 3D. Só que no fundo do
-     * mergulho o canvas 3D é quase todo TRANSPARENTE: entre um prédio e outro
-     * se vê o que está embaixo, e o que está embaixo é um meridiano do planeta
-     * em escala de planeta — um traço reto de 600 px cruzando uma maquete de
-     * 1,4 km.
-     *
-     * Então a grade e a trama desvanecem pela MESMA rampa das visibilidades da
-     * cidade (`1 − sp.mapa`): quando o chão de São Paulo chega, o planeta que
-     * sobrava por baixo já saiu. Não é um corte — é a mesma curva, lida ao
-     * contrário, e por isso a subida as devolve no mesmo zoom em que a descida
-     * as levou.
-     */
-    let veu2d = 1;
     /** 1 = os sete rótulos; 0 = só o da cidade da vez. Ver `ROTULO_SAI_MS`. */
     let rotulos = 1;
     /** A fase e o relógio do voo no quadro, lidos pelo desenho. */
@@ -1432,27 +1232,6 @@ export function HeroGlobe({
     let uBola = 0;
     let temRastro = false;
     let bolaBase: [number, number, number] = [0, 0, 1];
-    /**
-     * Dois corretores de espessura, e eles são o que separa ZOOM de AMPLIAÇÃO.
-     *
-     * Escalar o contexto por 1,8 engrossa tudo por 1,8: os fios da grade viram
-     * traços de 1,8px e o grão da terra firme cresce junto com o espaçamento
-     * dele — o planeta ficaria do mesmo jeito, só maior, que é o que um zoom de
-     * IMAGEM faz. O zoom de um mapa faz o contrário: aproximar REVELA.
-     *   · `fio` = 1/Z devolve os fios à espessura de 1px de tela. A página tem
-     *     uma escala de fios (hairlines), e ela não muda porque a câmera chegou
-     *     perto;
-     *   · `grao` = Z^−0,4 engrossa o ponto por MENOS que a escala: a 1,35× o
-     *     grão cresce 1,13 enquanto o espaçamento cresce 1,35, então os vãos
-     *     entre os pontos ABREM e a nuvem passa a ler como nuvem — a costa fica
-     *     nítida e a terra ganha textura em vez de empastar.
-     *     O expoente era 0,5 (a raiz) na primeira versão, e a captura do pico
-     *     do zoom mostrou que era demais: com o grão a 0,745 do tamanho e o
-     *     espaçamento a 1,8, a terra firme ficava RALA em vez de aberta. A 0,4 o
-     *     ponto é 9% maior e os vãos continuam abertos.
-     */
-    let fio = 1;
-    let grao = 1;
     /**
      * Foco suavizado de cada pino: 1 na cidade da vez, 0 nas outras. É ele que
      * faz a chegada ser uma passagem e não um corte — o rótulo da cidade de
@@ -1509,13 +1288,15 @@ export function HeroGlobe({
        desenho de um celular ele ainda diz "parado". Medido a 412×915: a onda
        acendia no celular, que é justamente onde ela não deve existir — 33
        quadros de canvas disputando a pintura do `<h1>`, que é o LCP de lá. */
+    /* A ONDA ESTÁ DESLIGADA desde a rodada 3 (item 3): o planeta passou a
+       existir no PRIMEIRO PAINT, na imagem estática de `.globe-foto`, e uma
+       onda que o redesenhasse de baixo para cima faria o planeta pintado
+       sumir na hidratação e renascer — o oposto do pedido. O primeiro quadro
+       do canvas é o mesmo da imagem, e a troca entre os dois não se vê. O
+       mecanismo fica (ele também serve ao quadro parado), sem gatilho. */
     if (ondaPendente.current) {
       ondaPendente.current = false;
-      ondaT0.current =
-        window.matchMedia("(min-width: 1024px)").matches &&
-        document.documentElement.classList.contains("wone-entrando")
-          ? performance.now()
-          : null;
+      ondaT0.current = null;
     }
 
     /** 0 → 1 enquanto o front sobe; 1 (acabou) quando não há onda. */
@@ -1588,71 +1369,6 @@ export function HeroGlobe({
       }
     }
 
-    /** Equador, dois paralelos e seis meridianos, no limite do visível. */
-    function grade(cy: number, sy: number, cp: number, sp: number) {
-      const g = geo.current!;
-      const R = g.raio;
-
-      const linha = (
-        pontos: [number, number][],
-        forte: boolean,
-        forca = 1,
-      ) => {
-        ctx!.beginPath();
-        let caneta = false;
-        for (const [lat, lon] of pontos) {
-          const [x, y, z] = baseVector(lat, lon);
-          const x1 = cy * x + sy * z;
-          const z1 = -sy * x + cy * z;
-          const y2 = cp * y - sp * z1;
-          const z2 = sp * y + cp * z1;
-          if (z2 <= 0) {
-            caneta = false;
-            continue;
-          }
-          const sx = R + x1 * R;
-          const sv = R - y2 * R;
-          if (caneta) ctx!.lineTo(sx, sv);
-          else ctx!.moveTo(sx, sv);
-          caneta = true;
-        }
-        ctx!.globalAlpha = (forte ? 0.09 : 0.06) * forca * g.ganho * veu2d;
-        ctx!.strokeStyle = LARANJA;
-        /* `fio` mantém a grade em 1px DE TELA dentro do zoom: ver o
-           comentário dos dois corretores de espessura, acima. */
-        ctx!.lineWidth = fio;
-        ctx!.stroke();
-      };
-
-      const meridiano = (lon: number, forca: number) => {
-        const pontos: [number, number][] = [];
-        for (let s = 0; s <= 48; s += 1)
-          pontos.push([-80 + (160 * s) / 48, lon]);
-        linha(pontos, false, forca);
-      };
-      const paralelo = (lat: number, forte: boolean, forca: number) => {
-        const pontos: [number, number][] = [];
-        for (let s = 0; s <= 48; s += 1)
-          pontos.push([lat, -72 - 90 + (180 * s) / 48]);
-        linha(pontos, forte, forca);
-      };
-
-      for (let m = -2; m <= 3; m += 1) meridiano(-72 + m * 30, 1);
-      for (const lat of [0, 30, -30]) paralelo(lat, lat === 0, 1);
-
-      /* APROXIMAR TEM DE REVELAR, e a grade é onde isso se lê primeiro: é o
-         que todo mapa faz quando se chega perto — os fios de 30° ganham
-         INTERMEDIÁRIOS de 15°, que não existiam. Eles entram pelo `revela`, então
-         nascem invisíveis e nunca piscam; a 1,8× a malha tem o dobro da
-         resolução que tinha, no mesmo laranja e na mesma espessura de tela.
-         Dez linhas a mais, e elas acompanham a escala: cheias no pouso, quase
-         apagadas no meio de uma perna longa. */
-      if (revela > 0.01) {
-        for (let m = -2; m <= 3; m += 1) meridiano(-72 + m * 30 + 15, revela);
-        for (const lat of [15, -15, 45, -45]) paralelo(lat, false, revela);
-      }
-    }
-
     /**
      * A REDE: as sete pernas que ligam as capitais onde a Wone cobra.
      *
@@ -1684,7 +1400,7 @@ export function HeroGlobe({
         const z1 = -sy * x + cy * z;
         const y2 = cp * y - sp * z1;
         const z2 = sp * y + cp * z1;
-        return { sx: R + x1 * R, sv: R - y2 * R, z2 };
+        return { sx: R + x1 * rp, sv: R - y2 * rp, z2 };
       };
 
       /** Traça as pernas que passam no filtro, numa cor e num alfa só. */
@@ -1712,8 +1428,8 @@ export function HeroGlobe({
               caneta = false;
               continue;
             }
-            const sx = R + x1 * R;
-            const sv = R - y2 * R;
+            const sx = R + x1 * rp;
+            const sv = R - y2 * rp;
             if (caneta) ctx!.lineTo(sx, sv);
             else ctx!.moveTo(sx, sv);
             caneta = true;
@@ -1722,7 +1438,8 @@ export function HeroGlobe({
         if (!desenhou) return;
         ctx!.globalAlpha = Math.min(1, alfa) * g.ganho;
         ctx!.strokeStyle = LARANJA;
-        ctx!.lineWidth = largura * fio;
+        /* A largura do fio da rede do 3D (`REDE_FIO`, 1,9 px). */
+        ctx!.lineWidth = 1.9 * largura;
         ctx!.stroke();
       };
 
@@ -1803,7 +1520,7 @@ export function HeroGlobe({
           ctx!.strokeStyle = COSTA;
           /* Em px de TELA: o rastro é do gesto, não do terreno, e não engrossa
              porque a câmera chegou perto. */
-          ctx!.lineWidth = 1.25 * fio;
+          ctx!.lineWidth = 1.25;
           ctx!.stroke();
         }
       }
@@ -1835,7 +1552,7 @@ export function HeroGlobe({
         if (p.z2 <= 0) continue;
         const cauda = 1 - q / BOLA_CAUDA;
         ctx!.beginPath();
-        ctx!.arc(p.sx, p.sv, (1.1 + 1.6 * cauda) * cauda * fio, 0, TAU);
+        ctx!.arc(p.sx, p.sv, (1.1 + 1.6 * cauda) * cauda, 0, TAU);
         ctx!.globalAlpha = Math.min(1, 0.95 * cauda * cauda) * g.ganho;
         /* Creme na cabeça, como o pino: é o mesmo gesto chegando. */
         ctx!.fillStyle = q === 0 ? PAIS_NUCLEO : COSTA;
@@ -1845,53 +1562,86 @@ export function HeroGlobe({
     }
 
     /**
-     * A TRAMA DO MAR: a espiral esparsa de `mar()`, girada e projetada como os
-     * outros pontos, num `fill` só. Sem balde e sem cor própria — o que cai
-     * para o limbo é o RAIO, pelo mesmo fator de volume da terra firme (o
-     * desenho de um ponto de 1,2px a 0,6px perde três quartos da área, e a
-     * suavização faz o resto do trabalho de alfa).
+     * O PLANETA DE PARTÍCULAS NO CANVAS 2D (pedido do dono, 03/12).
+     *
+     * "O globo começa com o molde antigo e só depois muda para o novo que
+     * criamos, corrija isso." O molde antigo era ESTE canvas: a espiral de terra
+     * firme de `globeDots.ts` num disco do tamanho da caixa, com oceano, aro,
+     * halo e marca d'água em CSS. Ele pintava sozinho até o 3D montar (depois do
+     * LCP no desktop, depois de um gesto no celular), e a passagem para o
+     * planeta de partículas trocava forma, tamanho, aro e marca de uma vez.
+     *
+     * Agora o 2D desenha O MESMO planeta que o 3D: a mesma nuvem (`planeta.ts`,
+     * subamostrada no desktop), a mesma projeção ortográfica com o MESMO raio
+     * (`K · escala · R`, ver `PLANETA_K`), a mesma cor de repouso do shader do
+     * campo (`glslGlobo.globoRepouso`, aqui pré-calculada por ponto), a mesma
+     * queda de profundidade (o lado de trás a 28%), o mesmo pulso dos sete países
+     * e o mesmo esmaecimento na borda do canvas. A mistura é aditiva
+     * (`lighter`), como no 3D. O crossfade de 600 ms passa a ser um ponto
+     * ficando mais nítido e mais denso — e nada mais.
+     *
+     * O CUSTO: no desktop um ponto a cada `PASSO_2D` (15 mil de 30 mil), em
+     * baldes de cor × alfa (um `fill` por balde), e só enquanto o 3D não está
+     * pronto — medido no dev a 1528×732: 6,8 ms por quadro em média, 20 ms no
+     * pior. No celular os 9 mil, parados até o primeiro gesto.
      */
-    function trama(cy: number, sy: number, cp: number, sp: number) {
+    function particulas(
+      cy: number,
+      sy: number,
+      cp: number,
+      sp: number,
+      front: number,
+      crista: number,
+    ) {
       const g = geo.current!;
-      const R = g.raio;
-
-      /** Uma espiral de mar, girada e projetada, num `fill` só. */
-      const tece = (pts: Float32Array, total: number, alfa: number) => {
-        ctx!.beginPath();
-        for (let i = 0; i < total; i += g.salto) {
-          const x = pts[i * 3];
-          const y = pts[i * 3 + 1];
-          const z = pts[i * 3 + 2];
-          const x1 = cy * x + sy * z;
-          const z1 = -sy * x + cy * z;
-          const y2 = cp * y - sp * z1;
-          const z2 = sp * y + cp * z1;
-          if (z2 <= 0.06) continue;
-          const r = 1.15 * (0.52 + 0.48 * z2) * grao;
-          const sx = R + x1 * R;
-          const sv = R - y2 * R;
-          ctx!.moveTo(sx + r, sv);
-          ctx!.arc(sx, sv, r, 0, TAU);
-        }
-        ctx!.globalAlpha = alfa * g.ganho * veu2d;
-        ctx!.fillStyle = LARANJA;
-        ctx!.fill();
-      };
-
-      /* 0,07 e não 0,10: a 0,10 a trama disputava com os continentes, que são
-         do MESMO laranja — o mar lia como terra rala. Ela tem de estar lá
-         quando se procura e sumir quando se lê o mapa. */
-      tece(mar(), MAR_PONTOS, 0.07);
-
-      /* A SEGUNDA TRAMA, que entra com o zoom. A 1,35× os 900 pontos do mar se
-         espalham por 1,82 vez a área e o oceano fica RALO — aproximar estava
-         tirando textura em vez de dar, que é o oposto do que um mapa faz. A
-         espiral fina
-         tem 1.800 pontos próprios (não é um adensamento da primeira: são dois
-         sorteios de Fibonacci independentes, o mesmo truque da segunda nuvem da
-         Europa) e entra pelo `revela`, nascendo invisível. A 1,8× o mar volta a
-         ter a densidade de tela que tem em repouso. */
-      if (revela > 0.01) tece(marFino(), MAR_FINO_PONTOS, 0.07 * revela);
+      /* A JANELA É A CAIXA INTEIRA, fixa (acabamento P6). Ela acompanhava o
+         raio do quadro, e no voo — a escala muda a cada quadro — isso
+         realocava o `ImageData` e o acumulador (até 9,5 MB) a CADA quadro: o
+         voo custava o dobro do pouso. Com as linhas sujas do rasterizador o
+         vazio da caixa não custa conversão, e a janela não muda mais. */
+      const janela = janelaDoPlaneta(g.raio, g.raio, g.dpr, canvas!.width);
+      if (!acumula.img || acumula.img.width !== janela.lado) {
+        acumula.img = ctx!.createImageData(janela.lado, janela.lado);
+        acumula.soma = new Float32Array(janela.lado * janela.lado * 3);
+        ultimoRaster.chave = "";
+      }
+      const foco1 =
+        PAISES_CAMPO.indexOf((lista[ativo.current] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
+      const chave = `${cy},${sy},${cp},${sp},${rp},${front},${crista},${foco1},${janela.x0}`;
+      if (
+        chave === ultimoRaster.chave &&
+        palco.tempo >= ultimoRaster.tempo &&
+        palco.tempo - ultimoRaster.tempo < 0.05
+      ) {
+        ctx!.putImageData(acumula.img, janela.x0, janela.x0);
+        return;
+      }
+      ultimoRaster.chave = chave;
+      ultimoRaster.tempo = palco.tempo;
+      rasterizaPlaneta(
+        {
+          planeta,
+          cy,
+          sy,
+          cp,
+          sp,
+          R: g.raio,
+          rp,
+          dpr: g.dpr,
+          escala,
+          tempo: palco.tempo,
+          foco1,
+          expoAlfa,
+          somaLinear,
+          ganho: g.ganho,
+          front,
+          crista,
+        },
+        janela,
+        acumula.soma,
+        acumula.img.data,
+      );
+      ctx!.putImageData(acumula.img, janela.x0, janela.x0);
     }
 
     /**
@@ -1912,65 +1662,35 @@ export function HeroGlobe({
       const sp = Math.sin(pitch);
       const atual = ativo.current;
 
-      /* O 3D ASSUMIU O PLANETA? Então o 2D para de pintar OS 5.458 PONTOS DE
-         TERRA (etapa 1) e, desde a etapa 3, também A REDE, O RASTRO e A
-         BOLINHA. A mesma imagem desenhada duas vezes é o dobro do custo e, nos
-         600 ms do crossfade, um engrossamento de cada traço.
-
-         O QUE FICA, e fica de propósito: a GRADE e a TRAMA DO MAR — elas não
-         estão em etapa nenhuma do plano, custam 16 `stroke` e um `fill`, e
-         compõem por baixo dos pontos 3D exatamente como sempre fizeram (o
-         canvas 2D está debaixo do 3D, e lá a esfera só escreve cor onde a
-         atmosfera acende). E o ANEL DE ALVO e o PULSO do pino, que são da
-         câmera e não do terreno, junto com os PINOS e os RÓTULOS, que são DOM
-         (etapa 4 só muda quem os posiciona). */
+      /* O 3D ASSUMIU O PLANETA? Então o 2D para de pintar as partículas, a
+         rede, o rastro e a bolinha: a mesma imagem desenhada duas vezes é o
+         dobro do custo e, nos 600 ms do crossfade, um engrossamento de cada
+         ponto. Os PINOS e os RÓTULOS, que são DOM, continuam com quem estiver
+         no comando (o 3D os posiciona quando está de pé). */
       planeta2d = !palco.pronto;
-      /* O planeta 2D cede lugar à cidade (ver `veu2d`). */
-      veu2d = palco.sp.ativo ? 1 - palco.sp.mapa : 1;
-
-      /* -------------------------------------------------- a matriz do zoom
-
-         A ÂNCORA É O CENTRO DA CAIXA. A conta é a de sempre — escalar por Z em
-         torno de `a` é `p' = Z·p + (a − Z·a)`, logo a matriz do contexto é a
-         escala do dpr multiplicada por Z com a translação `a·(1 − Z)` —, e o
-         MESMO par (`escala`, `ancX/ancY`) vai para o `translate3d` dos pinos e
-         do limbo, no fim desta função. Uma conta, três camadas: é isso que
-         impede os pinos de descolarem do planeta.
-
-         Até ontem `a` era o PINO da vez, porque o giro chegava depois da escala
-         e era preciso prometer que o pino ficaria parado durante a descida.
-         Agora a câmera já centraliza o ponto de interesse: o meio do disco É o
-         ponto focado, e ancorar nele é a mesma promessa escrita em duas linhas
-         em vez de dez.
-
-         A translação é arredondada a 0,1px de CSS: é a mesma régua do
-         `translate3d` dos pinos (e é por isso que as duas camadas não podem
-         arredondar diferente), e segura o tremor de subpixel que uma matriz
-         recalculada 60 vezes por segundo produziria na borda dos pontos. */
-      if (esc > 1.0005) {
-        escala = esc;
-        ancX = Math.round(R * (1 - escala) * 10) / 10;
-        ancY = ancX;
-        fio = 1 / escala;
-        grao = Math.pow(escala, -0.4);
-        revela = Math.min(1, (escala - 1) / (ZOOM_DETALHE - 1));
-      } else {
-        escala = 1;
-        ancX = 0;
-        ancY = 0;
-        fio = 1;
-        grao = 1;
-        revela = 0;
+      /* O CANVAS ASSUME O LUGAR DA IMAGEM do servidor (`.globe-foto`) no
+         mesmo quadro em que pinta pela primeira vez: o atributo esconde a
+         imagem por CSS, e os dois mudam no MESMO paint — nem um quadro com os
+         dois planetas somados, nem um quadro sem nenhum. */
+      const camada = box!.parentElement;
+      if (planeta2d && camada && !camada.hasAttribute("data-pintou")) {
+        camada.setAttribute("data-pintou", "");
       }
 
-      /* A ONDA: o front em px da caixa (lado = 2R), do pé ao topo. A grade e a
-         rede obedecem à mesma régua, por recorte — é um `clip` retangular por
-         quadro, mais barato que decidir ponto a ponto onde elas entram, e o
-         resultado é o mesmo: nada existe acima do front. */
+      /* A ESCALA não é mais uma matriz do contexto: ela entra no RAIO do
+         planeta (`K · escala · R`), que é a mesma conta da câmera ortográfica
+         do 3D com `zoom = escala · K`. Sem vigia e sem recorte — o planeta de
+         partículas é uma esfera inteira dentro da caixa, com halo e feixes. */
+      escala = esc > 1.0005 ? esc : 1;
+      rp = R * kPlaneta * escala;
+      revela = Math.min(1, (escala - 1) / (ZOOM_DETALHE - 1));
+
+      /* A ONDA: o front em px da caixa (lado = 2R), do pé ao topo. A rede
+         obedece à mesma régua por recorte; as partículas, ponto a ponto. */
       const p = progresso();
       const ondando = p < 1;
       const front = ondando ? (1 - curva(p)) * g.lado : 0;
-      const crista = ONDA_BANDA * g.lado;
+      const crista = ondando ? ONDA_BANDA * g.lado : 0;
 
       /** Recorta tudo acima do front enquanto a onda sobe. */
       const sob = (pinta: () => void) => {
@@ -1986,162 +1706,14 @@ export function HeroGlobe({
         ctx!.restore();
       };
 
-      /* ------------------------------------------------------------- a vigia
-
-         Limpa na régua do dpr (a caixa inteira) e só DEPOIS recorta e amplia:
-         com a matriz do zoom de pé, `clearRect(0,0,lado,lado)` deixaria de
-         cobrir o canvas e sobrariam rastros nos cantos.
-
-         O RECORTE É CIRCULAR E VEM ANTES DA MATRIZ. O `clip()` guarda a região
-         no espaço do DISPOSITIVO, então a matriz aplicada depois amplia o que
-         se pinta mas não a vigia — que é precisamente o pedido: o disco não
-         muda de tamanho, o conteúdo dentro dele é que cresce. Se o recorte
-         viesse depois, ele escalaria junto e deixaria de recortar.
-
-         Antes de 17/10 o canvas era um quadrado sem recorte, e isso funcionava
-         porque a queda de alfa no limbo apagava os pontos antes da borda. Com o
-         voo o terreno chega AMPLIADO até a aresta da caixa — e chega SEMPRE,
-         porque a câmera nunca volta a 1× depois da entrada —, e sem a vigia o
-         planeta leria como um recorte quadrado em vez de uma esfera. */
       ctx!.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
       ctx!.clearRect(0, 0, g.lado, g.lado);
-      ctx!.save();
-      ctx!.beginPath();
-      ctx!.arc(R, R, R, 0, TAU);
-      ctx!.clip();
-      if (escala !== 1) {
-        ctx!.setTransform(
-          g.dpr * escala,
-          0,
-          0,
-          g.dpr * escala,
-          g.dpr * ancX,
-          g.dpr * ancY,
-        );
+
+      if (planeta2d) {
+        particulas(cy, sy, cp, sp, front, crista);
+        /* A rede POR CIMA das partículas, como no 3D. */
+        sob(() => malha(cy, sy, cp, sp));
       }
-
-      /* Zerado, nem se desenha: no fundo do mergulho seriam 16 `stroke` e 2.700
-         arcos para somar nada. */
-      if (veu2d > 0.004) {
-        sob(() => grade(cy, sy, cp, sp));
-        sob(() => trama(cy, sy, cp, sp));
-      }
-
-      let n = 0;
-      let usados = 0;
-
-      /* Com o 3D no comando a varredura não acontece: `total` é zero, `n` fica
-         zero e o laço dos baldes, logo abaixo, roda as suas dez voltas vazias
-         sem um `beginPath`. É um `if` escrito como limite em vez de como
-         desvio — o corpo do laço continua sendo o único lugar que sabe projetar
-         um ponto da nuvem, e não há caminho alternativo para ele divergir. */
-      const total = planeta2d ? GLOBE_COUNT + GLOBE_EU_COUNT : 0;
-
-      for (let i = 0; i < total; i += g.salto) {
-        const x = dados.bx[i];
-        const y = dados.by[i];
-        const z = dados.bz[i];
-        const x1 = cy * x + sy * z;
-        const z1 = -sy * x + cy * z;
-        const y2 = cp * y - sp * z1;
-        const z2 = sp * y + cp * z1;
-        if (z2 <= 0.02) continue;
-
-        let lit = (-0.55 * x1 + 0.62 * y2 + 0.56 * z2) * 0.55 + 0.45;
-        lit = lit < 0 ? 0 : lit > 1 ? 1 : lit;
-
-        /* VOLUME (pedido do dono, 15/10). `z2` É o cosseno do ângulo ao centro
-           do disco — o ponto é unitário —, então este fator vale 1 no meio da
-           bola e 0,62 no limbo, e multiplica ALFA e RAIO. É o que separa uma
-           esfera de um adesivo: no limbo os pontos se amontoam pelo
-           encurtamento da projeção, e sem a queda eles ficariam MAIS densos do
-           que o centro, não menos.
-           O 0,62 de piso (e não 0,55) é compensação medida: o fator médio sobre
-           o disco é 0,87, então ele tira ~13% de brilho do planeta inteiro — a
-           rampa de alfa logo abaixo devolve esses 13% no termo da luz. */
-        const vol = 0.62 + 0.38 * z2;
-        /* REALCE DE ESTÚDIO: no quadrante que a luz de cima-à-esquerda pega, o
-           ponto sobe um degrau de brilho e ganha raio. É um `if` por ponto, e
-           não um expoente — a 5.102 pontos a 60 fps, a diferença é medida. */
-        const realce = lit > 0.74 ? (lit - 0.74) * 1.4 : 0;
-
-        const t = dados.tingimento[i];
-        let balde: number;
-        if (t > 0.02) {
-          /* Os sete países: creme, e o da vez com meio passo a mais. A queda
-             até o limbo é mais branda aqui (0,75–1,0 contra 0,62–1,0): são
-             eles que carregam a informação da tela, e a Europa inteira, que
-             mora a 0,85 de `z2`, não pode perder o degrau que o dono pediu. */
-          const s = t * (dados.pais[i] === atual ? 1.6 : 1) * (0.75 + 0.25 * z2);
-          balde = 7 + (s >= 1.2 ? 2 : s >= 0.6 ? 1 : 0);
-        } else {
-          /* Queda do alfa até o limbo: é o que evita a linha dura na borda. */
-          const u = z2 >= 0.18 ? 1 : z2 / 0.18;
-          const alfa =
-            (0.06 + 0.32 * lit + 0.1 * realce + dados.ac[i]) *
-            (u * u * (3 - 2 * u)) *
-            vol;
-          balde = (alfa * 13.04) | 0;
-          if (balde > 5) balde = 5;
-          /* A costa só vira laranja claro onde há luz: um fio claro no lado da
-             sombra desenharia um litoral que o sol não está mostrando. */
-          if (dados.ac[i] > 0 && balde >= 4) balde = 6;
-        }
-
-        const py = R - y2 * R;
-        if (ondando) {
-          /* Acima do front o ponto ainda não acendeu — e some inteiro, não pela
-             metade: é a diferença entre uma onda e uma cortina recortando
-             pontos no meio. Na crista ele vale 1,8× (balde + BALDES). */
-          if (py < front) continue;
-          if (py < front + crista) balde += BALDES;
-        }
-
-        trab.x[n] = R + x1 * R;
-        trab.y[n] = py;
-        /* Os países ganham 18% de raio além do alfa: é o que faz os sete
-           acesos ficarem legíveis contra uma terra que agora é toda laranja.
-           O `vol` entra também aqui: o ponto do limbo não é só mais fraco, é
-           MENOR — e é esse par que dá a curvatura. */
-        trab.r[n] =
-          dados.rb[i] *
-          (0.72 + 0.4 * lit + 0.12 * realce) *
-          vol *
-          (balde % BALDES >= 7 ? 1.18 : 1) *
-          /* `grao` é 1 enquanto a escala é 1: um multiplicador por ponto, e é o que
-             faz a aproximação REVELAR a nuvem em vez de só ampliá-la. */
-          grao;
-        trab.b[n] = balde;
-        usados |= 1 << balde;
-        n += 1;
-      }
-
-      /* Um `beginPath` + um `fill` por balde: dez chamadas de pintura por
-         quadro, não uma por ponto. */
-      /* Dez baldes fora da onda; vinte enquanto ela sobe — os dez de cima são
-         os MESMOS dez com o alfa da crista, e por isso a onda não acrescenta
-         cor nenhuma ao planeta, só luz. Quase todos ficam vazios em cada
-         quadro, e o `usados` os pula sem custo. */
-      const topo = ondando ? BALDES * 2 : BALDES;
-      for (let b = 0; b < topo; b += 1) {
-        if (!(usados & (1 << b))) continue;
-        ctx!.beginPath();
-        for (let k = 0; k < n; k += 1) {
-          if (trab.b[k] !== b) continue;
-          const r = trab.r[k];
-          ctx!.moveTo(trab.x[k] + r, trab.y[k]);
-          ctx!.arc(trab.x[k], trab.y[k], r, 0, TAU);
-        }
-        const base = b % BALDES;
-        const alfa = ALFA[base] * g.ganho * (b >= BALDES ? ONDA_BRILHO : 1);
-        ctx!.globalAlpha = alfa > 1 ? 1 : alfa;
-        ctx!.fillStyle = COR[base];
-        ctx!.fill();
-      }
-
-      /* A rede POR CIMA da terra: embaixo de 5.102 pontos de laranja ela
-         desaparece, e ligar as quatro capitais é o que a imagem tem a dizer. */
-      sob(() => malha(cy, sy, cp, sp));
       ctx!.globalAlpha = 1;
 
       /* Os pinos: `transform` com o DESLOCAMENTO a partir da posição de
@@ -2190,14 +1762,11 @@ export function HeroGlobe({
              da bola. */
           const borda = (z2 - 0.05) / 0.25;
           const visivel = z2 <= 0 ? 0 : borda >= 1 ? 1 : borda <= 0 ? 0 : borda;
-          /* O px/py do pino no planeta, antes do zoom — e depois dele, que é a
-             MESMA conta da matriz do canvas (`a·(1−Z) + Z·p`, com `a` no centro
-             da caixa). Uma conta, duas camadas: é só por isso que os pinos não
-             descolam do planeta. */
-          const px = R + x1 * R;
-          const py2 = R - y2 * R;
-          const pxz = ancX + escala * px;
-          const pyz = ancY + escala * py2;
+          /* O pino no RAIO DO PLANETA (`rp`), que é a mesma conta da câmera do
+             3D: uma conta, dois pintores — é só por isso que os pinos não
+             descolam das partículas, nem saltam quando o 3D assume. */
+          const pxz = R + x1 * rp;
+          const pyz = R - y2 * rp;
 
           /* A VIGIA VALE PARA O DOM TAMBÉM. O canvas corta o que sai do
              círculo; o HTML não é cortado por nada, e no zoom os pinos longe do
@@ -2238,9 +1807,18 @@ export function HeroGlobe({
           /* As MESMAS duas opacidades da cena 3D (ver `PISO_PONTO` lá): o
              ponto fica, o rótulo é que se retira. Os dois caminhos têm de
              escrever o mesmo número, ou a troca entre eles seria um salto. */
-          const texto = chegou * (rotulos + (1 - rotulos) * focos[j]);
+          /* SÓ O RÓTULO DO PAÍS DA VEZ é legível (rodada 3, item 4): os
+             vizinhos ficam no ponto, em qualquer fase — sete caixas de texto
+             acesas no repouso e na volta do mergulho eram ruído em cima do
+             planeta. `rotulos` segue indo à cena (a volta do mergulho ainda o
+             usa para o país focado), mas não acende mais os outros seis. */
+          const texto = chegou * focos[j];
+          /* E A MESMA QUEDA DE VOLUME do 3D (`0,62 + 0,38·z₂`, no tamanho do
+             ponto e na opacidade): sem ela o pino mudaria de peso no crossfade. */
+          const vol = 0.62 + 0.38 * Math.max(0, z2);
           const efetiva =
-            Math.min(visivel, naVigia) * Math.max(chegou, PISO_PONTO_2D);
+            Math.min(visivel, naVigia) * Math.max(chegou, PISO_PONTO_2D) * vol;
+          el.style.setProperty("--pino-vol", vol.toFixed(3));
           el.hidden = efetiva <= 0.004;
           el.style.opacity = efetiva >= 0.999 ? "" : efetiva.toFixed(3);
           el.style.setProperty(
@@ -2267,22 +1845,8 @@ export function HeroGlobe({
 
           if (z2 <= 0) continue;
 
-          /* O ANEL DE ALVO: nasce com 4px, CRESCE com a escala e ASSENTA em
-             22px de tela. É o que o Maps põe no ponto que você escolheu, e aqui
-             ele marca a cidade que a câmera está afirmando — ele passa de pino
-             em pino junto com o `focos`, e é por ele que se LÊ a chegada.
-             Raio e espessura em px de TELA (daí o `fio`): o alvo é da câmera,
-             não do planeta, e não cresce junto com o terreno. */
-          if (revela > 0.002 && focos[j] > 0.01) {
-            ctx!.beginPath();
-            ctx!.arc(px, py2, (4 + (ZOOM_ANEL - 4) * revela) * fio, 0, TAU);
-            ctx!.globalAlpha =
-              0.3 * focos[j] * Math.min(1, revela * 2.5) * g.ganho;
-            ctx!.strokeStyle = LARANJA;
-            ctx!.lineWidth = 1.25 * fio;
-            ctx!.stroke();
-            ctx!.globalAlpha = 1;
-          }
+          /* O ANEL DE ALVO do pouso saiu do 2D junto com o disco antigo: ele é
+             da câmera aproximada, e quem o desenha desde a etapa 4 é o 3D. */
 
           if (pulso < 0 || j !== atual) continue;
           /* Saída rápida e chegada mansa, a mesma leitura do resto do palco.
@@ -2290,109 +1854,13 @@ export function HeroGlobe({
              ou longe. */
           const e = 1 - (1 - pulso) * (1 - pulso) * (1 - pulso);
           ctx!.beginPath();
-          ctx!.arc(px, py2, (4 + 26 * e) * fio, 0, TAU);
+          ctx!.arc(pxz, pyz, 4 + 26 * e, 0, TAU);
           ctx!.globalAlpha = 0.5 * (1 - pulso) * g.ganho;
           ctx!.strokeStyle = LARANJA;
-          ctx!.lineWidth = 1.5 * fio;
+          ctx!.lineWidth = 1.5;
           ctx!.stroke();
           ctx!.globalAlpha = 1;
         }
-      }
-
-      /* ------------------------------------------- fecha a vigia e contorna
-
-         O `restore()` devolve a matriz do dpr e solta o recorte: tudo o que vem
-         abaixo é desenhado em coordenadas da CAIXA, não do zoom.
-
-         "CONTORNE TODO O GLOBO COM O ZOOM" (dono, 17/10). Com o terreno
-         ampliado encostando no corte, um `clip()` seco deixa serrilha na
-         circunferência — o recorte tem borda de um pixel e os pontos chegam
-         nela por dentro. O fio de 1,5px no laranja a 22% é o MESMO de
-         `.globe-air` (globals.css), que já desenha esta circunferência no HTML
-         do servidor; aqui ele é repintado POR CIMA, centrado em R − 0,75 para
-         cobrir exatamente a faixa do corte.
-         O alfa sobe com a ESCALA e não é constante, e isso é regra dura do
-         hero: enquanto a escala é 1 — os 2,2 s da entrada — o fio do CSS está
-         sozinho, e somar outro igual dobraria a borda para 39% e o primeiro
-         quadro deixaria de cair sobre o que o servidor pintou. Basta a escala
-         passar de 1,08× para ele estar cheio — e ela passa ainda no mergulho de
-         entrada, e só volta para perto de 1 no meio das pernas mais longas, que
-         é quando o limbo volta a aparecer e a borda pode ceder de novo ao fio
-         do CSS. */
-      ctx!.restore();
-      /* O RAIO DA BORDA, e não o do disco: o contorno é traçado no MEIO da
-         espessura, logo em `R − BORDA_FIO/2`. E essa subtração é o único raio
-         de `arc` em todo o arquivo que pode ficar NEGATIVO — era ela que punha
-         no console, uma vez por quadro desenhado,
-         `IndexSizeError: The radius provided (-0.25) is negative`.
-
-         A conta fica negativa quando a CAIXA É DEGENERADA, e ela existe: o
-         lado vem de `box.clientWidth` em `mede()`, o `clientWidth` é inteiro, e
-         `--globo` é `min(44vw, 100svh − 140px)` (`min(42vw, 100svh − 324px)`
-         entre 1024 e 1399) — uma janela muito baixa resolve a fórmula para 0 ou
-         1px. Com lado 1, R vale 0,5 e o raio da borda é −0,25 — o número que
-         apareceu no console; com lado 0, R é 0 e o raio é −0,75. Reproduzido a
-         1100×324, onde a caixa mede 0 e a chamada ia com −0,75; o −0,25 é a
-         MESMA conta com a caixa em 1px, que é o que uma janela de altura
-         fracionária (zoom de 125%, por exemplo) resolve.
-
-         O remédio é a CONDIÇÃO, não um `Math.max(0, …)` cego, e a diferença não
-         é de estilo: um raio preso em zero desenharia um ponto de 1,5px de fio
-         no canto superior esquerdo do disco, que é uma sujeira a mais e não a
-         ausência de uma borda. Um disco menor que o próprio fio NÃO TEM
-         circunferência para traçar — é isso que a linha abaixo diz, e é por
-         isso que ela mede o raio da borda e não o da caixa.
-
-         Os outros seis `arc` do arquivo são seguros por construção, e por isso
-         nenhum deles ganha guarda: os dois do planeta e o da trama são produtos
-         de fatores não negativos (`rb`, `vol`, `grao`, `lit` preso em [0,1]); o
-         da cauda é `(1,1 + 1,6·c)·c·fio` com `c` em (0,1]; os dois do pino são
-         `4 + k·x` com `x` ≥ 0 (`revela` preso em [0,1] e `pulso` já filtrado
-         acima); e o do recorte é o próprio R, que não é negativo nunca. */
-      const rBorda = R - BORDA_FIO / 2;
-      if (escala > 1.0005 && rBorda > 0) {
-        ctx!.beginPath();
-        ctx!.arc(R, R, rBorda, 0, TAU);
-        /* A circunferência fica — ela é a BORDA do disco, e a maquete também
-           precisa de uma —, mas cede metade do peso para a cidade: sobre o mapa
-           noturno o fio a 22% competia com as avenidas. */
-        ctx!.globalAlpha =
-          BORDA_ALFA *
-          Math.min(1, (escala - 1) * 12) *
-          g.ganho *
-          (0.5 + 0.5 * veu2d);
-        ctx!.strokeStyle = LARANJA;
-        ctx!.lineWidth = BORDA_FIO;
-        ctx!.stroke();
-        ctx!.globalAlpha = 1;
-      }
-
-      /* O LIMBO ACOMPANHA O PLANETA. Ele é o escurecimento dos últimos 6% do
-         raio — o que faz o disco ler como bola — e vive em CSS porque não
-         girava. Com o zoom ele ESCALA: precisa estar no mesmo espaço dos
-         pontos, ou o sombreado fica parado enquanto a terra corre por baixo,
-         que é o defeito clássico de um zoom de imagem. Recebe a MESMA matriz do
-         canvas, no compositor, de graça — e a partir de ~1,1× o seu aro escuro
-         sai de quadro, cortado pela vigia (`.globe-vigia`, em `hero.css`), que é
-         o que acontece no Maps quando se aproxima.
-         A MARCA da Wone não escala: ela é o fundo do planeta inteiro, e
-         aproximada seria um borrão de 83% do diâmetro cortado pela vigia. Em vez
-         de crescer, ela sai de cena com a escala — fica visível na entrada e no
-         meio das pernas longas, que é quando o planeta está inteiro na tela.
-         Nos dois casos é `transform`/`opacity`: nenhum quadro passa por layout. */
-      if (limbo.current) {
-        limbo.current.style.transform =
-          escala === 1
-            ? ""
-            : `translate3d(${ancX.toFixed(1)}px, ${ancY.toFixed(1)}px, 0) scale(${escala.toFixed(4)})`;
-      }
-      if (marca.current) {
-        /* 0,06 é o alfa que o CSS dá à marca: o inline tem de MULTIPLICAR esse
-           número, não substituí-lo — escrever `1 − revela` cru acenderia um
-           logotipo chapado no meio do planeta. String vazia devolve o controle
-           ao CSS, que é o estado de repouso. */
-        marca.current.style.opacity =
-          revela > 0.0005 ? (0.06 * (1 - revela)).toFixed(4) : "";
       }
 
       angulo.current = { yaw, pitch, escala };
@@ -2463,7 +1931,7 @@ export function HeroGlobe({
      * O MERGULHO É O MESMO EM TODA LARGURA desde 03/11. Até então, abaixo de
      * 1024 ele era mais curto e mais raso (etapa 6): a câmera parava em
      * `ZOOM_CIDADE` (405), a obliquidade tinha teto em `INCLINACAO_MAX` e
-     * `predios`, `logo`, `detalhe` e `fachada` eram zerados — o celular via a
+     * as camadas da cidade eram zeradas — o celular via a
      * cidade do alto e voltava, sem a torre nem o retrato. O dono abriu o site
      * no telefone e leu exatamente isso: "o globo não completa todas as
      * transições como está no navegador". A economia que o corte comprava
@@ -2528,12 +1996,6 @@ export function HeroGlobe({
       sp.y = q.y;
       sp.pontos = v.pontos;
       sp.mapa = v.mapa;
-      /* Prédios, marca, recorte de detalhe e o retrato da torre: em toda
-         largura, desde 03/11 (ver o cabeçalho desta função). */
-      sp.predios = v.predios;
-      sp.logo = v.logo;
-      sp.detalhe = v.detalhe;
-      sp.fachada = v.fachada;
       /* O PALCO da linha do tempo, que é o alvo do modo cinema. No celular
          não há cinema: lá o globo é um bloco em fluxo depois dos botões e
          não existe coluna ao lado para liberar — é a ÚNICA coisa do mergulho
@@ -2541,7 +2003,7 @@ export function HeroGlobe({
       sp.palco = celular ? 0 : e.palco;
     }
 
-    /** A bolinha em px da CAIXA, já com a matriz do zoom: é o que a medição lê. */
+    /** A bolinha em px da CAIXA, no raio do planeta: é o que a medição lê. */
     function projetaBola(
       cy: number,
       sy: number,
@@ -2554,8 +2016,8 @@ export function HeroGlobe({
       const y2 = cp * bolaBase[1] - sp * z1;
       const z2 = sp * bolaBase[1] + cp * z1;
       return {
-        x: ancX + escala * (R + x1 * R),
-        y: ancY + escala * (R - y2 * R),
+        x: R + x1 * rp,
+        y: R - y2 * rp,
         z: z2,
       };
     }
@@ -2815,6 +2277,11 @@ export function HeroGlobe({
       if (!box) return;
       /* Posição do cursor em relação ao CENTRO do disco, normalizada pelo raio
          e presa em −1..1: fora do disco o efeito satura em vez de crescer. */
+      /* O CURSOR vai para o contrato: é dele que a cena 3D tira o calor dos
+         pontos de terra (ver `uCursor` em `HeroGlobe3D`). */
+      palco.cursor[0] = ev.clientX - box.left;
+      palco.cursor[1] = ev.clientY - box.top;
+      palco.cursor[2] = 1;
       const nx = (ev.clientX - (box.left + box.width / 2)) / (box.width / 2);
       const ny = (ev.clientY - (box.top + box.height / 2)) / (box.height / 2);
       alvoYaw = Math.max(-1, Math.min(1, nx)) * CURSOR_YAW;
@@ -2826,6 +2293,7 @@ export function HeroGlobe({
       /* O realce do país sai junto com o ponteiro: um país aceso sem ninguém
          em cima dele é uma promessa de clique que não existe mais. */
       palco.hover = -1;
+      palco.cursor[2] = 0;
     };
     /* ----------------------------------------------- O PAÍS CLICÁVEL
 
@@ -2940,7 +2408,14 @@ export function HeroGlobe({
       const b = caixa.current?.getBoundingClientRect();
       if (!b) return null;
       const cine = palco.cineLado > 0;
-      const R = cine ? palco.cineLado / 2 : b.width / 2;
+      /* Fora do cinema, o RAIO DO PLANETA de partículas (`K · escala` da
+         meia caixa, com uma folga de 15% para o halo), não o da caixa: a caixa
+         agora sobra em volta do planeta para os feixes caberem, e o vazio dela
+         não é planeta para se agarrar. */
+      const kp = palco.leve ? PLANETA_K_LEVE : PLANETA_K;
+      const R = cine
+        ? palco.cineLado / 2
+        : Math.min(b.width / 2, (b.width / 2) * kp * 1.15 * escalaVista());
       const cx = cine ? palco.cineX : b.width / 2;
       const cy = cine ? palco.cineY : b.height / 2;
       const x = ev.clientX - b.left;
@@ -2996,7 +2471,10 @@ export function HeroGlobe({
          por pixel — o planeta ficaria mais escorregadio justamente no
          momento em que está maior e mais perto. A conta de Δyaw = Δx/(R·Z)
          continua idêntica; o que muda é de onde vem o R. */
-      const R = palco.cineLado > 0 ? palco.cineLado / 2 : b.width / 2;
+      const R =
+        palco.cineLado > 0
+          ? palco.cineLado / 2
+          : (b.width / 2) * (palco.leve ? PLANETA_K_LEVE : PLANETA_K);
       const Z = escalaVista();
       const dx = ev.clientX - xUlt;
       /* NO TOQUE SÓ O HORIZONTAL GIRA: o vertical é rolagem de página, e
@@ -3169,10 +2647,6 @@ export function HeroGlobe({
           sp.y = en.y;
           sp.pontos = v.pontos;
           sp.mapa = v.mapa;
-          sp.predios = v.predios;
-          sp.logo = v.logo;
-          sp.detalhe = v.detalhe;
-          sp.fachada = v.fachada;
         } else {
           sp.ativo = false;
         }
@@ -3210,7 +2684,27 @@ export function HeroGlobe({
            no meio da parada. */
         palco.sp.ativo = false;
         r.entrada += dt;
-        if (r.entrada <= ESPERA_MS) {
+        /* A PASSAGEM PARA O 3D ACONTECE COM O PLANETA EM REPOUSO (rodada 3,
+           item 2). O portão abre a cena 3D no fim da espera de 2,2 s — que era
+           também o instante em que o mergulho começava a aproximar a câmera:
+           o crossfade de 600 ms caía em plena aproximação, e o planeta parecia
+           CRESCER na troca de pintor. Agora a espera dura até o 3D assumir
+           (`pronto`, que já inclui o crossfade) mais `REPOUSO_3D_MS` parado; só
+           então a câmera desce, pela curva suave de sempre (`perna` parte com
+           velocidade zero). Sem WebGL (resultado conhecido) não há quem
+           esperar; e `ESPERA_3D_MS` é o teto, para um 3D que demore demais
+           nunca segurar o tour. */
+        if (palco.pronto && r.assentou < 0) r.assentou = r.entrada;
+        if (r.desce < 0) {
+          const fim =
+            webglConhecido() === false
+              ? ESPERA_MS
+              : r.assentou >= 0
+                ? Math.max(ESPERA_MS, r.assentou + REPOUSO_3D_MS)
+                : ESPERA_MS + ESPERA_3D_MS;
+          if (r.entrada > fim) r.desce = r.entrada;
+        }
+        if (r.desce < 0) {
           cam = centroProj;
           esc = 1;
           fase = "pouso";
@@ -3225,7 +2719,7 @@ export function HeroGlobe({
           const m = mergulho(
             centroProj,
             cidades[ativo.current] ?? centroProj,
-            r.entrada - ESPERA_MS,
+            r.entrada - r.desce,
             mergulhoMs,
           );
           cam = m.camera;
@@ -3337,7 +2831,15 @@ export function HeroGlobe({
          a página cede o espaço (cine), depois a câmera desce (mergulho). Com
          um sinal só, as duas coisas aconteciam no mesmo intervalo e nenhuma
          se lia. */
-      const alvoCine = palco.leve ? 0 : palco.sp.ativo ? palco.sp.palco : 0;
+      /* SEM WEBGL NÃO HÁ CINEMA (rodada 3, item 10): o mergulho é só do 3D,
+         e medido com o WebGL desligado o texto do hero sumia por 15 s para
+         mostrar o planeta 2D parado no pouso. */
+      const alvoCine =
+        palco.leve || webglConhecido() === false
+          ? 0
+          : palco.sp.ativo
+            ? palco.sp.palco
+            : 0;
       const passo = CINE_TAXA * dt;
       const cine =
         alvoCine > cineAtual.current
@@ -3392,14 +2894,17 @@ export function HeroGlobe({
       }
       /* OS RÓTULOS: saem no começo do voo, voltam depois do pouso. `suave` é o
          smoothstep de sempre, para a opacidade não ter canto nas pontas. */
-      const rp =
+      const rv =
         fase === "voo"
           ? 1 - Math.min(1, msFase / ROTULO_SAI_MS)
           : Math.min(
               1,
               Math.max(0, (msFase - ROTULO_ESPERA_MS) / ROTULO_VOLTA_MS),
             );
-      rotulos = rp * rp * (3 - 2 * rp);
+      /* NA ENTRADA, só o rótulo da cidade da vez (03/12): é o que o servidor
+         pintou e o que o 3D mostra quando assume — sete rótulos acesos na
+         espera eram mais um pedaço do "molde antigo" que trocava de uma vez. */
+      rotulos = relogio.current.mergulhou ? rv * rv * (3 - 2 * rv) : 0;
 
       /* O GESTO, por quadro: inércia curta e mola de volta a zero.
 
@@ -3567,65 +3072,39 @@ export function HeroGlobe({
           depois dos botões — lá não há pino nem rótulo (sete caixas de texto
           não cabem em 370px), e quem nomeia o país é a `StageStatus`. */}
       <div ref={caixa} className="hero-globo">
-        {/* Halo, oceano e atmosfera: CSS, pintados no servidor. É o que faz o
-            planeta existir antes de o JavaScript montar a nuvem — e é também
-            onde o custo deles é ZERO por quadro, que é o que permite ter os
-            três sem tocar nos 30 fps do laço. O halo vem primeiro porque mora
-            para FORA do disco (`inset: -28px`); o oceano o cobre no miolo. */}
-        <span className="globe-halo block" />
-        <span className="globe-sea absolute inset-0 block" />
-        <span className="globe-air absolute inset-0 block" />
+        {/* O BRILHO DO PLANETA, pintado pelo servidor (03/12).
 
-        {/* A MARCA ao fundo do planeta: o ícone da Wone, 46% do diâmetro, creme
-            a 6%, ENTRE o oceano e os pontos — pintada pelo servidor, como o
-            oceano. É o que termina de dar a cara: o planeta é da Wone, e isso
-            se lê antes de qualquer rótulo.
-            É MÁSCARA, não `<img>`: o PNG da marca é laranja chapado, e
-            `filter: brightness(0) invert(1)` devolvia um branco frio que, a 6%
-            sobre o preto, ficava CINZA ao lado de uma terra toda laranja. A
-            máscara usa só o alfa do arquivo e pinta o creme da marca por baixo
-            — a cor é exata e não depende de conta de filtro. O arquivo é o
-            MESMO que o cabeçalho já pede na primeira dobra, então o navegador
-            não faz pedido novo. A caixa é absoluta e tem proporção cravada:
-            CLS 0. */}
-        <span
-          ref={marca}
-          className="globe-mark absolute top-1/2 left-1/2 block aspect-[642/400] w-[46%] -translate-x-1/2 -translate-y-1/2"
-        />
+            Era aqui que moravam o halo, o oceano, o fio de atmosfera, a marca
+            d'água e o limbo — as camadas de CSS do disco escuro de antes, do
+            tamanho da caixa. Eram o "molde antigo" que o dono viu na entrada:
+            elas pintavam um planeta que o 3D depois trocava por outro, menor e
+            de partículas. Saíram todas. O que fica antes do JavaScript é só um
+            brilho radial muito discreto, do tamanho do planeta de partículas
+            no pouso, que não tem forma para "trocar" — o planeta pousa nele.
+            Sem imagem e sem texto: não é candidato a LCP. */}
+        <span aria-hidden className="globe-brilho" />
 
-        {/* A terra firme. Vazio e transparente até o primeiro quadro. */}
+        {/* O PLANETA DE PARTÍCULAS ANTES DA HIDRATAÇÃO (rodada 3, item 3): a
+            imagem estática do MESMO primeiro quadro do canvas, gerada por
+            `scripts/gerar-planeta.mjs` a partir do mesmo rasterizador. É
+            `border-image` e não fundo — é o que a tira da disputa de LCP (ver
+            `.globe-foto`). Sai no quadro em que o canvas pinta. */}
+        <span aria-hidden className="globe-foto" />
+
+        {/* O planeta de partículas no 2D (ver `particulas`): vazio e
+            transparente até o primeiro quadro, que é a hidratação. */}
         <canvas ref={tela} className="absolute inset-0 h-full w-full" />
 
         {/* O PLANETA EM 3D, etapa 1 (pedido do dono, 17/10).
 
-            LOGO DEPOIS do canvas 2D, e isto é a pilha de camadas do globo lida
-            de baixo para cima: halo, oceano, atmosfera, MARCA D'ÁGUA, pontos.
-            O 3D entra no mesmo degrau dos pontos — em cima da marca, debaixo do
-            limbo —, porque é a terra firme que ele substitui, e nada mais.
-            Para isso a esfera-base dele escreve só PROFUNDIDADE e nenhuma cor:
-            uma esfera opaca aqui apagaria a marca d'água, que é o elemento de
-            LCP da página (ver `HeroGlobe3D`).
+            LOGO DEPOIS do canvas 2D, no mesmo enquadramento e com a mesma nuvem:
+            durante os 600 ms do crossfade os dois pintam os mesmos pontos.
 
             Antes do portão abrir este nó não existe e o chunk não é baixado —
             `next/dynamic` adia o download até o componente RENDERIZAR. */}
         {mostra3d ? (
           <HeroGlobe3D key={leve ? "leve" : "cheio"} leve={leve} />
         ) : null}
-
-        {/* O LIMBO POR DENTRO: os últimos 6% do raio escurecem até 35% de
-            preto. Vem DEPOIS do canvas de propósito — é dos pontos que ele
-            precisa tirar peso, e é isso que faz o disco virar bola. Continua
-            CSS e continua custando zero por quadro fora do mergulho: ele não
-            gira, só ESCALA — e escalar é uma linha de `transform` no
-            compositor, não um gradiente radial redesenhado 30 vezes por
-            segundo.
-            A VIGIA em volta dele é o que torna isso possível: a 1,8× o aro
-            escuro do limbo cai fora do disco, e sem o recorte ele pintaria um
-            anel preto por cima da coluna de texto. É o mesmo círculo fixo que
-            corta o canvas, agora em CSS — uma vigia, dois materiais. */}
-        <span className="globe-vigia">
-          <span ref={limbo} className="globe-limbo block" />
-        </span>
 
         {/* Os pinos. Abaixo de `lg` não existem (globo atrás do aparelho).
             Na entrada eles aparecem DEPOIS da onda (700 ms), e só em
@@ -3648,6 +3127,7 @@ export function HeroGlobe({
                 sempre={EUROPEUS.has(pin.code)}
                 active={index === activeIndex}
                 animated={animated}
+                inicial={index === 0}
                 pinRef={(el) => {
                   alfinetes.current[index] = el;
                   /* A MESMA lista vai para a cena 3D: desde a etapa 4 é ela
@@ -3659,6 +3139,12 @@ export function HeroGlobe({
             );
           })}
         </div>
+
+        {/* AS BANDEIRAS EM ÓRBITA (h7-B): os sete países num anel inclinado em
+            volta do planeta, o da vez na frente e ligado ao ponto dele por um
+            fio de luz. Mora DENTRO da caixa para ler as mesmas coordenadas
+            (`cena.telaPinos`) e passar atrás do planeta por `z-index`. */}
+        <OrbitaBandeiras pins={pins} activeIndex={activeIndex} />
       </div>
 
       {/* O arco do país ativo até o aparelho. Montar é animar (`key`), e com
@@ -3683,65 +3169,6 @@ export function HeroGlobe({
   );
 }
 
-/* ----------------------------------------------------------- a trama do mar */
-
-/**
- * A TRAMA DO MAR (pedido do dono, 15/10: "uma trama de pontos de mar muito
- * fraca, para o disco ler inteiro e não só os continentes").
- *
- * É a MESMA espiral de Fibonacci da terra firme — `amostra()`, a função que o
- * gerador e o cliente já compartilham —, só que com 900 candidatos em vez de
- * 26 mil e sem máscara nenhuma: ela cobre a esfera inteira, oceano e
- * continente. Os pontos que caem em terra ficam debaixo dos 5.102 pontos
- * laranja, que são muito mais fortes, e somem.
- *
- * POR QUE NO CANVAS, e não em CSS como o halo e o limbo: a trama GIRA. Ela é a
- * única das três coisas novas do planeta que depende do ângulo — é dela que
- * vem a sensação de bola girando no meio do oceano vazio. Custa 900 pontos a
- * mais por quadro (+0,4 ms sobre 2,2), e eles entram num `fill` só.
- */
-const MAR_PONTOS = 900;
-
-/**
- * A SEGUNDA TRAMA, a do mergulho: 1.800 pontos próprios, numa espiral INDEPENDENTE
- * da primeira (o mesmo truque da segunda nuvem da Europa — dois sorteios de
- * Fibonacci se sobrepõem sem se alinhar, e o resultado lê como uma trama só,
- * mais densa).
- *
- * Ela existe porque a 1,8× os 900 pontos do mar se espalham por 3,24 vezes a
- * área e o oceano fica vazio: APROXIMAR ESTAVA TIRANDO TEXTURA. Com 2.700
- * pontos no total o mar volta a ter, na tela, a densidade que tem em repouso.
- * Só é montada quando o primeiro mergulho pede (`marFino()` é preguiçoso), e só
- * é desenhada enquanto `revela > 0`.
- */
-const MAR_FINO_PONTOS = 1800;
-
-let MAR: Float32Array | null = null;
-let MAR_FINO: Float32Array | null = null;
-
-/** Monta uma espiral de mar na base da projeção. */
-function tecelagem(total: number): Float32Array {
-  const out = new Float32Array(total * 3);
-  for (let i = 0; i < total; i += 1) {
-    const { lat, lon } = amostra(i, total);
-    const [x, y, z] = baseVector(lat, lon);
-    out[i * 3] = x;
-    out[i * 3 + 1] = y;
-    out[i * 3 + 2] = z;
-  }
-  return out;
-}
-
-function mar(): Float32Array {
-  return (MAR ??= tecelagem(MAR_PONTOS));
-}
-
-function marFino(): Float32Array {
-  return (MAR_FINO ??= tecelagem(MAR_FINO_PONTOS));
-}
-
-
-/**
 /**
  * O ESPIÃO do laço, em `window.__globo`: o custo por quadro e o ESTADO do voo,
  * para a medição no navegador poder provar o que o pedido manda conferir — a

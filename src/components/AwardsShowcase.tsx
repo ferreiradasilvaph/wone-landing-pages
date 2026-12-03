@@ -339,7 +339,7 @@ export function AwardsShowcase() {
           `self-end` na linha 1: é metade da centralização vertical da coluna de
           texto. Veja o cabeçalho do componente. */}
       <p
-        className="tnum max-w-full font-bold leading-[0.85] text-cream lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-end"
+        className="premio-numeral tnum max-w-full font-bold leading-[0.85] text-cream lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-end"
         style={{ fontSize: "clamp(5rem, 14vw, 11rem)", width: "4.2ch" }}
       >
         {item.tier}
@@ -355,7 +355,7 @@ export function AwardsShowcase() {
           sozinho abaixo dele, com sete colunas de nada à direita. Atravessando as
           três, a altura da seção volta a ser a da coluna mais alta e o palco se
           centra contra ela — é a mesma régua de antes, com uma linha a mais. */}
-      <div className="lg:col-span-7 lg:col-start-6 lg:row-span-3 lg:row-start-2 lg:self-center">
+      <div className="premio-cena relative lg:col-span-7 lg:col-start-6 lg:row-span-3 lg:row-start-2 lg:self-center">
         <div
           ref={stageRef}
           id={ID_PALCO}
@@ -374,7 +374,7 @@ export function AwardsShowcase() {
              página vem de `--secao-y` (128px em cima e embaixo a 1440) e o H2
              desta seção ocupa três linhas — 463 dos 1.204 são cabeçalho e
              respiro, antes de a vitrine começar. */
-          className="relative mx-auto aspect-square w-full max-w-[340px] sm:max-w-[440px] lg:max-w-[560px]"
+          className="premio-palco relative mx-auto aspect-square w-full max-w-[340px] sm:max-w-[440px] lg:max-w-[560px]"
         >
           {near ? (
             <AwardPlaque3D
@@ -431,7 +431,7 @@ export function AwardsShowcase() {
               a 4,8% do fundo do quadrado — 27px dos 560 a 1440. A fração vale em
               qualquer largura: a câmera é fixa e a caixa é quadrada, então a
               cena projeta sempre na mesma fração. */}
-          <span aria-hidden className="absolute inset-x-0 bottom-[4.8%] h-px bg-line-strong" />
+          <span aria-hidden className="premio-horizonte absolute inset-x-0 bottom-[4.8%] h-px" />
         </div>
       </div>
 
