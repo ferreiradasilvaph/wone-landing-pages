@@ -428,9 +428,17 @@ function HeroMiolo() {
             {/* `data-reserva-idioma`: na troca automática para o inglês (escolha
                 guardada) o lead encolhe uma linha no celular e empurrava o
                 palco — a altura antiga fica reservada (ver `i18n/index.tsx`). */}
+            {/* h7-D: o lead NASCE VISÍVEL, sem a entrada `ent-sobe`. Ele é o
+                LCP da home (o maior bloco de texto da primeira dobra), e o
+                Chrome não conta como pintado um nó com opacidade zero: com o
+                fade de 190 ms + 340 ms o LCP só era carimbado no fim da
+                animação, e o Lighthouse puxava para dentro dele todo o JS que
+                rodou até ali (4,16 s simulados contra 1,37 s de FCP). Visível
+                desde o primeiro quadro, o LCP cai no FCP. O título continua com
+                a escada dele (`ent-linha`, só transform). */}
             <p
               data-reserva-idioma
-              className="t-lead ent-sobe mt-6 max-w-[31rem] text-pretty [--ent-atraso:190ms] min-[1400px]:max-w-[26rem]"
+              className="t-lead mt-6 max-w-[31rem] text-pretty min-[1400px]:max-w-[26rem]"
             >
               {/* h7-C: os trechos ficam num `Fragment` com `key` do idioma.
                   Sem ela o React REAPROVEITAVA os nós de texto e só trocava o
@@ -439,8 +447,7 @@ function HeroMiolo() {
                   mas "joins the channel" subia 26 px dentro dele (0,036 de
                   CLS a 390, 0,023 a 768, 0,020 a 1280, medidos com
                   atribuição). Nós novos não são deslocamento. O `<p>` fica (é
-                  ele que leva a reserva e a entrada `ent-sobe`, que não
-                  reprisa). */}
+                  ele que leva a reserva de altura). */}
               <Fragment key={locale}>
                 {hero.lead.map((trecho, index) =>
                   typeof trecho === "string" ? (

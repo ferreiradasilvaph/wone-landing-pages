@@ -207,8 +207,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   // Mantém o atributo lang do documento alinhado ao idioma escolhido.
+  /* h7-D: só escreve quando MUDA. O `<html>` já nasce `pt-BR` do servidor, e
+     escrever o mesmo valor não é de graça: o Chrome invalida `:lang()` na
+     árvore inteira a cada escrita do atributo, e medido no perfil isso era um
+     recálculo de estilo de 264–336 ms (CPU 4×) logo depois da hidratação. */
   useEffect(() => {
-    document.documentElement.lang = locale === "pt" ? "pt-BR" : "en";
+    const lang = locale === "pt" ? "pt-BR" : "en";
+    if (document.documentElement.lang !== lang) document.documentElement.lang = lang;
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => writeLocale(next), []);
