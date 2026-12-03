@@ -2054,3 +2054,38 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
     will-change: auto;
   }
 }
+
+/* --------------------------------------------------------------------------
+   h7-D — AS SEÇÕES LONGE DA TELA NÃO ENTRAM NO LAYOUT.
+
+   Medido em produção: um layout da página inteira custa ~65 ms a CPU 1× no
+   desktop (3.800 elementos), e o HTML de 340 kB chega em pedaços — cada pedaço
+   paga um layout, e a CPU 4× do celular transformava isso em tarefas de 150 a
+   330 ms antes e logo depois do FCP. `content-visibility: auto` pula o estilo,
+   o layout e a pintura do que está longe da tela (o navegador volta a fazer
+   tudo quando a seção se aproxima, com meia tela de antecedência), e
+   `contain-intrinsic-size: auto` guarda a altura REAL depois da primeira vez
+   — o `AlturasDasSecoes` passa por cada uma depois do LCP, num momento de
+   ócio, para a página ter a altura certa antes de qualquer clique no menu.
+
+   SÓ ONDE É SEGURO, conferido elemento a elemento em 1528, 768 e 390 de
+   largura: a contenção de pintura recorta o que vaza da caixa e a de layout
+   vira o pai dos `position: fixed` de dentro. Ficam DE FORA o hero (o LCP),
+   "Como funciona" (o aparelho vaza da seção no xl), "Recursos" (o botão de
+   pular é `fixed`) e "Pagamentos" (o pino do país é `fixed`). Nas que
+   entraram nada vaza — o único nó fora da caixa é o campo-isca do formulário
+   da fila, que é invisível de propósito. */
+:is(
+    [data-section="premios-previa"],
+    [data-section="destaques"],
+    [data-section="analises"],
+    [data-section="seguranca"],
+    [data-section="premios"],
+    [data-section="faq"],
+    [data-section="fila-de-espera"]
+  ),
+body > footer,
+main + footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1000px;
+}
