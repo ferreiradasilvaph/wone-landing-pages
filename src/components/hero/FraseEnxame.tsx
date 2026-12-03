@@ -232,7 +232,9 @@ export function FraseEnxame({ frases, codigo }: { frases: readonly FrasePais[]; 
     const pedeQuadro = () => {
       if (!frame) frame = requestAnimationFrame(escreve);
     };
-    escreve();
+    /* h7-D: no próximo quadro, não na montagem — ler `scrollY` no meio da
+       hidratação forçava um recálculo de estilo síncrono (108 ms com CPU 4×). */
+    pedeQuadro();
     window.addEventListener("scroll", pedeQuadro, { passive: true });
     return () => {
       window.removeEventListener("scroll", pedeQuadro);

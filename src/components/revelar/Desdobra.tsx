@@ -58,7 +58,13 @@ export function Desdobra({ children }: { children: ReactNode }) {
       { rootMargin: "20% 0px" },
     );
     io.observe(el);
-    quadro();
+    /* h7-D: sem o `quadro()` imediato na montagem. Ele lia o retângulo do
+       painel no meio da hidratação, e o painel mora numa seção fora do layout
+       (`content-visibility`): a leitura obrigava estilo e layout síncronos da
+       seção inteira — 111 ms com CPU 4× no perfil. A página sempre abre no topo
+       (o porteiro do layout garante), longe daqui; o observador acima avisa com
+       20% de tela de antecedência, e o primeiro quadro sai antes de o painel
+       aparecer. */
     return () => {
       io.disconnect();
       cancelAnimationFrame(raf);

@@ -57,14 +57,30 @@ export function useContagem<T extends Element>(
   useEffect(() => {
     const node = ref.current;
     if (!node || armou.current) return;
-    armou.current = true;
-
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    /* Já à vista (ou acima dela): sem arme e sem movimento. Ver a nota 3. */
-    if (node.getBoundingClientRect().top < window.innerHeight) return;
+    if (typeof IntersectionObserver === "undefined") return;
 
-    setArmado(true);
-    setT(0);
+    /* h7-D: a posição vem da PRIMEIRA entrega de um observador, e não de um
+       `getBoundingClientRect()` na montagem. A leitura direta, no meio da
+       hidratação, obrigava estilo e layout síncronos — e, com as seções longe
+       da tela fora do layout (`content-visibility`), da seção inteira: 64 ms
+       com CPU 4× no perfil. O observador mede no ciclo de pintura, de graça.
+       Um retângulo vazio é o de um nó ainda não desenhado, ou seja longe da
+       tela — arma. O arme chega um quadro depois, com a seção fora de vista. */
+    const io = new IntersectionObserver(([entrada]) => {
+      io.disconnect();
+      if (!entrada || armou.current) return;
+      armou.current = true;
+      const r = entrada.boundingClientRect;
+      const vazio = r.width === 0 && r.height === 0;
+      const altura = entrada.rootBounds?.height ?? window.innerHeight;
+      /* Já à vista (ou acima dela): sem arme e sem movimento. Ver a nota 3. */
+      if (!vazio && r.top < altura) return;
+      setArmado(true);
+      setT(0);
+    });
+    io.observe(node);
+    return () => io.disconnect();
   }, [ref]);
 
   useEffect(() => {
