@@ -233,7 +233,15 @@ export type QuadroPlaneta = {
   ganho: number;
   /** Relógio da cena, em s (o sinal do aro). */
   tempo: number;
+  /**
+   * Quanto as costas creme cedem quando o traço vai POR CIMA das partículas
+   * (o globo híbrido): 1 = o traço sozinho. O 3D usa o mesmo número.
+   */
+  sobre?: number;
 };
+
+/** O fator das costas no globo híbrido (partículas + traço), 2D e 3D. */
+export const TRACO_SOBRE = 0.7;
 
 /* Projeções do quadro, reusadas: zero alocação por quadro. */
 let PX = new Float32Array(0);
@@ -299,6 +307,7 @@ function risca(c: Pincel, cor: string, alfa: number, fio: number) {
  */
 export function pintaPlaneta(c: Pincel, q: QuadroPlaneta) {
   const g = q.ganho;
+  const k = q.sobre ?? 1;
   c.lineCap = "round";
   c.lineJoin = "round";
 
@@ -317,10 +326,10 @@ export function pintaPlaneta(c: Pincel, q: QuadroPlaneta) {
   const ativo = indicePais(q.ativo);
 
   /* A face de trás, quase apagada: dá a espessura do globo sem disputar. */
-  if (traca(c, d, (i) => PZ[i] <= 0 || PZ[i + 1] <= 0)) risca(c, COR.creme, TRACO.costaTras.alfa * g, TRACO.costaTras.fio);
+  if (traca(c, d, (i) => PZ[i] <= 0 || PZ[i + 1] <= 0)) risca(c, COR.creme, TRACO.costaTras.alfa * g * k, TRACO.costaTras.fio);
   /* A frente, em creme. */
   if (traca(c, d, (i) => PZ[i] > 0 && PZ[i + 1] > 0 && d.pais[i] === 0)) {
-    risca(c, COR.creme, TRACO.costaFrente.alfa * g, TRACO.costaFrente.fio);
+    risca(c, COR.creme, TRACO.costaFrente.alfa * g * k, TRACO.costaFrente.fio * (k < 1 ? 0.9 : 1));
   }
   /* Os países atendidos, em âmbar. */
   if (traca(c, d, (i) => PZ[i] > 0 && PZ[i + 1] > 0 && d.pais[i] > 0 && d.pais[i] !== ativo)) {

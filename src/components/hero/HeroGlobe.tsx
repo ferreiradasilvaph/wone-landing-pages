@@ -9,6 +9,7 @@ import {
   CHEGOU_FORA,
   COSTA,
   entrega,
+  GAMA_SRGB,
   PAIS_NUCLEO,
   PULSO_MS,
   temWebGL,
@@ -58,7 +59,9 @@ import {
   type Estado,
   type Ponto,
 } from "./voo";
-import { pintaPlaneta } from "./tracos";
+import { dadosDoPlaneta, janelaDoPlaneta, rasterizaPlaneta } from "./planeta2d";
+import { PAISES_CAMPO } from "../field/formas";
+import { pintaPlaneta, TRACO_SOBRE } from "./tracos";
 
 /* --------------------------------------------------------------------------
    O GLOBO DO PALCO
@@ -483,9 +486,10 @@ const CLIQUE_SECO_MS = 300;
    "Os pontos acendem numa onda de BAIXO PARA CIMA e depois voltam ao brilho
    normal." É uma linha horizontal — o front — que sobe do pé do planeta (y =
    2R, a base da caixa) até o topo (y = 0) em 1,1 s, na MESMA curva da
-   coreografia do CSS. Abaixo dela o planeta já está pronto; acima dela ainda
-   não existe nada (L1: o traço é revelado por recorte, sem a crista de alfa
-   que as partículas tinham).
+   coreografia do CSS. Abaixo dela o planeta já está pronto, no brilho de
+   sempre; acima dela ainda não existe nada; e na faixa logo abaixo do front os
+   pontos valem 1,8× de alfa — é a crista, o que faz a onda ser onda e não uma
+   cortina subindo. O traço por cima é revelado pelo mesmo front, por recorte.
 
    Quem a arma é a classe `wone-entrando` do `<html>`, a mesma do CSS: com
    movimento reduzido ela não existe e o globo nasce no primeiro quadro completo,
@@ -499,6 +503,8 @@ const CLIQUE_SECO_MS = 300;
 
 /** Duração da travessia do front, em ms. Fecha com a escada do CSS (~1,2 s). */
 const ONDA_MS = 1100;
+/** Altura da crista, em fração do diâmetro. */
+const ONDA_BANDA = 0.12;
 
 /**
  * `cubic-bezier(0.2, 0.7, 0.2, 1)` resolvida em JavaScript — a MESMA curva que
@@ -1171,8 +1177,25 @@ export function HeroGlobe({
     /** Celular: a nuvem leve, dpr 1, sem pino. */
     const celular = modo === "celular";
 
+    /* O PLANETA DE PARTÍCULAS para o 2D: a MESMA nuvem do 3D (`planeta.ts`),
+       memorizada — a cena 3D, quando chegar, recebe esta e não gera outra. */
+    const planeta = dadosDoPlaneta(celular);
     /** O fator de raio do planeta na caixa (ver `PLANETA_K`). */
     const kPlaneta = celular ? PLANETA_K_LEVE : PLANETA_K;
+    /** A gama do alfa do 3D: com o compositor do desktop, 35% de 2,4. */
+    const expoAlfa = celular ? 1 : 1 + (GAMA_SRGB - 1) * 0.35;
+    /** O desktop soma a luz em linear, como o compositor do 3D (ver `CORES_2D_LIN`). */
+    const somaLinear = !celular;
+    /* O ACUMULADOR DE LUZ do desenho (ver `particulas`): refeito só quando a
+       janela muda de tamanho, zerado a cada quadro. */
+    const acumula: { img: ImageData | null; soma: Float32Array } = {
+      img: null,
+      soma: new Float32Array(0),
+    };
+    /* O ÚLTIMO QUADRO RASTERIZADO (acabamento P6, custo do 2D): com a câmera
+       PARADA a única coisa que anda é o pulso dos sete países — câmera igual
+       e menos de 50 ms de pulso: o quadro reusa a imagem que já está pronta. */
+    const ultimoRaster = { chave: "", tempo: -1 };
 
     const palco = cena();
     palco.codigos = lista;
@@ -1311,9 +1334,9 @@ export function HeroGlobe({
      * dela seria uma realocação por quadro — o caminho mais caro que existe num
      * canvas 2D. Então é um número por montagem do laço.
      */
-    /* L1: traço fino em dpr 1 num telefone de dpr 3 sai borrado; as linhas
-       custam por vértice, não por pixel, e o teto de 2 no celular é barato. */
-    const dpr = Math.min(window.devicePixelRatio || 1, celular ? 2 : 1.5);
+    /* No celular dpr 1: as partículas são rasterizadas pixel a pixel, e
+       agora o 2D VOA sem gesto (L1) — dpr 2 seria quatro vezes o custo. */
+    const dpr = celular ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
     function mede() {
       const lado = box!.clientWidth;
@@ -1551,15 +1574,78 @@ export function HeroGlobe({
     }
 
     /**
-     * O PLANETA EM TRAÇO NO CANVAS 2D (L1, "traço de luz").
+     * O PLANETA DE PARTÍCULAS NO CANVAS 2D (pedido do dono, 03/12).
      *
-     * O MESMO planeta que a imagem estática e a cena 3D desenham: as costas, o
-     * graticulado, o aro e o sinal de `tracos.ts`, na mesma projeção
-     * ortográfica e com o MESMO raio (`K · escala · R`, ver `PLANETA_K`). O
-     * crossfade de 600 ms para o 3D é um traço sobre o mesmo traço.
+     * O 2D desenha O MESMO planeta que o 3D: a mesma nuvem (`planeta.ts`,
+     * subamostrada no desktop), a mesma projeção ortográfica com o MESMO raio
+     * (`K · escala · R`, ver `PLANETA_K`), a mesma cor de repouso, a mesma
+     * queda de profundidade, o mesmo pulso dos sete países. A mistura é
+     * aditiva, como no 3D, e o crossfade de 600 ms é um ponto ficando mais
+     * nítido e mais denso.
+     */
+    function particulas(
+      cy: number,
+      sy: number,
+      cp: number,
+      sp: number,
+      front: number,
+      crista: number,
+    ) {
+      const g = geo.current!;
+      /* A JANELA É A CAIXA INTEIRA, fixa (acabamento P6): acompanhar o raio
+         realocava o `ImageData` a cada quadro do voo. */
+      const janela = janelaDoPlaneta(g.raio, g.raio, g.dpr, canvas!.width);
+      if (!acumula.img || acumula.img.width !== janela.lado) {
+        acumula.img = ctx!.createImageData(janela.lado, janela.lado);
+        acumula.soma = new Float32Array(janela.lado * janela.lado * 3);
+        ultimoRaster.chave = "";
+      }
+      const foco1 =
+        PAISES_CAMPO.indexOf((lista[ativo.current] ?? "") as (typeof PAISES_CAMPO)[number]) + 1;
+      const chave = `${cy},${sy},${cp},${sp},${rp},${front},${crista},${foco1},${janela.x0}`;
+      if (
+        chave === ultimoRaster.chave &&
+        palco.tempo >= ultimoRaster.tempo &&
+        palco.tempo - ultimoRaster.tempo < 0.05
+      ) {
+        ctx!.putImageData(acumula.img, janela.x0, janela.x0);
+        return;
+      }
+      ultimoRaster.chave = chave;
+      ultimoRaster.tempo = palco.tempo;
+      rasterizaPlaneta(
+        {
+          planeta,
+          cy,
+          sy,
+          cp,
+          sp,
+          R: g.raio,
+          rp,
+          dpr: g.dpr,
+          escala,
+          tempo: palco.tempo,
+          foco1,
+          expoAlfa,
+          somaLinear,
+          ganho: g.ganho,
+          front,
+          crista,
+        },
+        janela,
+        acumula.soma,
+        acumula.img.data,
+      );
+      ctx!.putImageData(acumula.img, janela.x0, janela.x0);
+    }
+
+    /**
+     * O TRAÇO DE LUZ POR CIMA DAS PARTÍCULAS (L1, globo híbrido).
      *
-     * O CUSTO: ~2.900 vértices projetados e oito `stroke` por quadro, e só
-     * enquanto o 3D não está pronto (no celular sem gesto, o tempo todo).
+     * As costas, o graticulado, os países, o aro e o sinal de `tracos.ts`, na
+     * mesma projeção e com o MESMO raio — e as costas creme um degrau abaixo
+     * (`TRACO_SOBRE`), para as partículas continuarem sendo o corpo do
+     * planeta. ~2.900 vértices projetados e oito `stroke` por quadro.
      */
     function tracos(cy: number, sy: number, cp: number, sp: number) {
       const g = geo.current!;
@@ -1573,6 +1659,7 @@ export function HeroGlobe({
         ativo: lista[ativo.current] ?? "",
         ganho: g.ganho,
         tempo: palco.tempo,
+        sobre: TRACO_SOBRE,
       });
     }
 
@@ -1618,10 +1705,12 @@ export function HeroGlobe({
       revela = Math.min(1, (escala - 1) / (ZOOM_DETALHE - 1));
 
       /* A ONDA: o front em px da caixa (lado = 2R), do pé ao topo. O traço
-         e a rede obedecem à mesma régua, por recorte. */
+         e a rede obedecem à mesma régua por recorte; as partículas, ponto a
+         ponto. */
       const p = progresso();
       const ondando = p < 1;
       const front = ondando ? (1 - curva(p)) * g.lado : 0;
+      const crista = ondando ? ONDA_BANDA * g.lado : 0;
 
       /** Recorta tudo acima do front enquanto a onda sobe. */
       const sob = (pinta: () => void) => {
@@ -1641,7 +1730,8 @@ export function HeroGlobe({
       ctx!.clearRect(0, 0, g.lado, g.lado);
 
       if (planeta2d) {
-        /* O planeta em traço e, por cima, a rede — a ordem do 3D. */
+        /* As partículas, o traço por cima e a rede — a ordem do 3D. */
+        particulas(cy, sy, cp, sp, front, crista);
         sob(() => {
           tracos(cy, sy, cp, sp);
           malha(cy, sy, cp, sp);
@@ -3027,8 +3117,8 @@ export function HeroGlobe({
             `.globe-foto`). Sai no quadro em que o canvas pinta. */}
         <span aria-hidden className="globe-foto" />
 
-        {/* O planeta em traço no 2D (ver `tracos`): vazio e transparente
-            até o primeiro quadro, que é a hidratação. */}
+        {/* O planeta híbrido no 2D (ver `particulas` e `tracos`): vazio e
+            transparente até o primeiro quadro, que é a hidratação. */}
         <canvas ref={tela} className="absolute inset-0 h-full w-full" />
 
         {/* O PLANETA EM 3D, etapa 1 (pedido do dono, 17/10).

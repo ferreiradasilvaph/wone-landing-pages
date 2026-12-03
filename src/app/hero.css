@@ -163,17 +163,18 @@
    O PLANETA ANTES DA HIDRATAÇÃO (rodada 3, item 3)
 
    O lugar do planeta nasce com uma IMAGEM do mesmo primeiro quadro que o
-   canvas 2D pinta — gerada por `scripts/gerar-planeta.mjs` com o MESMO pintor
-   de traço (`pintaPlaneta`, em `tracos.ts`), na mesma orientação e no mesmo
-   raio (`PLANETA_K`), do tamanho da caixa. Ela sai no quadro em que o canvas
-   pinta pela primeira vez (o laço põe `data-pintou` na caixa): a troca é de
-   um planeta pelo mesmo.
+   canvas 2D pinta — gerada por `scripts/gerar-planeta.mjs` com o MESMO
+   rasterizador de partículas (`planeta2d.ts`) e, por cima, o MESMO pintor de
+   traço (`pintaPlaneta`, em `tracos.ts`), na mesma orientação e no mesmo raio
+   (`PLANETA_K`), do tamanho da caixa. Ela sai no quadro em que o canvas pinta
+   pela primeira vez (o laço põe `data-pintou` na caixa): a troca é de um
+   planeta pelo mesmo.
 
    OPACA SOBRE PRETO, com `screen`: preto não soma nada, e o resto soma luz
    como o canvas aditivo.
 
-   L1: AVIF de ~10 kB no desktop, com WebP de reserva; WebP de ~17 kB no
-   celular (desenhado a 2×: traço fino em 1× sai borrado).
+   L1 (globo híbrido): AVIF de ~24 kB no desktop, com WebP de reserva; WebP
+   de ~10 kB no celular.
    CLS zero por construção: é um fundo de um nó absoluto, sem caixa própria.
 
    POR QUE `border-image` E NÃO `background-image`. Um fundo de CSS é
