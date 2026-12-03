@@ -11,9 +11,12 @@ type P = readonly [number, number];
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Polilinha → `d`. */
-export function linha(pts: readonly P[]) {
-  return pts.map(([x, y], i) => `${i ? "L" : "M"}${r1(x)} ${r1(y)}`).join("");
+/** Polilinha → `d`. `inteiro`: coordenadas sem casa decimal (o globo, que
+ *  nunca passa de 500 px na tela num `viewBox` de 500 — o décimo não aparece
+ *  e pesava no HTML). */
+export function linha(pts: readonly P[], inteiro = false) {
+  const r = inteiro ? Math.round : r1;
+  return pts.map(([x, y], i) => `${i ? "L" : "M"}${r(x)} ${r(y)}`).join("");
 }
 
 /**
@@ -122,24 +125,26 @@ export function naEsfera(pts: readonly P[], proj: Projecao, raio: number) {
       caneta = false;
       continue;
     }
-    d += `${caneta ? "L" : "M"}${r1(x * raio)} ${r1(y * raio)}`;
+    d += `${caneta ? "L" : "M"}${Math.round(x * raio)} ${Math.round(y * raio)}`;
     caneta = true;
   }
   return d;
 }
 
-/** Meridianos e paralelos de `passo` em `passo` graus. */
+/** Meridianos e paralelos de `passo` em `passo` graus. A amostra é de 8°
+ *  (era 4°): a 31rem a corda de 8° fica a menos de 1 px do círculo, e a
+ *  grade em metade dos pontos tirou ~3 kB comprimidos do HTML (L2, Parte D). */
 export function graticula(proj: Projecao, raio: number, passo = 20) {
   const linhas: string[] = [];
   for (let lon = -180; lon < 180; lon += passo) {
     const pts: P[] = [];
-    for (let lat = -80; lat <= 80; lat += 4) pts.push([lat, lon]);
+    for (let lat = -80; lat <= 80; lat += 8) pts.push([lat, lon]);
     const d = naEsfera(pts, proj, raio);
     if (d) linhas.push(d);
   }
   for (let lat = -60; lat <= 60; lat += passo) {
     const pts: P[] = [];
-    for (let lon = -180; lon <= 180; lon += 4) pts.push([lat, lon]);
+    for (let lon = -180; lon <= 180; lon += 8) pts.push([lat, lon]);
     const d = naEsfera(pts, proj, raio);
     if (d) linhas.push(d);
   }
@@ -162,7 +167,7 @@ export function rota(de: { lat: number; lon: number }, para: { lat: number; lon:
   const dot = Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
   const om = Math.acos(dot);
   const pts: P[] = [];
-  const N = 40;
+  const N = 24;
   for (let i = 0; i <= N; i += 1) {
     const t = i / N;
     const s = Math.sin(om) || 1;
@@ -177,7 +182,7 @@ export function rota(de: { lat: number; lon: number }, para: { lat: number; lon:
     const [px, py] = projeta(lat, lon, proj, alt);
     pts.push([px * raio, py * raio]);
   }
-  const d = linha(pts);
+  const d = linha(pts, true);
   const fim = pts[pts.length - 1];
   return { d, fim };
 }
