@@ -70,16 +70,16 @@ export function PaymentsSection() {
             caps
             lead={payments.lead}
             aside={
-              /* O GLOBO, na matéria do globo do hero (04/12): o planeta de
-                 partículas com o traço de luz (`GloboPagamentos`, canvas) e,
-                 por cima, as rotas de São Paulo até cada país em linha
-                 (`FioGlobo`); a do país da vez acende e o sinal corre por ela.
-                 No celular ele vem depois dos chips, menor e sem o cartão (os
-                 chips já dizem o país). */
+              /* O GLOBO DO HERO, aqui (04/12): o mesmo planeta de partículas
+                 com o traço de luz, girando até o país da vez, com as rotas de
+                 São Paulo em luz (`GloboPagamentos`, canvas). O SVG do
+                 `FioGlobo` guarda só o limbo, no HTML do servidor. No celular
+                 ele vem depois dos chips, menor e sem o cartão (os chips já
+                 dizem o país). */
               <div className="pag-globo-zona flex h-full items-center justify-center pt-6 lg:pt-0">
-                <div className="relative isolate aspect-square w-full max-w-[17rem] lg:max-w-[31rem]">
+                <div className="relative isolate aspect-square w-full max-w-[17rem] lg:max-w-[36rem]">
                   <GloboPagamentos codigo={codigos[foco.ativo] ?? ""} className="absolute inset-0 h-full w-full" />
-                  <FioGlobo codigos={codigos} ativo={foco.ativo} className="inset-0 h-full w-full" />
+                  <FioGlobo className="inset-0 h-full w-full" />
                   <div className="hidden lg:contents">
                     <PinoPais indice={foco.ativo} />
                   </div>

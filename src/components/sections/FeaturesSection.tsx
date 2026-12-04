@@ -8,9 +8,12 @@ import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
 import { Fade } from "@/components/revelar/Revelar";
 import { useOnScreen } from "@/lib/useOnScreen";
+import { saida, usePresaMedia, useTrilhoPreso } from "@/components/presa/CenaPresa";
 
 /** Quanto cada recurso fica no palco quando ninguém está mexendo. */
 const RODIZIO_MS = 6500;
+/** Fração do trilho preso gasta na ENTRADA (o palco encolhendo até o cartão). */
+const INTRO = 0.14;
 /** Arrasto mínimo, em px, para o palco passar de recurso no toque. */
 const ARRASTO_PX = 40;
 
@@ -39,6 +42,15 @@ const ARRASTO_PX = 40;
  * CLS ZERO: as dez cenas do palco estão TODAS no HTML do servidor, empilhadas
  * na mesma célula de grade (a altura é a da maior); a troca é só opacidade,
  * desfoque e `transform`.
+ *
+ * A CENA PRESA AO SCROLL (04/12, pedido do dono: "em recursos os cards devem
+ * aparecer com a mesma lógica que na sessão como funciona"). No desktop largo
+ * e alto, com movimento permitido (`QUERY_PRESA`, a mesma de "Como funciona"),
+ * a vitrine fica presa no alto e quem anda é a ROLAGEM: o palco começa
+ * ocupando a tela e encolhe até o cartão, as estações chegam de baixo,
+ * desfocadas, e os dez recursos avançam com o trilho — o trecho de fio até a
+ * próxima estação enche com a rolagem. Clicar numa estação ROLA até o trecho
+ * dela. Fora da consulta vale o rodízio de tempo, abaixo.
  *
  * O RODÍZIO anda sozinho a cada 6,5 s só com o palco à vista, aba na frente,
  * sem ponteiro em cima, sem foco dentro e sem movimento reduzido. O trecho de
@@ -76,12 +88,59 @@ export function FeaturesSection() {
     };
   }, []);
 
-  const pausado = sobre || focado || abaOculta || !aVista || reduzido;
+  /* A cena presa (ver o cabeçalho): o laço só lê a rolagem e escreve
+     `transform`/`filter`/`opacity` — zero layout por quadro além das duas
+     alturas lidas. */
+  const presa = usePresaMedia();
+  const presoRef = useRef<HTMLDivElement>(null);
+  const vitrineRef = useRef<HTMLDivElement>(null);
+  const ultimo = useRef(-1);
+  const cena = useTrilhoPreso(presoRef, presa, ({ p, vw, vh }) => {
+    const v = vitrineRef.current;
+    const pal = palcoRef.current;
+    const est = trilhoRef.current;
+    if (!v || !pal || !est) return;
+    const e = saida(p / INTRO);
+    const f = 1 - e;
+    /* A vitrine inteira cabe na janela, abaixo do cabeçalho fixo (64). */
+    const k = Math.min(1, (vh - 64 - 32) / v.offsetHeight);
+    v.style.transform = k < 0.999 ? `scale(${k.toFixed(4)})` : "";
+    const s0 = (Math.max(vw / pal.offsetWidth, vh / pal.offsetHeight) * 1.04) / k;
+    pal.style.transform = f > 0.001 ? `scale(${(1 + (s0 - 1) * f).toFixed(4)})` : "";
+    est.style.transform = f > 0.001 ? `translate3d(0, ${(f * 140).toFixed(1)}px, 0) scale(${(1 + f * 0.25).toFixed(3)})` : "";
+    est.style.filter = f > 0.001 ? `blur(${(f * 12).toFixed(1)}px)` : "";
+    est.style.opacity = e.toFixed(3);
+    const q = Math.max(0, (p - INTRO) / (1 - INTRO)) * n;
+    const passo = Math.min(n - 1, Math.floor(q));
+    v.style.setProperty("--rec-prog", Math.min(1, q - passo).toFixed(3));
+    if (passo !== ultimo.current) {
+      ultimo.current = passo;
+      setAtivo(passo);
+    }
+  });
+  /* A cena solta limpa o que escreveu (a mesma regra de "Como funciona"). */
+  useEffect(() => {
+    if (presa) return;
+    ultimo.current = -1;
+    vitrineRef.current?.style.removeProperty("transform");
+    vitrineRef.current?.style.removeProperty("--rec-prog");
+    palcoRef.current?.style.removeProperty("transform");
+    const est = trilhoRef.current;
+    if (est) for (const prop of ["transform", "filter", "opacity"]) est.style.removeProperty(prop);
+  }, [presa]);
+
+  const pausado = sobre || focado || abaOculta || !aVista || reduzido || presa;
   /* A demonstração da placa (`data-feat`, ver `leva2.css`) roda com o palco à
      vista; parar o rodízio (ponteiro, foco) é justamente o convite a olhá-la. */
   const demo = aVista && !abaOculta && !reduzido;
 
   const vai = useCallback((i: number) => setAtivo(((i % n) + n) % n), [n]);
+  /* Escolher um recurso: na cena presa ROLA até o trecho dele; fora, troca. */
+  const ir = (i: number) => {
+    const alvo = ((i % n) + n) % n;
+    if (presa) cena.irPara(INTRO + ((alvo + 0.5) / n) * (1 - INTRO));
+    else vai(alvo);
+  };
 
   useEffect(() => {
     if (pausado) return;
@@ -109,7 +168,7 @@ export function FeaturesSection() {
     else if (e.key === "End") i = n - 1;
     if (i < 0) return;
     e.preventDefault();
-    vai(i);
+    ir(i);
     abasRef.current[i]?.focus();
   };
 
@@ -126,7 +185,7 @@ export function FeaturesSection() {
     if (!a) return;
     const dx = e.clientX - a.x;
     if (Math.abs(dx) < ARRASTO_PX || Math.abs(dx) < Math.abs(e.clientY - a.y)) return;
-    vai(ativo + (dx < 0 ? 1 : -1));
+    ir(ativo + (dx < 0 ? 1 : -1));
   };
 
   const num = (i: number) => String(i + 1).padStart(2, "0");
@@ -136,8 +195,11 @@ export function FeaturesSection() {
     <Section anchor="recursos" luz="dir" className="overflow-x-clip">
       <SectionHead variant="C" id="recursos" kicker={features.kicker} title={features.title} lead={features.lead} />
 
-      <Fade className="mt-12 lg:mt-16">
+      <div ref={presoRef} className="rec-rolagem mt-12 lg:mt-16">
+      <div className="rec-quadro">
+      <Fade>
       <div
+        ref={vitrineRef}
         className="rec-vitrine"
         style={estilo}
         data-pausa={pausado ? "" : undefined}
@@ -170,7 +232,7 @@ export function FeaturesSection() {
                   aria-selected={on}
                   aria-controls="rec-palco"
                   tabIndex={on ? 0 : -1}
-                  onClick={() => vai(i)}
+                  onClick={() => ir(i)}
                   className="rec-estacao"
                   data-on={on ? "" : undefined}
                   data-antes={i < ativo ? "" : undefined}
@@ -198,8 +260,8 @@ export function FeaturesSection() {
           }}
           onKeyDown={(e) => {
             if (e.target !== e.currentTarget) return;
-            if (e.key === "ArrowRight") vai(ativo + 1);
-            else if (e.key === "ArrowLeft") vai(ativo - 1);
+            if (e.key === "ArrowRight") ir(ativo + 1);
+            else if (e.key === "ArrowLeft") ir(ativo - 1);
             else return;
             e.preventDefault();
           }}
@@ -244,10 +306,10 @@ export function FeaturesSection() {
               {ativo + 1} {ui.of} {n}
             </span>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => vai(ativo - 1)} aria-label={features.prev} className="rec-seta seta-prev">
+              <button type="button" onClick={() => ir(ativo - 1)} aria-label={features.prev} className="rec-seta seta-prev">
                 <ArrowLeft className="seta-interna h-4 w-4" />
               </button>
-              <button type="button" onClick={() => vai(ativo + 1)} aria-label={features.next} className="rec-seta seta-next">
+              <button type="button" onClick={() => ir(ativo + 1)} aria-label={features.next} className="rec-seta seta-next">
                 <ArrowRight className="seta-interna h-4 w-4" />
               </button>
             </div>
@@ -255,6 +317,8 @@ export function FeaturesSection() {
         </div>
       </div>
       </Fade>
+      </div>
+      </div>
     </Section>
   );
 }

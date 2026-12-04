@@ -2,33 +2,21 @@
 
 import { FlagMark } from "@/components/FlagMark";
 import { useContent } from "@/i18n";
-import { pontoPais } from "@/components/fio/figuras";
 
 /**
- * O CARTÃO DO PAÍS em foco, sobre o globo em linha de Pagamentos.
+ * O CARTÃO DO PAÍS em foco, no canto do globo de Pagamentos.
  *
- * Até a rodada L2 era um pino `fixed` na janela, reposicionado A CADA QUADRO
- * pela projeção que o campo de partículas publicava. O campo saiu; o globo
- * agora é um SVG parado (`FioGlobo`) e a posição do país é uma conta feita uma
- * vez (`pontoPais`), em % da caixa do globo — o cartão só muda quando o PAÍS
- * muda. Fio fino subindo do país e o cartão de vidro com país, moeda e
- * métodos — dados que já existem em `payments.table.countries`.
+ * Como no hero: o planeta gira até pôr o país da vez DE FRENTE, e o cartão
+ * fica parado no canto de baixo, à esquerda, sem cobrir o país. (Até 04/12 ele
+ * subia de um pino sobre o país num globo parado — e cobria o meio do planeta.)
+ * País, moeda e métodos: dados que já existem em `payments.table.countries`.
  */
 export function PinoPais({ indice }: { indice: number }) {
   const { payments } = useContent();
   const pais = payments.table.countries[indice];
   if (!pais) return null;
-  const p = pontoPais(pais.code);
-  /* O cartão abre para o lado de dentro do globo: país na metade direita,
-     cartão para a esquerda. */
-  const lado = p.px > 58 ? "pino-pais-esq" : "";
   return (
-    <div
-      aria-hidden
-      className={`pino-pais pointer-events-none ${lado}`}
-      style={{ ["--px" as string]: `${p.px}%`, ["--py" as string]: `${p.py}%` }}
-    >
-      <span className="pino-pais-fio" />
+    <div aria-hidden className="pino-pais pointer-events-none">
       <div key={pais.code} className="pino-pais-cartao">
         <div className="flex items-center gap-2">
           <FlagMark code={pais.code} className="h-3.5 w-5 shrink-0 rounded-[2px]" />

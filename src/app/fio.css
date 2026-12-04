@@ -140,41 +140,6 @@
   --fio-w: 1;
   --fio-sw: 2.8;
 }
-.fio-rotas .fio-t {
-  stroke: rgb(255 171 74 / 0.26);
-  transition:
-    stroke-dashoffset var(--fio-dur, 2.6s) cubic-bezier(0.55, 0.05, 0.2, 1) var(--d, 0s),
-    stroke 0.6s ease;
-}
-.fio-rotas .fio-rota-on {
-  stroke: rgb(255 119 0 / 0.95);
-  stroke-width: 1.6;
-}
-.fio-pulso {
-  fill: none;
-  stroke: rgb(255 119 0 / 0.7);
-  stroke-width: 1;
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0;
-}
-[data-fio-on][data-fio-vivo] .fio-pulso {
-  animation: fio-pulso 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-[data-fio-on][data-fio-vivo] .fio-pulso-chega {
-  animation-delay: 0.9s;
-}
-@keyframes fio-pulso {
-  from {
-    transform: scale(0.4);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-}
-
 .fio-grafico {
   --fio-w: 1.2;
   --fio-sw: 3;
@@ -185,7 +150,7 @@
   --fio-sw: 3;
 }
 .fio-cadeado .fio-t {
-  stroke: rgb(255 171 74 / 0.85);
+  stroke: rgb(255 119 0 / 0.95);
   stroke-width: 2;
 }
 
@@ -210,7 +175,42 @@
   opacity: 1;
 }
 .fio-ouro {
-  opacity: 0.95;
+  opacity: 1;
+}
+.fio-ouro .fio-t {
+  stroke-width: 1.5;
+}
+/* Os itens dos marcos (pin, pulseira, colar): âmbar, um degrau abaixo do ouro. */
+.fio-item .fio-t {
+  stroke: rgb(255 191 115 / 0.72);
+}
+/* O halo atrás de cada item: aparece com o traço; o do anel respira. */
+.fio-brilho {
+  opacity: 0;
+  transition: opacity 1.2s ease 1.4s;
+}
+[data-fio-on] .fio-brilho {
+  opacity: 0.55;
+}
+[data-fio-on] .fio-brilho-ouro {
+  opacity: 1;
+}
+[data-fio-on][data-fio-vivo] .fio-brilho-ouro {
+  animation: fio-respira 3.6s ease-in-out infinite;
+}
+@keyframes fio-respira {
+  50% {
+    opacity: 0.55;
+  }
+}
+[data-fio-on][data-fio-vivo] .fio-cintila {
+  animation: fio-respira 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fio-brilho-ouro,
+  .fio-cintila {
+    animation: none !important;
+  }
 }
 
 .fio-premio {
@@ -256,10 +256,10 @@
 @media (min-width: 1024px) {
   .seg-fio-zona {
     display: block;
-    top: -1.5rem;
-    right: 4%;
-    width: 17rem;
-    height: 17rem;
+    top: -3rem;
+    right: 3%;
+    width: 20rem;
+    height: 20rem;
   }
 }
 
@@ -270,10 +270,10 @@
 @media (min-width: 1024px) {
   .premio-fio-zona {
     display: block;
-    right: 2%;
-    top: 9.5rem;
-    width: 24rem;
-    height: 11.5rem;
+    right: 0;
+    top: 8.25rem;
+    width: 27rem;
+    height: 13.5rem;
   }
 }
 

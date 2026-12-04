@@ -567,3 +567,48 @@
     filter: none !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   A CENA PRESA AO SCROLL (04/12) — a mesma lógica de "Como funciona", com a
+   MESMA consulta de `QUERY_PRESA` (`presa/CenaPresa.tsx`). O trilho dá a
+   rolagem (uma entrada + dez recursos), o quadro fica preso no alto e o JS só
+   escreve `transform`/`filter`/`opacity`. Fora da consulta nada disto vale.
+   -------------------------------------------------------------------------- */
+@media (min-width: 1280px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .rec-rolagem {
+    position: relative;
+    height: 430vh;
+  }
+
+  .rec-quadro {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 64px;
+  }
+
+  .rec-quadro .rec-vitrine {
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  .rec-quadro .rec-estacoes {
+    z-index: 2;
+    will-change: transform, filter, opacity;
+  }
+
+  .rec-quadro .rec-palco {
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  /* O relógio do rodízio vira o avanço da ROLAGEM dentro do recurso. */
+  .rec-quadro .rec-vitrine .rec-fio-relogio {
+    animation: none;
+    opacity: 1;
+    transform: scaleX(var(--rec-prog, 0));
+  }
+}
