@@ -1,271 +1,260 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useContent } from "@/i18n";
-import { FeatureCarousel, FeatureMockup } from "@/components/FeatureCarousel";
-import { usePresaMedia } from "@/components/presa/CenaPresa";
+import { FeatureMockup } from "@/components/FeatureCarousel";
 import { Section } from "@/components/Section";
 import { SectionHead } from "@/components/SectionHead";
 import { Fade } from "@/components/revelar/Revelar";
-import { FioRegua } from "@/components/fio/figuras";
+import { useOnScreen } from "@/lib/useOnScreen";
+
+/** Quanto cada recurso fica no palco quando ninguém está mexendo. */
+const RODIZIO_MS = 6500;
+/** Arrasto mínimo, em px, para o palco passar de recurso no toque. */
+const ARRASTO_PX = 40;
 
 /**
- * Os dez recursos, um por vez, no carrossel (variante C: cabeçalho invertido,
- * demo larga embaixo).
+ * RECURSOS — L3: AS ESTAÇÕES DO FIO E O PALCO.
  *
- * O estado de qual card está no centro mora AQUI, e não no carrossel, porque
- * três peças o usam: o carrossel, o índice 01–10 ao lado do título e a régua
- * do fio. O índice é uma lista numerada que também é o sumário da seção: dá
- * para ver os dez nomes sem esperar o rodízio passar por eles.
+ * O dono gostou da essência da composição de antes da L2 (escolher um recurso
+ * e ver a simulação GRANDE dele, um por vez, com título e descrição), mas ela
+ * era a composição da página de referência (lista numerada presa à esquerda +
+ * prévia à direita). Pedido: "faça igual, mas diferente. seja criativo".
  *
- * Desde 18/10 ele também é o lugar onde se VÊ o rodízio andar: o marcador de
- * 1px desliza do item que sai para o item que entra (leva 2). Antes, com o
- * carrossel passando de card sozinho a cada 4,5s, o que mudava de cor estava a
- * 600px do que se estava olhando e nada ligava uma coisa à outra.
+ * A composição própria: os dez recursos viram ESTAÇÕES numa linha — o fio da
+ * Wone atravessando a seção na horizontal —, e o SINAL do fio (o traço claro
+ * do logo) viaja de estação em estação até a ativa. Da estação ativa desce um
+ * fio até o PALCO, um painel de vidro largo embaixo, que acende a borda de cima
+ * no ponto em que o fio chega. No palco, a placa de simulação do recurso em
+ * tamanho de palco (inclinada, sobre um pedestal de luz) e, ao lado, o número,
+ * o título e a descrição.
  *
- * L2 — A COMPOSIÇÃO VOLTOU A SER A DA WONE. Na reforma o desktop largo tinha
- * virado uma LISTA PRESA numerada com a prévia à direita (e um botão flutuante
- * de pular) — a composição da página de referência, reprovada por semelhança.
- * Saiu: em todo desktop vale a estrutura original (índice 5×2 ao lado do
- * título, o carrossel largo embaixo), com o acabamento de vidro novo, e entre
- * os dois o FIO vira régua técnica — a cota desliza até o recurso da vez.
+ * NADA SE MEDE. As estações são dez colunas iguais, então o centro da estação
+ * `i` é `(i + 0,5) / n` da largura do trilho: o fio aceso, o sinal e a luz do
+ * palco andam por `transform` com essa conta em CSS (`--rec-i`, `--rec-n`).
+ * No celular o trilho rola de lado (cada estação com largura fixa) e as mesmas
+ * porcentagens continuam valendo, porque são da largura do próprio trilho.
  *
- * `overflow-x-clip` na seção é o que deixa o carrossel sangrar além do
- * container sem abrir barra de rolagem horizontal na página.
+ * CLS ZERO: as dez cenas do palco estão TODAS no HTML do servidor, empilhadas
+ * na mesma célula de grade (a altura é a da maior); a troca é só opacidade,
+ * desfoque e `transform`.
+ *
+ * O RODÍZIO anda sozinho a cada 6,5 s só com o palco à vista, aba na frente,
+ * sem ponteiro em cima, sem foco dentro e sem movimento reduzido. O trecho de
+ * fio entre a estação ativa e a próxima se ENCHE nesse tempo — é o relógio
+ * visível. Teclado: setas, Home e End no trilho (padrão de abas, com foco
+ * itinerante); setas também no palco. Toque: arrastar o palco passa de recurso.
  */
 export function FeaturesSection() {
-  const { features } = useContent();
-  const [active, setActive] = useState(0);
-  /* Onde o carrossel aparece: `lg` para cima (a mesma divisão do CSS, `.rec-*`
-     em `globals.css`). `false` no servidor e na hidratação. */
-  const carrossel = usePresaMedia("(min-width: 1024px)");
+  const { features, ui } = useContent();
+  const itens = features.items;
+  const n = itens.length;
+  const [ativo, setAtivo] = useState(0);
 
-  /** Os dez `<span>` de título do índice: é neles que o marcador se mede. */
-  const titulosRef = useRef<(HTMLElement | null)[]>([]);
-  /** O marcador deslizante e o trilho (o wrapper) contra o qual ele é medido. */
-  const marcadorRef = useRef<HTMLSpanElement>(null);
+  const [sobre, setSobre] = useState(false);
+  const [focado, setFocado] = useState(false);
+  const [abaOculta, setAbaOculta] = useState(false);
+  const [reduzido, setReduzido] = useState(false);
+
+  const palcoRef = useRef<HTMLDivElement>(null);
   const trilhoRef = useRef<HTMLDivElement>(null);
-  /** Já está embaixo de algum item? Decide se a próxima troca desliza. */
-  const noLugar = useRef(false);
+  const abasRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const aVista = useOnScreen(palcoRef, { amount: 0.35 });
 
-  /**
-   * Põe o marcador embaixo do TEXTO do item ativo.
-   *
-   * Mede o `<span>` do título (não o botão: o botão tem 44px de alvo e o
-   * numeral na frente, e sublinhar aquilo daria um fio de 1px correndo por
-   * baixo de "01" também) e o wrapper, e escreve três variáveis — `--x`, `--y`
-   * e `--w`. O nó tem 1px de largura, então `scaleX(--w)` é a largura do texto:
-   * é o que permite um elemento só servir a dez rótulos de larguras
-   * diferentes, nos dois idiomas (ver `.feat-marcador` em leva2.css).
-   *
-   * Duas medidas e três escritas, e SÓ quando o ativo muda ou a janela muda de
-   * largura — nunca por quadro. É a mesma mecânica do `.header-sub` do nav.
-   */
-  const posicionaMarcador = useCallback(() => {
-    const barra = marcadorRef.current;
-    const trilho = trilhoRef.current;
-    if (!barra || !trilho) return;
-
-    /* Abaixo de `lg` o wrapper é `hidden`: não existe índice na tela, e medir
-       ali devolveria zeros. `offsetParent === null` é o teste de "está em
-       display: none" sem consultar largura de tela em JavaScript. */
-    const alvo = trilho.offsetParent === null ? null : titulosRef.current[active];
-    const caixa = alvo?.getBoundingClientRect();
-    if (!caixa || caixa.width === 0) {
-      /* Sai de cena por opacidade, nunca por `display`: o percurso da próxima
-         troca parte de onde o marcador está. */
-      barra.style.opacity = "0";
-      noLugar.current = false;
-      return;
-    }
-
-    const base = trilho.getBoundingClientRect();
-    /* A PRIMEIRA APARIÇÃO NÃO DESLIZA. Sem isto o marcador viria da quina de
-       cima do índice até o primeiro item — um percurso que não aconteceu
-       (ninguém trocou de card; a página só chegou). Desligar a transição,
-       medir e religar custa um reflow forçado, uma vez por visita. */
-    if (!noLugar.current) barra.style.transition = "none";
-    barra.style.setProperty("--x", `${(caixa.left - base.left).toFixed(1)}px`);
-    /* +2px: o fio fica DOIS pixels abaixo da última linha do texto, que é o vão
-       que o sublinhado do nav também usa. */
-    barra.style.setProperty("--y", `${(caixa.bottom - base.top + 2).toFixed(1)}px`);
-    barra.style.setProperty("--w", caixa.width.toFixed(1));
-    barra.style.opacity = "1";
-    if (!noLugar.current) {
-      void barra.offsetWidth;
-      barra.style.transition = "";
-      noLugar.current = true;
-    }
-  }, [active]);
-
-  /* A troca de card é o que move o marcador. `features` entra na lista porque
-     trocar de idioma troca a largura dos dez rótulos. */
-  /* h7-D: no próximo quadro, e não no corpo do efeito. Na montagem a medida
-     caía no meio da hidratação e forçava um recálculo de estilo síncrono
-     (92 ms com CPU 4× no perfil); no quadro ele coincide com o que o próprio
-     quadro já faria. Um quadro de atraso numa troca de card não se vê — o
-     marcador desliza 300 ms de qualquer jeito. */
   useEffect(() => {
-    const id = requestAnimationFrame(posicionaMarcador);
-    return () => cancelAnimationFrame(id);
-  }, [features, posicionaMarcador]);
-
-  /* Mudou a largura da janela, mudou o lugar do item — e a grade 5×2 do índice
-     é das primeiras coisas a se mexer. Coalescido em rAF: uma rajada de eventos
-     de `resize` vira UMA medida, e o `frame` guardado é o que impede o
-     enfileiramento. Passivo, porque nada aqui cancela nada. */
-  useEffect(() => {
-    let frame = 0;
-
-    const escreve = () => {
-      frame = 0;
-      posicionaMarcador();
-    };
-    const pede = () => {
-      if (!frame) frame = requestAnimationFrame(escreve);
-    };
-
-    window.addEventListener("resize", pede, { passive: true });
+    const q = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduzido(q.matches);
+    sync();
+    q.addEventListener("change", sync);
+    const vis = () => setAbaOculta(document.visibilityState === "hidden");
+    vis();
+    document.addEventListener("visibilitychange", vis);
     return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("resize", pede);
+      q.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", vis);
     };
-  }, [posicionaMarcador]);
+  }, []);
+
+  const pausado = sobre || focado || abaOculta || !aVista || reduzido;
+  /* A demonstração da placa (`data-feat`, ver `leva2.css`) roda com o palco à
+     vista; parar o rodízio (ponteiro, foco) é justamente o convite a olhá-la. */
+  const demo = aVista && !abaOculta && !reduzido;
+
+  const vai = useCallback((i: number) => setAtivo(((i % n) + n) % n), [n]);
+
+  useEffect(() => {
+    if (pausado) return;
+    const id = window.setTimeout(() => vai(ativo + 1), RODIZIO_MS);
+    return () => window.clearTimeout(id);
+  }, [pausado, ativo, vai]);
+
+  /* No celular o trilho rola de lado: a estação ativa vem para o meio. Só
+     quando há o que rolar (uma leitura de layout por troca, nunca por quadro)
+     e só com o palco à vista — rolar o trilho não mexe na página. */
+  useEffect(() => {
+    const t = trilhoRef.current;
+    if (!t || !aVista) return;
+    const sobra = t.scrollWidth - t.clientWidth;
+    if (sobra <= 1) return;
+    const alvo = ((ativo + 0.5) / n) * t.scrollWidth - t.clientWidth / 2;
+    t.scrollTo({ left: Math.max(0, Math.min(sobra, alvo)), behavior: reduzido ? "auto" : "smooth" });
+  }, [ativo, n, aVista, reduzido]);
+
+  const teclaTrilho = (e: KeyboardEvent<HTMLDivElement>) => {
+    let i = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (ativo + 1) % n;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = (ativo - 1 + n) % n;
+    else if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = n - 1;
+    if (i < 0) return;
+    e.preventDefault();
+    vai(i);
+    abasRef.current[i]?.focus();
+  };
+
+  /* O ARRASTO do palco (toque e caneta): só o eixo horizontal; a página
+     continua rolando na vertical (`touch-pan-y`). */
+  const arrasto = useRef<{ x: number; y: number } | null>(null);
+  const toca = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") return;
+    arrasto.current = { x: e.clientX, y: e.clientY };
+  };
+  const solta = (e: PointerEvent<HTMLDivElement>) => {
+    const a = arrasto.current;
+    arrasto.current = null;
+    if (!a) return;
+    const dx = e.clientX - a.x;
+    if (Math.abs(dx) < ARRASTO_PX || Math.abs(dx) < Math.abs(e.clientY - a.y)) return;
+    vai(ativo + (dx < 0 ? 1 : -1));
+  };
+
+  const num = (i: number) => String(i + 1).padStart(2, "0");
+  const estilo = { "--rec-i": ativo, "--rec-n": n } as CSSProperties;
 
   return (
     <Section anchor="recursos" luz="dir" className="overflow-x-clip">
-      <SectionHead
-        variant="C"
-        id="recursos"
-        kicker={features.kicker}
-        title={features.title}
-        lead={features.lead}
-        index={
-          /* Duas colunas de cinco, não dez linhas de 24px: cada item precisa de
-             44px de alvo (portão de acessibilidade), e dez linhas de 44 dariam
-             440px de índice — mais alto que o palco que ele comanda. Em 5×2 o
-             bloco fecha em 220px.
+      <SectionHead variant="C" id="recursos" kicker={features.kicker} title={features.title} lead={features.lead} />
 
-             O `hidden lg:block` (e o `mt-1`) subiram da `<ol>` para o WRAPPER,
-             que entrou por causa do marcador: filho de `<ol>` tem de ser
-             `<li>`, então o fio não pode morar dentro da lista. O wrapper é o
-             `relative` contra o qual as medidas são tomadas, e abaixo de lg ele
-             é o que desliga o índice inteiro — a seção ali é uma coluna só, e o
-             índice sairia entre o título e a pilha repetindo os mesmos nomes. */
-          <div ref={trilhoRef} className="rec-indice relative mt-1 hidden lg:block">
-            <ol className="grid grid-flow-col grid-rows-5 justify-start gap-x-8">
-              {features.items.map((item, index) => {
-                const isActive = index === active;
-
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => setActive(index)}
-                      aria-current={isActive}
-                      className={`flex h-11 cursor-pointer items-center gap-3 text-[13px] transition-colors ${
-                        isActive ? "text-cream" : "text-faint hover:text-cream"
-                      }`}
-                    >
-                      <span className="tnum">{String(index + 1).padStart(2, "0")}</span>
-                      <span
-                        ref={(node) => {
-                          titulosRef.current[index] = node;
-                        }}
-                      >
-                        {item.title}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-
-            {/* UM nó para os dez itens, posicionado por `transform` e esticado
-                por `scaleX` — não dez fios trocando de opacidade. Nasce
-                invisível e de largura zero (`w-px` + `--w` 0) porque o HTML do
-                servidor não sabe onde o item ativo vai cair; a primeira medida
-                o põe no lugar e o acende. */}
-            <span
-              ref={marcadorRef}
-              aria-hidden
-              className="feat-marcador pointer-events-none absolute top-0 left-0 h-px w-px bg-brand opacity-0"
-            />
+      <Fade className="mt-12 lg:mt-16">
+      <div
+        className="rec-vitrine"
+        style={estilo}
+        data-pausa={pausado ? "" : undefined}
+        onMouseEnter={() => setSobre(true)}
+        onMouseLeave={() => setSobre(false)}
+        onFocus={() => setFocado(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocado(false);
+        }}
+      >
+        {/* O TRILHO: o fio, o trecho aceso até a estação ativa, o relógio do
+            rodízio (o trecho até a próxima se enchendo) e o sinal. */}
+        <div ref={trilhoRef} className="rec-estacoes">
+          <div role="tablist" aria-label={features.title} className="rec-linha" onKeyDown={teclaTrilho}>
+            <span aria-hidden className="rec-fio" />
+            <span aria-hidden className="rec-fio-aceso" />
+            <span aria-hidden key={`r${ativo}`} className="rec-fio-relogio" style={{ animationDuration: `${RODIZIO_MS}ms` }} />
+            <span aria-hidden className="rec-fio-sinal" />
+            {itens.map((item, i) => {
+              const on = i === ativo;
+              return (
+                <button
+                  key={item.id}
+                  ref={(no) => {
+                    abasRef.current[i] = no;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`rec-aba-${item.id}`}
+                  aria-selected={on}
+                  aria-controls="rec-palco"
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => vai(i)}
+                  className="rec-estacao"
+                  data-on={on ? "" : undefined}
+                  data-antes={i < ativo ? "" : undefined}
+                >
+                  <span className="rec-est-num tnum">{num(i)}</span>
+                  <span className="rec-est-nome">{item.title}</span>
+                  <span aria-hidden className="rec-no" />
+                </button>
+              );
+            })}
           </div>
-        }
-      />
+        </div>
 
-      {/* O FIO (L2): a régua técnica dos dez recursos, entre o cabeçalho e o
-          carrossel. A cota desliza até o recurso da vez. Só do `lg` para cima
-          (no celular a pilha já numera cada um). */}
-      <div aria-hidden className="relative isolate mt-10 hidden aspect-[1248/90] lg:block">
-        <FioRegua ativo={active} className="inset-0 h-full w-full" />
-      </div>
+        {/* O PALCO. */}
+        <div
+          ref={palcoRef}
+          id="rec-palco"
+          role="tabpanel"
+          aria-labelledby={`rec-aba-${itens[ativo].id}`}
+          className="rec-palco vidro"
+          onPointerDown={toca}
+          onPointerUp={solta}
+          onPointerCancel={() => {
+            arrasto.current = null;
+          }}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key === "ArrowRight") vai(ativo + 1);
+            else if (e.key === "ArrowLeft") vai(ativo - 1);
+            else return;
+            e.preventDefault();
+          }}
+          tabIndex={-1}
+        >
+          <span aria-hidden className="rec-palco-luz" />
+          <div className="rec-cenas">
+            {itens.map((item, i) => {
+              const on = i === ativo;
+              return (
+                <div
+                  key={item.id}
+                  className="rec-cena"
+                  data-on={on ? "" : undefined}
+                  data-ida={i < ativo ? "" : undefined}
+                  aria-hidden={on ? undefined : true}
+                  data-feat={on && demo ? "1" : "0"}
+                >
+                  <div className="rec-cena-palco" aria-hidden>
+                    <div className="rec-cena-mock">
+                      <FeatureMockup id={item.id} index={i} isCenter />
+                    </div>
+                  </div>
+                  <div className="rec-cena-texto">
+                    <p className="rec-cena-num tnum">
+                      {num(i)}
+                      <span className="text-faint"> / {String(n).padStart(2, "0")}</span>
+                    </p>
+                    <h3 className="rec-cena-titulo">{item.title}</h3>
+                    <p className="rec-cena-desc">{item.description}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-      {/* h7-E, DESEMPENHO: o carrossel só existe onde ele aparece (de `lg` para
-          cima). Ele era ~450 elementos escondidos por CSS no celular —
-          hidratados assim mesmo, na mesma tarefa que o resto da página. O HTML
-          do servidor leva a PILHA (todos os títulos e descrições, que é o que
-          o celular mostra); o carrossel monta depois da hidratação, bem abaixo
-          da primeira dobra. */}
-      <div className="rec-carrossel mt-10 lg:mt-6">
-        {carrossel && <FeatureCarousel active={active} onSelect={setActive} />}
+          <div className="rec-palco-pe">
+            <p className="sr-only" aria-live={pausado ? "polite" : "off"}>
+              {ativo + 1} {ui.of} {n} — {itens[ativo].title}
+            </p>
+            <span aria-hidden className="rec-pe-legenda tnum">
+              {ativo + 1} {ui.of} {n}
+            </span>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => vai(ativo - 1)} aria-label={features.prev} className="rec-seta seta-prev">
+                <ArrowLeft className="seta-interna h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => vai(ativo + 1)} aria-label={features.next} className="rec-seta seta-next">
+                <ArrowRight className="seta-interna h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-      <ListaEmpilhada />
+      </Fade>
     </Section>
-  );
-}
-
-/**
- * RECURSOS NO CELULAR COMO LISTA EMPILHADA (reforma, etapa 3, item A6) —
- * abaixo de `lg` (o CSS esconde o carrossel e mostra esta, ver `.rec-pilha` em
- * `globals.css`; o HTML do servidor é o mesmo nos dois lados). Cada recurso
- * entra com `Fade` ao rolar: a prévia (a MESMA placa do carrossel), o título e
- * a descrição. Sem gesto lateral, sem rodízio: no celular a rolagem é o gesto.
- */
-function ListaEmpilhada() {
-  const { features } = useContent();
-  return (
-    <ol className="rec-pilha mt-10 flex-col gap-10">
-      {features.items.map((item, i) => (
-        <PilhaItem key={item.id} id={item.id} index={i} titulo={item.title} descricao={item.description} />
-      ))}
-    </ol>
-  );
-}
-
-/** Um recurso da pilha. A demonstração da placa (`data-feat="1"`) só liga
- *  quando o item aparece — e uma vez, como no carrossel. */
-function PilhaItem({ id, index, titulo, descricao }: { id: string; index: number; titulo: string; descricao: string }) {
-  const ref = useRef<HTMLLIElement>(null);
-  const [visto, setVisto] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (e) => {
-        if (e.some((x) => x.isIntersecting)) {
-          setVisto(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -15% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <li ref={ref} data-feat={visto ? "1" : "0"}>
-      <Fade className="rec-pilha-previa">
-        <FeatureMockup id={id} index={index} isCenter />
-      </Fade>
-      <Fade as="h3" atraso={80} className="mt-5 flex items-baseline gap-3">
-        <span className="tnum text-[13px] font-semibold text-brand">{String(index + 1).padStart(2, "0")}</span>
-        <span className="t-h3 text-cream">{titulo}</span>
-      </Fade>
-      <Fade as="p" atraso={140} className="mt-2 text-[15px] leading-[1.5] text-muted">
-        {descricao}
-      </Fade>
-    </li>
   );
 }

@@ -5,6 +5,7 @@
 @import "./leva1.css";
 @import "./leva2.css";
 @import "./fio.css";
+@import "./recursos.css";
 
 /* ==========================================================================
    Wone — sistema visual
@@ -1773,40 +1774,8 @@ html.wone-rv .tr:not([data-visto]) .tr-p {
   }
 }
 
-/* --------------------------------------------------------------------------
-   RECURSOS (`FeaturesSection`). A lista presa do desktop largo (reforma,
-   etapa 2) saiu na L2: era a composição da referência. Fica a divisão
-   carrossel (lg+) × pilha (celular).
-   -------------------------------------------------------------------------- */
-
-/* ETAPA 3, A6 — no celular (abaixo de `lg`) a LISTA EMPILHADA toma o lugar do
-   carrossel. A placa de prévia tem altura própria (no carrossel ela é 45% do
-   card); recursos sem placa não deixam caixa vazia. */
-.rec-pilha {
-  display: none;
-}
-
-@media (max-width: 1023.98px) {
-  .rec-carrossel {
-    display: none;
-  }
-
-  .rec-pilha {
-    display: flex;
-  }
-
-  .rec-pilha-previa {
-    height: 10.5rem;
-  }
-
-  .rec-pilha-previa > div {
-    height: 100%;
-  }
-
-  .rec-pilha-previa:empty {
-    display: none;
-  }
-}
+/* RECURSOS (`FeaturesSection`): desde a L3 as estações do fio e o palco, em
+   `recursos.css`. */
 
 /* --------------------------------------------------------------------------
    REFORMA, ETAPA 2 — O PAINEL QUE SE DESDOBRA (`revelar/Desdobra.tsx`).
@@ -1883,8 +1852,7 @@ main + footer {
    "Pagamentos" menos o pino (`fixed`), a pilha de recursos do celular e o
    trilho de "Como funciona" — este só fora da cena presa do desktop largo,
    onde o palco escalado pelo JS chega perto das bordas dele e seria recortado. */
-[data-section="pagamentos"] > div > div:not(.pino-pais),
-.rec-pilha {
+[data-section="pagamentos"] > div > div:not(.pino-pais) {
   content-visibility: visible;
 }
 
