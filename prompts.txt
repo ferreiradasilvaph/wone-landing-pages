@@ -1569,3 +1569,11 @@ logo depois, pode disparar o deploy para a url onde o projeto se encontra
 ===============================================================================
 "Só toma cuidado com a performance" diz meu CTO, em relação ao site ficar
 lento ou travando. atente-se à isto. bom trabalho, está incrível.
+
+[182] 2026-12-03
+===============================================================================
+retome de onde parou
+
+[183] 2026-12-03
+===============================================================================
+conclua tudo e me avise quando puder rodar o tst

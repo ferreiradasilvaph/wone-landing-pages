@@ -1577,7 +1577,7 @@ function Planeta({
       {/* SÃO PAULO EM TRAÇO (L1): vias com sinais, prédios em arame, torre em
           arestas e letreiro vetorial. DENTRO do grupo que gira (é um pedaço
           da superfície); fora do mergulho fica invisível e não desenha. */}
-      <SaoPauloTraco leve={leve} camadaBrilho={leve ? undefined : CAMADA_BRILHO} />
+      <SaoPauloTraco leve={leve} composto={composto} camadaBrilho={leve ? undefined : CAMADA_BRILHO} />
     </group>
     {/* O ARO DO LIMBO, fora do grupo que gira. */}
     <group ref={aroNo}>

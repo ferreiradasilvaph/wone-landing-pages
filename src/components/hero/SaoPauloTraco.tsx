@@ -39,6 +39,7 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 
 import { cena } from "./cena";
+import SaoPauloLuz from "./SaoPauloLuz";
 import {
   ALTURA_CHAO,
   BANDAS,
@@ -57,6 +58,9 @@ import { SP_MAPA } from "./spMapa";
 const ZOOM_MIN = 6.5;
 const LN_FACHADA_0 = Math.log(10000);
 const LN_FACHADA_1 = Math.log(24000);
+/** L3: onde o traço passa a acento (a luz assume o corpo da cidade). */
+const LN_ACENTO_0 = Math.log(1800);
+const LN_ACENTO_1 = Math.log(6000);
 
 /** Um lote vira um `LineSegments2` tracejado (o tracejado é a revelação). */
 function linha(l: Lote, fio: number) {
@@ -121,7 +125,16 @@ function banda(lz: number, i: number) {
   return m;
 }
 
-export default function SaoPauloTraco({ leve, camadaBrilho }: { leve: boolean; camadaBrilho?: number }) {
+export default function SaoPauloTraco({
+  leve,
+  composto = false,
+  camadaBrilho,
+}: {
+  leve: boolean;
+  /** O compositor está de pé? (a gama do alfa da luz, ver `GAMA_SRGB`) */
+  composto?: boolean;
+  camadaBrilho?: number;
+}) {
   const [pecas, setPecas] = useState<Pecas | null>(null);
   const grupo = useRef<Group>(null);
   const sobe = useRef<Group>(null);
@@ -224,6 +237,9 @@ export default function SaoPauloTraco({ leve, camadaBrilho }: { leve: boolean; c
       {pecas.v4.map((s, i) => (
         <primitive key={`v4-${i}`} object={s} renderOrder={2} />
       ))}
+      {/* L3: a MASSA de luz (janelas, telhados, correntes, a neblina) por
+          baixo do traço — a mesma receita híbrida do planeta. */}
+      <SaoPauloLuz leve={leve} composto={composto} camadaBrilho={camadaBrilho} />
       <group ref={sobe}>{pecas.predios ? <primitive object={pecas.predios} renderOrder={3} /> : null}</group>
       <primitive object={pecas.anel} renderOrder={3} />
       <group ref={sobeTorre}>
@@ -266,13 +282,21 @@ function vias(lista: LineSegments2[], m: number, t: number) {
 function pintaCidade(pecas: Pecas, lz: number, t: number) {
   const tf = Math.min(1, Math.max(0, (lz - LN_FACHADA_0) / (LN_FACHADA_1 - LN_FACHADA_0)));
   const fachada = tf * tf * (3 - 2 * tf);
+  /* L3, O TRAÇO VIRA ACENTO: da metade do mergulho até a contemplação a massa
+     de luz (`SaoPauloLuz`) assume o corpo da cidade, e o arame dos prédios,
+     os pavimentos da torre e as ruas cedem. As avenidas (o contorno), as
+     arestas da torre e o letreiro ficam inteiros. */
+  const ta = Math.min(1, Math.max(0, (lz - LN_ACENTO_0) / (LN_ACENTO_1 - LN_ACENTO_0)));
+  const acento = ta * ta * (3 - 2 * ta);
   vias(pecas.v22, banda(lz, 0), t);
-  vias(pecas.v4, banda(lz, 1) * (1 - 0.35 * fachada), t);
+  const m4 = banda(lz, 1) * (1 - 0.35 * fachada);
+  vias(pecas.v4, m4, t);
+  pecas.v4[0].material.opacity = m4 * (1 - 0.5 * acento);
 
   /* Os prédios SOBEM do chão (escala em z do grupo) e cedem no retrato. */
   const mp = banda(lz, 2);
   if (pecas.predios) {
-    pecas.predios.material.opacity = mp * (1 - 0.55 * fachada);
+    pecas.predios.material.opacity = mp * (1 - 0.8 * fachada) * (1 - 0.85 * acento);
     pecas.predios.visible = mp > 0.003;
   }
 
@@ -281,6 +305,10 @@ function pintaCidade(pecas: Pecas, lz: number, t: number) {
     s.material.opacity = mt;
     s.visible = mt > 0.003;
   }
+  /* Os pavimentos de quatro em quatro: as janelas de luz já dizem os andares. */
+  pecas.torre[0].material.opacity = mt * (1 - 0.85 * acento);
+  /* As arestas ficam (desenham a torre), um degrau abaixo da luz de dentro. */
+  pecas.torre[1].material.opacity = mt * (1 - 0.4 * acento) * (1 - 0.3 * fachada);
   /* O anel do pé: aparece com a torre, e o sinal dá a volta nele. */
   const an = pecas.anel.material;
   an.opacity = mt;

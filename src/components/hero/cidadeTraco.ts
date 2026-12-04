@@ -47,18 +47,20 @@ export const BANDAS: readonly (readonly [number, number, number, number])[] = [
 ];
 
 /* A torre (ficção), em metros, com a origem no pé dela — o corte de sempre. */
-const PE_DIREITO = 3.7;
-const EMBASAMENTO = { z0: 0, z1: 15, lado: 76 } as const;
-const MARQUISE = { z: 14.4, lado: 88 } as const;
-const FUSTES = [
+/* Exportados desde a L3: a cidade em LUZ (`cidadeLuz.ts`) põe as janelas na
+   mesma torre, e a torre tem uma medida só. */
+export const PE_DIREITO = 3.7;
+export const EMBASAMENTO = { z0: 0, z1: 15, lado: 76 } as const;
+export const MARQUISE = { z: 14.4, lado: 88 } as const;
+export const FUSTES = [
   { z0: 15, z1: 108, lado: 58 },
   { z0: 108, z1: 180, lado: 50 },
   { z0: 180, z1: 240, lado: 42 },
 ] as const;
-const COROA = { z0: 240, z1: 278, lado: 34 } as const;
-const REMATE = { z0: 278, z1: 284, lado: 36 } as const;
-const LOGO_LARGURA = 36;
-const LOGO_FACHADA_Z = 206;
+export const COROA = { z0: 240, z1: 278, lado: 34 } as const;
+export const REMATE = { z0: 278, z1: 284, lado: 36 } as const;
+export const LOGO_LARGURA = 36;
+export const LOGO_FACHADA_Z = 206;
 
 const MEIO = SP_MAPA.lado / 2;
 export const TORRE_X = (SP_MAPA.torre.px - MEIO) * SP_MAPA.metrosPorPixel;
