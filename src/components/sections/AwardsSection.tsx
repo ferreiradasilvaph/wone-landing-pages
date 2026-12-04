@@ -30,9 +30,9 @@ export function AwardsSection() {
           para tirar altura sem encolher o objeto — o ritmo vertical da página
           vem de `--secao-y` e não se mexe por uma seção. */}
       <div className="relative isolate mt-10 lg:mt-10">
-        {/* O FIO (L2): o anel de ouro e o pin, em traço — os dois itens que o
-            título promete —, no vão à direita do numeral gigante, acima da
-            placa. */}
+        {/* O FIO: do pin (10K) ao anel de ouro (1M), os dois itens que o
+            título promete, ligados pelo caminho dos marcos — no vão à direita
+            do numeral gigante, acima da placa. */}
         <div aria-hidden className="premio-fio-zona absolute">
           <FioPremio className="inset-0 h-full w-full" />
         </div>

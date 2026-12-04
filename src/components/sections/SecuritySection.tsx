@@ -30,9 +30,8 @@ export function SecuritySection() {
           kicker={security.kicker}
           title={security.title}
         />
-        {/* O FIO (L2): anéis concêntricos fechando como o disco de um cofre,
-            na zona à direita do título (o cabeçalho desta seção não tem lead).
-            No celular, pequeno e fraco, no canto do kicker. */}
+        {/* O FIO: um escudo com o cadeado fechado, na zona à direita do título
+            (o cabeçalho desta seção não tem lead). Só no desktop. */}
         <div aria-hidden className="seg-fio-zona absolute">
           <FioCofre className="inset-0 h-full w-full" />
         </div>

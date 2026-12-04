@@ -1577,3 +1577,19 @@ retome de onde parou
 [183] 2026-12-03
 ===============================================================================
 conclua tudo e me avise quando puder rodar o tst
+
+[184] 2026-12-04
+===============================================================================
+roda ai pra mim, meu chapa.. rs
+
+[185] 2026-12-04
+===============================================================================
+o globo em "pagamentos" deve ser semelhante ao globo do hero
+
+[186] 2026-12-04
+===============================================================================
+em "segurança e acesso" não entendi a figura à direita da tela, melhore
+
+[187] 2026-12-04
+===============================================================================
+na sessão de "premios" não entendo a figura a cima das placas, melhore

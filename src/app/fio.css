@@ -140,9 +140,6 @@
   --fio-w: 1;
   --fio-sw: 2.8;
 }
-.fio-grade .fio-t {
-  stroke: rgb(255 255 227 / 0.1);
-}
 .fio-rotas .fio-t {
   stroke: rgb(255 171 74 / 0.26);
   transition:
@@ -184,12 +181,40 @@
 }
 
 .fio-cofre {
-  --fio-w: 0.8;
-  --fio-sw: 2.2;
+  --fio-w: 1.6;
+  --fio-sw: 3;
+}
+.fio-cadeado .fio-t {
+  stroke: rgb(255 171 74 / 0.85);
+  stroke-width: 2;
+}
+
+/* O contorno principal de uma figura: um degrau acima do creme fino. */
+.fio-t.fio-forte {
+  stroke: rgb(255 255 227 / 0.5);
+}
+
+/* Os rótulos das figuras (10K, 1M): aparecem com o traço. */
+.fio-rotulo {
+  fill: rgb(255 255 227 / 0.55);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  opacity: 0;
+  transition: opacity 0.8s ease 2.2s;
+}
+.fio-rotulo-ouro {
+  fill: #ffab4a;
+}
+[data-fio-on] .fio-rotulo {
+  opacity: 1;
+}
+.fio-ouro {
+  opacity: 0.95;
 }
 
 .fio-premio {
-  --fio-w: 1.3;
+  --fio-w: 1.5;
   --fio-sw: 3.2;
 }
 
@@ -224,23 +249,21 @@
 
 /* Segurança: à direita do título (desktop); no canto do kicker (celular). */
 .seg-fio-zona {
-  top: -0.5rem;
-  right: -0.5rem;
-  width: 7.5rem;
-  height: 7.5rem;
-  opacity: 0.7;
+  /* Só no desktop: no celular o título ocupa a largura toda e o escudo com o
+     cadeado (mais presente que os anéis de antes) caía por cima dele. */
+  display: none;
 }
 @media (min-width: 1024px) {
   .seg-fio-zona {
+    display: block;
     top: -1.5rem;
     right: 4%;
     width: 17rem;
     height: 17rem;
-    opacity: 1;
   }
 }
 
-/* Prêmios: o anel e o pin sob o lead, no vão até a vitrine. */
+/* Prêmios: do pin ao anel, sob o lead, no vão até a vitrine. */
 .premio-fio-zona {
   display: none;
 }

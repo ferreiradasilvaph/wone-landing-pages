@@ -9,6 +9,7 @@ import { TrackingFlow } from "@/components/TrackingFlow";
 import { useContagem } from "@/lib/useContagem";
 import { PaisesChips, usePaisEmFoco } from "@/components/pagamentos/PaisesFoco";
 import { PinoPais } from "@/components/pagamentos/PinoPais";
+import { GloboPagamentos } from "@/components/pagamentos/GloboPagamentos";
 import { FioGlobo } from "@/components/fio/figuras";
 
 /* O CURSO DA CASCATA DAS GARANTIAS, em ms: 3 × 80 de atraso entre os quatro
@@ -69,12 +70,15 @@ export function PaymentsSection() {
             caps
             lead={payments.lead}
             aside={
-              /* O FIO (L2): o globo em linha — meridianos, paralelos e as rotas
-                 de São Paulo até cada país; a do país da vez acende e o sinal
-                 corre por ela. No celular ele vem depois dos chips, menor e sem
-                 o cartão (os chips já dizem o país). */
+              /* O GLOBO, na matéria do globo do hero (04/12): o planeta de
+                 partículas com o traço de luz (`GloboPagamentos`, canvas) e,
+                 por cima, as rotas de São Paulo até cada país em linha
+                 (`FioGlobo`); a do país da vez acende e o sinal corre por ela.
+                 No celular ele vem depois dos chips, menor e sem o cartão (os
+                 chips já dizem o país). */
               <div className="pag-globo-zona flex h-full items-center justify-center pt-6 lg:pt-0">
                 <div className="relative isolate aspect-square w-full max-w-[17rem] lg:max-w-[31rem]">
+                  <GloboPagamentos codigo={codigos[foco.ativo] ?? ""} className="absolute inset-0 h-full w-full" />
                   <FioGlobo codigos={codigos} ativo={foco.ativo} className="inset-0 h-full w-full" />
                   <div className="hidden lg:contents">
                     <PinoPais indice={foco.ativo} />

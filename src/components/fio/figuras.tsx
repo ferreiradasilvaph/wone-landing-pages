@@ -2,8 +2,8 @@
 
 import type { CSSProperties } from "react";
 import { FioFigura, Sinal, Traco, useFio, useIdFio } from "./Fio";
-import { CHEVRONS, MARCA, anel, arco, circulo, curva, graticula, linha, projeta, rota, type Projecao } from "./geometria";
-import { CAPITAIS } from "@/components/hero/globeMath";
+import { CHEVRONS, MARCA, anel, circulo, curva, projeta, rota, type Projecao } from "./geometria";
+import { CAPITAIS, LAT0, LON0 } from "@/components/hero/globeMath";
 
 /*
  * AS FIGURAS DO FIO, uma por seção (rodada L2). Todas no mesmo vocabulário: o
@@ -151,10 +151,14 @@ export function FioRegua({ ativo, className = "" }: { ativo: number; className?:
 
 /* ------------------------------------------------------- pagamentos */
 
-/** O globo em linha: centro no Atlântico, de onde se veem os sete países. */
-export const PROJ_PAG: Projecao = { lon0: -40, lat0: 14 };
+/**
+ * A projeção do globo de Pagamentos: a BASE do globo do hero (`LON0`/`LAT0`,
+ * de onde se veem os sete países). É a mesma câmera em que o
+ * `GloboPagamentos` pinta o planeta de partículas por baixo deste SVG — as
+ * rotas e os nós caem exatamente sobre os países.
+ */
+export const PROJ_PAG: Projecao = { lon0: LON0, lat0: LAT0 };
 const GLOBO_R = 200;
-const GRADE = graticula(PROJ_PAG, GLOBO_R, 20);
 const LIMBO = circulo(0, 0, GLOBO_R);
 
 /** Ponto da capital no sistema do SVG (−250..250) e em % da caixa. */
@@ -171,9 +175,11 @@ const ROTAS = new Map(
 );
 
 /**
- * Pagamentos: um globo pequeno só em meridianos e paralelos, com as rotas de
- * São Paulo até cada país. A do país em foco acende em laranja e o sinal corre
- * por ela; o rodízio dos chips é quem manda.
+ * Pagamentos: o que é LINHA sobre o planeta de partículas (`GloboPagamentos`,
+ * a mesma matéria do globo do hero): o limbo, as rotas de São Paulo até cada
+ * país e os nós. A rota do país em foco acende em laranja e o sinal corre por
+ * ela; o rodízio dos chips é quem manda. O graticulado saiu daqui — quem o
+ * desenha agora é o traço do planeta, junto com as costas.
  */
 export function FioGlobo({ codigos, ativo, className = "" }: { codigos: readonly string[]; ativo: number; className?: string }) {
   const foco = codigos[ativo];
@@ -183,11 +189,6 @@ export function FioGlobo({ codigos, ativo, className = "" }: { codigos: readonly
       <g className="fio-creme">
         <Traco d={LIMBO} dur={2.4} />
         <Traco d={circulo(0, 0, GLOBO_R + 14)} atraso={0.3} dur={2.8} className="fio-fraco" />
-      </g>
-      <g className="fio-grade">
-        {GRADE.map((d, i) => (
-          <Traco key={i} d={d} atraso={0.2 + (i % 9) * 0.08} dur={2.2} />
-        ))}
       </g>
       <g className="fio-rotas">
         {codigos
@@ -254,75 +255,107 @@ export function FioGrafico({ className = "" }: { className?: string }) {
 
 /* ------------------------------------------------------- segurança */
 
-const COFRE = (() => {
-  const marcas: string[] = [];
-  for (let i = 0; i < 60; i += 1) {
-    const a = (i / 60) * Math.PI * 2;
-    const r0 = i % 5 === 0 ? 104 : 109;
-    marcas.push(linha([
-      [Math.cos(a) * r0, Math.sin(a) * r0],
-      [Math.cos(a) * 115, Math.sin(a) * 115],
-    ]));
-  }
-  return {
-    marcas: marcas.join(""),
-    aneis: [134, 92, 62, 34].map((r, i) => arco(0, 0, r, -Math.PI / 2 + i * 0.9, -Math.PI / 2 + i * 0.9 + Math.PI * 2 - 0.001)),
-    fora: circulo(0, 0, 134),
-  };
-})();
+/* O escudo (contorno de fora e o de dentro) e o cadeado no meio. */
+const ESCUDO = "M0 -128L100 -92V-10C100 58 54 104 0 130C-54 104 -100 58 -100 -10V-92Z";
+const ESCUDO_DENTRO = "M0 -106L80 -77V-10C80 46 43 84 0 106C-43 84 -80 46 -80 -10V-77Z";
+const CADEADO = {
+  corpo: "M-36 -8H36Q44 -8 44 0V48Q44 56 36 56H-36Q-44 56 -44 48V0Q-44 -8 -36 -8Z",
+  arco: "M-24 -8V-30A24 24 0 0 1 24 -30V-8",
+  fechadura: `${circulo(0, 18, 7)}M0 25V40`,
+};
 
-/** Segurança: anéis concêntricos fechando como o disco de um cofre. */
+/**
+ * Segurança: um ESCUDO com um CADEADO fechado dentro (pedido do dono, 04/12:
+ * "não entendi a figura" — eram anéis de cofre, abstratos demais). O escudo em
+ * creme, o cadeado em âmbar, e o sinal dá a volta no escudo.
+ */
 export function FioCofre({ className = "" }: { className?: string }) {
   return (
     <FioFigura viewBox="-150 -150 300 300" className={`fio-cofre ${className}`}>
       <g className="fio-creme">
-        {COFRE.aneis.map((d, i) => (
-          <Traco key={d} d={d} atraso={i * 0.35} dur={2.4 - i * 0.3} className={i === 0 ? "" : "fio-fraco"} />
-        ))}
+        <Traco d={ESCUDO} dur={2.6} className="fio-forte" />
+        <Traco d={ESCUDO_DENTRO} atraso={0.4} dur={2.4} className="fio-fraco" />
       </g>
-      <g className="fio-ambar">
-        <Traco d={COFRE.marcas} atraso={0.8} dur={2.6} />
-        {/* A lingueta: o traço que atravessa o disco e tranca. */}
-        <Traco d="M0 -36V-90" atraso={1.9} dur={0.8} />
+      <g className="fio-ambar fio-cadeado">
+        <Traco d={CADEADO.arco} atraso={1.1} dur={1.1} />
+        <Traco d={CADEADO.corpo} atraso={1.5} dur={1.4} />
+        <Traco d={CADEADO.fechadura} atraso={2.2} dur={0.9} />
       </g>
-      <Sinal d={COFRE.fora} volta={9} tam={0.04} />
+      <Sinal d={ESCUDO} volta={8} tam={0.05} />
     </FioFigura>
   );
 }
 
 /* ------------------------------------------------------- prêmios */
 
-/** Prêmios: o anel (de ouro, com a pedra) e o pin, em traço. */
+/* A medalha do primeiro marco (o pin), o anel do último e o fio que sobe de
+   um ao outro, passando pelos dois marcos do meio. */
+const PREMIO = (() => {
+  const estrela: string[] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 17 : 7.5;
+    estrela.push(`${i ? "L" : "M"}${(74 + Math.cos(a) * r).toFixed(1)} ${(104 + Math.sin(a) * r).toFixed(1)}`);
+  }
+  return {
+    pinFora: circulo(74, 104, 38),
+    pinDentro: circulo(74, 104, 28),
+    estrela: `${estrela.join("")}Z`,
+    /* As duas pontas da fita, atrás da medalha. */
+    fita: "M50 134L38 178L58 166L70 184L76 142M98 134L110 178L90 166L78 184",
+    /* O caminho dos marcos: sai do pin e sobe até o anel. */
+    caminho: "M114 110C170 128 196 60 246 76C270 84 282 104 296 110",
+    marcos: [circulo(176, 96, 5), circulo(244, 75, 5)],
+    aro: circulo(344, 124, 46),
+    aroDentro: circulo(344, 124, 35),
+    /* A pedra lapidada no alto do anel, com as facetas. */
+    pedra: "M318 68L330 50H358L370 68L344 96ZM318 68H370M330 50L338 68L344 96M358 50L350 68L344 96",
+    brilho: "M388 40V58M379 49H397M300 36V46M295 41H305",
+  };
+})();
+
+/**
+ * Prêmios: do PIN ao ANEL (pedido do dono, 04/12: "não entendo a figura acima
+ * das placas"). À esquerda a medalha do primeiro marco, com a estrela e a
+ * fita, e o rótulo 10K; à direita o anel com a pedra lapidada, e o rótulo 1M;
+ * entre os dois, o fio que sobe passando pelos marcos do meio — é o que o
+ * título da seção diz, desenhado. O sinal percorre o caminho e dá a volta no
+ * anel.
+ */
 export function FioPremio({ className = "" }: { className?: string }) {
   const id = useIdFio();
-  const anelFora = "M60 150a110 46 0 1 0 220 0a110 46 0 1 0 -220 0";
-  const anelDentro = "M84 150a86 32 0 1 0 172 0a86 32 0 1 0 -172 0";
-  const banda = "M60 150v18a110 46 0 0 0 220 0v-18";
-  const pedra = "M146 104l24 -30l24 30l-24 18z M146 104h48 M158 89l12 15l12 -15";
-  const pin = circulo(380, 96, 46);
-  const pinDentro = circulo(380, 96, 30);
+  const ouro = `url(#${id})`;
   return (
-    <FioFigura viewBox="40 40 420 200" className={`fio-premio ${className}`}>
+    <FioFigura viewBox="20 20 400 190" className={`fio-premio ${className}`}>
       <defs>
-        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="60" y1="70" x2="300" y2="220">
-          <stop offset="0" stopColor="#ffab4a" />
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="290" y1="40" x2="400" y2="180">
+          <stop offset="0" stopColor="#ffd08a" />
+          <stop offset="0.5" stopColor="#ffab4a" />
           <stop offset="1" stopColor="#f25200" />
         </linearGradient>
       </defs>
-      <g className="fio-marca">
-        <Traco d={anelFora} stroke={`url(#${id})`} dur={2.4} />
-        <Traco d={banda} stroke={`url(#${id})`} atraso={0.4} dur={2} />
-      </g>
       <g className="fio-creme">
-        <Traco d={anelDentro} atraso={0.6} dur={2.2} className="fio-fraco" />
-        <Traco d={pedra} atraso={1.2} dur={1.4} />
-        <Traco d={pin} atraso={0.8} dur={2} />
-        <Traco d={pinDentro} atraso={1.1} dur={1.8} className="fio-fraco" />
-        {/* A agulha do pin. */}
-        <Traco d="M380 142V206M372 198l8 8l8 -8" atraso={1.6} dur={1} />
+        <Traco d={PREMIO.fita} atraso={0.5} dur={1.6} className="fio-fraco" />
+        <Traco d={PREMIO.pinFora} dur={1.8} className="fio-forte" />
+        <Traco d={PREMIO.pinDentro} atraso={0.3} dur={1.6} className="fio-fraco" />
+        <Traco d={PREMIO.caminho} atraso={1} dur={1.8} />
+        {PREMIO.marcos.map((d, i) => (
+          <Traco key={d} d={d} atraso={1.5 + i * 0.3} dur={0.7} />
+        ))}
+        <Traco d={PREMIO.brilho} atraso={2.8} dur={0.8} />
       </g>
-      <Sinal d={anelFora} volta={7} tam={0.05} />
-      <Sinal d={pin} volta={5} fase={0.4} tam={0.06} />
+      <g className="fio-ambar">
+        <Traco d={PREMIO.estrela} atraso={0.8} dur={1.2} />
+      </g>
+      <g className="fio-marca fio-ouro">
+        <Traco d={PREMIO.aro} stroke={ouro} atraso={1.8} dur={1.8} />
+        <Traco d={PREMIO.aroDentro} stroke={ouro} atraso={2} dur={1.6} />
+        <Traco d={PREMIO.pedra} stroke={ouro} atraso={2.4} dur={1.4} />
+      </g>
+      <text x="74" y="204" textAnchor="middle" className="fio-rotulo">10K</text>
+      <text x="344" y="204" textAnchor="middle" className="fio-rotulo fio-rotulo-ouro">1M</text>
+      <Sinal d={PREMIO.caminho} volta={4.2} tam={0.14} />
+      <Sinal d={PREMIO.aro} volta={6} fase={0.4} tam={0.06} />
     </FioFigura>
   );
 }
