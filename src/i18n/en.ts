@@ -587,6 +587,52 @@ export const en: Content = {
     ],
   },
 
+  painel: {
+    kicker: "Inside Wone",
+    title: "Every sale lights up a piece of your dashboard.",
+    lead: "Revenue, statement and delivery in one place. A sale comes in, the numbers move, and you refresh nothing.",
+    saudacao: "Dashboard",
+    kpis: ["Revenue today", "Sales", "Access granted"],
+    grafico: "Revenue by hour",
+    extrato: "Confirmed sales",
+    entrega: "A single-use invite is sent in chat for every sale.",
+    resumo:
+      "Simulation of the Wone dashboard: menu, today's revenue, sales, access granted, hourly chart and a statement with sales in Brazil, Mexico and Portugal.",
+  },
+
+  mural: {
+    titulo: "A checkout that changes with the country",
+    bandeiras: "7 countries",
+    moedas: "In each one's currency",
+    meios: "The way they already pay",
+  },
+
+  /** `chaves` segue a ordem de `faq.items`; veja `pt.ts`. */
+  suporte: {
+    chamada: "Questions? Talk to us",
+    estado: "Instant answers",
+    titulo: "Wone bot",
+    sub: "Automatic replies",
+    digitando: "typing...",
+    ola: "Hi! I'm the Wone bot. Tap a question or type your own.",
+    campo: "Type your question",
+    enviar: "Send",
+    fechar: "Close chat",
+    lista: "Join the waitlist",
+    pessoa: "Talk to a person",
+    semResposta:
+      "I can't answer that one yet. Try one of the questions below or join the waitlist.",
+    chaves: [
+      ["code", "coding", "program", "develop", "technical", "hard"],
+      ["money", "payout", "withdraw", "receive", "account", "processor"],
+      ["bots", "many", "limit", "several"],
+      ["countr", "abroad", "outside", "international", "mexic", "argentin", "colombi", "ecuador", "portug", "europe", "currenc"],
+      ["gateway", "down", "fail", "backup", "error"],
+      ["access", "invite", "deliver", "channel", "group", "link"],
+      ["official", "telegram", "ban", "block"],
+    ],
+  },
+
   payments: {
     kicker: "Payments",
     title: "INTERNATIONAL checkout",

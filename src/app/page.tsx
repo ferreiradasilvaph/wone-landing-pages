@@ -1,6 +1,8 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Hero } from "@/components/Hero";
+import { PainelVivo } from "@/components/painel/PainelVivo";
+import { Suporte } from "@/components/suporte/Suporte";
 import { Highlights } from "@/components/Highlights";
 import { AnalyticsSection } from "@/components/AnalyticsSection";
 import { HowItWorksSection } from "@/components/sections/HowItWorksSection";
@@ -38,6 +40,8 @@ export default function Home() {
       <SiteHeader />
       <main>
         <Hero />
+        {/* O painel desmontado que se encaixa com a rolagem (24/12). */}
+        <PainelVivo />
         {/* O prefácio da vitrine, pedido do dono em 15/10 para o espaço abaixo
             dos botões do hero: a promessa mais aspiracional da página (os
             troféus) dita em quatro marcos, já no chão quente da vitrine. Sem
@@ -54,6 +58,8 @@ export default function Home() {
         <WaitlistSection />
       </main>
       <SiteFooter />
+      {/* "Dúvidas? Fale conosco": o bot que nasce no hero e acompanha a página. */}
+      <Suporte />
     </>
   );
 }

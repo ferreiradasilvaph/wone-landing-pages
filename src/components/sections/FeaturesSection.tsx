@@ -192,7 +192,7 @@ export function FeaturesSection() {
   const estilo = { "--rec-i": ativo, "--rec-n": n } as CSSProperties;
 
   return (
-    <Section anchor="recursos" luz="dir" className="overflow-x-clip">
+    <Section anchor="recursos" tema="dia" luz="dir" className="overflow-x-clip">
       <SectionHead variant="C" id="recursos" kicker={features.kicker} title={features.title} lead={features.lead} />
 
       <div ref={presoRef} className="rec-rolagem mt-12 lg:mt-16">

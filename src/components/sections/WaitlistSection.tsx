@@ -58,7 +58,7 @@ export function WaitlistSection() {
 
   if (sucesso) {
     return (
-      <Section anchor="fila-de-espera" luz="centro">
+      <Section anchor="fila-de-espera" tema="noite" luz="centro">
         {/* A mesma grade do `SectionHead` variante B com `asideStart={7}`: a
             coluna do texto nas 1–5 e o formulário nas 7–12, para a confirmação
             nascer exatamente onde o cabeçalho estava. */}
@@ -128,6 +128,7 @@ export function WaitlistSection() {
   return (
     <Section
       anchor="fila-de-espera"
+      tema="noite"
       luz="centro"
     >
       {/* O FECHAMENTO (h7-E): as três frases de `cta.titleLines`, todas à

@@ -21,6 +21,7 @@ export function SecuritySection() {
   return (
     <Section
       anchor="seguranca"
+      tema="noite"
       luz="esq"
       short
     >

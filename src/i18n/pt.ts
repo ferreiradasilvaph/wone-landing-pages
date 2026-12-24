@@ -911,6 +911,58 @@ export const pt = {
     ],
   },
 
+  /** O painel que se monta com a rolagem, logo depois do hero (24/12). */
+  painel: {
+    kicker: "Por dentro da Wone",
+    title: "Cada venda acende uma peça do seu painel.",
+    lead: "Faturamento, extrato e entrega no mesmo lugar. A venda entra, os números andam, sem você atualizar nada.",
+    saudacao: "Dashboard",
+    kpis: ["Faturamento hoje", "Vendas", "Acessos liberados"],
+    grafico: "Faturamento por hora",
+    extrato: "Vendas confirmadas",
+    entrega: "Convite de uso único enviado no chat a cada venda.",
+    resumo:
+      "Simulação do painel da Wone: menu, faturamento do dia, vendas, acessos liberados, gráfico por hora e extrato com vendas no Brasil, no México e em Portugal.",
+  },
+
+  /** O mural de bandeiras, moedas e meios, em Pagamentos. */
+  mural: {
+    titulo: "Um checkout que muda com o país",
+    bandeiras: "7 países",
+    moedas: "Na moeda de cada um",
+    meios: "Do jeito que ele já paga",
+  },
+
+  /**
+   * O bot de dúvidas. As respostas são as do `faq`; `chaves` segue a MESMA
+   * ordem de `faq.items` e diz por quais começos de palavra o texto livre é
+   * reconhecido (sem acento). Pergunta nova no FAQ pede a sua linha aqui.
+   */
+  suporte: {
+    chamada: "Dúvidas? Fale conosco",
+    estado: "Resposta na hora",
+    titulo: "Bot da Wone",
+    sub: "Resposta automática",
+    digitando: "digitando...",
+    ola: "Oi! Sou o bot da Wone. Toque numa dúvida ou escreva a sua.",
+    campo: "Escreva sua dúvida",
+    enviar: "Enviar",
+    fechar: "Fechar conversa",
+    lista: "Entrar na lista de espera",
+    pessoa: "Falar com uma pessoa",
+    semResposta:
+      "Essa eu ainda não sei responder. Tente uma das dúvidas abaixo ou entre na lista de espera.",
+    chaves: [
+      ["program", "codig", "codar", "dev", "tecnic", "dificil"],
+      ["dinheiro", "saque", "sacar", "recebo", "receber", "conta", "processador", "repasse"],
+      ["bots", "quantos", "limite", "varios"],
+      ["pais", "fora", "exterior", "internacion", "mexico", "argentin", "colombi", "equador", "portugal", "europa", "moeda", "gringa"],
+      ["gateway", "cair", "caiu", "falha", "reserva", "erro"],
+      ["acesso", "convite", "entrega", "canal", "grupo", "link"],
+      ["oficial", "telegram", "banid", "banim", "bloque"],
+    ],
+  },
+
   payments: {
     kicker: "Pagamentos",
     /** Texto do dono, em caixa alta: o único H2 que não é frase. */

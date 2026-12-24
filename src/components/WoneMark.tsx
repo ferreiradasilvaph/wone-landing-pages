@@ -107,7 +107,7 @@ function Marca({ id, sinal }: { id: string; sinal: boolean }) {
       )}
 
       {/* Chevrons */}
-      <g stroke="#ffffe3" strokeWidth="54" strokeLinejoin="round">
+      <g stroke="var(--marca-clara, #ffffe3)" strokeWidth="54" strokeLinejoin="round">
         <path d="M14 160L170 198Q222 212 222 261Q222 310 170 324L12 350" />
         <path d="M824 160L668 198Q616 212 616 261Q616 310 668 324L826 350" />
       </g>
@@ -156,7 +156,7 @@ export function WoneLogo({ className = "h-9 w-auto" }: { className?: string }) {
       <Marca id={id} sinal />
 
       {/* wone */}
-      <g stroke="#ffffe3" strokeWidth="38" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="var(--marca-clara, #ffffe3)" strokeWidth="38" strokeLinecap="round" strokeLinejoin="round">
         <path d="M1012 112L1082 372Q1092 400 1106 400Q1122 400 1132 372L1196 150Q1206 122 1230 122Q1254 122 1264 150L1326 372Q1336 400 1352 400Q1368 400 1376 372L1446 112" />
         <circle cx="1690" cy="261" r="138" />
         <path d="M1938 399L1938 261A128 138 0 0 1 2194 261L2194 399" />

@@ -20,7 +20,7 @@ export function FaqSection() {
   const { faq } = useContent();
 
   return (
-    <Section anchor="faq" luz="dir">
+    <Section anchor="faq" tema="dia" luz="dir">
       {/* Reforma, etapa 2: o título em cima e as perguntas em duas colunas
           embaixo, na largura inteira da seção. */}
       <div className="relative">

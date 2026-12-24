@@ -169,7 +169,7 @@ function RevenueView({ reduced }: ViewProps) {
                 x2={W}
                 y1={chart.toY(valor)}
                 y2={chart.toY(valor)}
-                stroke="#FFFFE3"
+                stroke="var(--cream)"
                 strokeOpacity="0.07"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
@@ -180,7 +180,7 @@ function RevenueView({ reduced }: ViewProps) {
               x2={W}
               y1={PLOT_H}
               y2={PLOT_H}
-              stroke="#FFFFE3"
+              stroke="var(--cream)"
               strokeOpacity="0.14"
               strokeWidth="1"
               vectorEffect="non-scaling-stroke"

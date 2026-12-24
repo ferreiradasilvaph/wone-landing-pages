@@ -487,7 +487,7 @@ export function FlowEditorDemo() {
                         <motion.path
                           d={edge.d}
                           fill="none"
-                          stroke="#FFFFE3"
+                          stroke="var(--cream)"
                           strokeWidth={2}
                           strokeLinecap="round"
                           initial={{ pathLength: 0, opacity: 0.85 }}

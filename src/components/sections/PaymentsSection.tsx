@@ -8,6 +8,7 @@ import { SectionHead } from "@/components/SectionHead";
 import { TrackingFlow } from "@/components/TrackingFlow";
 import { useContagem } from "@/lib/useContagem";
 import { PaisesChips, usePaisEmFoco } from "@/components/pagamentos/PaisesFoco";
+import { MuralPaises } from "@/components/pagamentos/MuralPaises";
 import { PinoPais } from "@/components/pagamentos/PinoPais";
 import { GloboPagamentos } from "@/components/pagamentos/GloboPagamentos";
 import { FioGlobo } from "@/components/fio/figuras";
@@ -55,7 +56,7 @@ export function PaymentsSection() {
   const codigos = payments.table.countries.map((c) => c.code);
 
   return (
-    <Section anchor="pagamentos" luz="dir">
+    <Section anchor="pagamentos" tema="noite" luz="dir">
       <div
         ref={dobra}
         /* O globo dos sete países, À DIREITA e grande: a dobra é dele. */
@@ -109,7 +110,11 @@ export function PaymentsSection() {
         ))}
       </div>
 
-      <div className="mt-10 lg:mt-14">
+      <div className="mt-14 lg:mt-20">
+        <MuralPaises />
+      </div>
+
+      <div className="mt-14 lg:mt-20">
         <h3 className="t-h3 text-cream">{payments.block2Title}</h3>
 
         <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-x-8">

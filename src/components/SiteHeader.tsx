@@ -146,6 +146,8 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState<"fechado" | "aberto" | "fechando">("fechado");
   const [activeSection, setActiveSection] = useState("");
+  /** A barra está sobre uma seção do tema claro (ver o observador abaixo). */
+  const [dia, setDia] = useState(false);
   const {
     locale,
     t: { nav, hero, header },
@@ -310,6 +312,41 @@ export function SiteHeader() {
     return () => observer.disconnect();
   }, []);
 
+  /* DIA E NOITE: a barra troca de tema no instante em que a seção clara cruza
+     o MEIO dela (a linha dos 32px), e não quando a seção aparece na tela — lá
+     a barra ainda está sobre o preto. A linha é um `rootMargin` em px, então
+     o observador renasce quando a altura da janela muda. Zero leitura de
+     layout por quadro de rolagem. */
+  useEffect(() => {
+    const claras = Array.from(document.querySelectorAll('[data-tema="dia"]'));
+    if (claras.length === 0) return;
+    let obs: IntersectionObserver | null = null;
+    let altura = 0;
+    const liga = () => {
+      if (window.innerHeight === altura) return;
+      altura = window.innerHeight;
+      obs?.disconnect();
+      const naLinha = new Set<Element>();
+      obs = new IntersectionObserver(
+        (entradas) => {
+          for (const e of entradas) {
+            if (e.isIntersecting) naLinha.add(e.target);
+            else naLinha.delete(e.target);
+          }
+          setDia(naLinha.size > 0);
+        },
+        { rootMargin: `-32px 0px -${Math.max(0, altura - 33)}px 0px` },
+      );
+      claras.forEach((s) => obs?.observe(s));
+    };
+    liga();
+    window.addEventListener("resize", liga, { passive: true });
+    return () => {
+      obs?.disconnect();
+      window.removeEventListener("resize", liga);
+    };
+  }, []);
+
   // Trava a rolagem do fundo enquanto o menu móvel está aberto.
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -327,7 +364,7 @@ export function SiteHeader() {
        conteúdo que rola e, quando um canvas WebGL entra em cena e a página é
        re-camadada, a barra some junto com a rolagem. E o z-70 põe a barra acima
        do grão, que é a outra camada fixa de tela cheia da página. */
-    <header className="fixed inset-x-0 top-0 z-[70] transform-gpu backface-hidden will-change-transform">
+    <header className={`${dia ? "tema-claro " : ""}fixed inset-x-0 top-0 z-[70] transform-gpu backface-hidden will-change-transform`}>
       <div
         className={`relative transition-colors duration-500 ${
           /* VIDRO depois de 24px (etapa 1 da reforma): o campo de partículas

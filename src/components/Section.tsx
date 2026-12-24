@@ -53,6 +53,7 @@ export function Section({
   short,
   bleed,
   fio,
+  tema,
   className = "",
   children,
 }: {
@@ -63,13 +64,17 @@ export function Section({
   bleed?: boolean;
   /** `nasce`: o fio da margem começa aqui, nos anéis da marca. */
   fio?: "nasce";
+  /** `dia`: seção no tema claro. `noite`: seção escura logo depois de uma
+   *  clara. Os dois nascem com o horizonte curvo (ver `tema.css`). */
+  tema?: "dia" | "noite";
   className?: string;
   children: ReactNode;
 }) {
   const ritmo = short ? "[padding-block:var(--secao-y-curta)]" : "[padding-block:var(--secao-y)]";
 
   return (
-    <section data-section={anchor} className={`relative isolate overflow-x-clip ${LUZ[luz]} ${ritmo}${className ? ` ${className}` : ""}`}>
+    <section data-section={anchor} data-tema={tema} className={`${tema === "dia" ? "tema-claro " : ""}relative isolate overflow-x-clip ${LUZ[luz]} ${ritmo}${className ? ` ${className}` : ""}`}>
+      {tema ? <span aria-hidden className={`horizonte horizonte--${tema}`} /> : null}
       <span aria-hidden className="fio-margem" data-fio-margem={fio}>
         <span className="fio-margem-linha" />
         <span className="fio-margem-pena" />

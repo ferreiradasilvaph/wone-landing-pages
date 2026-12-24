@@ -24,7 +24,7 @@ export function AnalyticsSection() {
   const { analytics } = useContent();
 
   return (
-    <Section anchor="analises" luz="centro">
+    <Section anchor="analises" tema="dia" luz="centro">
       <SectionHead
         id="analises"
         variant="A"

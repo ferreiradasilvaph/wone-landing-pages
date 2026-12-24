@@ -123,6 +123,7 @@ export function HowItWorksSection() {
   return (
     <Section
       anchor="como-funciona"
+      tema="noite"
       luz="esq"
       className="overflow-x-clip"
     >

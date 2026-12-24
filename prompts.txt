@@ -1612,3 +1612,20 @@ funciona"
 ===============================================================================
 na sessão "premios" melhore as figuras que voce criou que ficam a cima das
 placas
+
+
+[192] 2026-12-24
+===============================================================================
+ok, vamos la..
+
+[193] 2026-12-24
+===============================================================================
+https://www.mundpay.com/ analise bem esta LP. estude todos os seus detalhes. vamos copiar e melhorar algumas coisas (para a LP da wone). gostei muito desse chat com o suporte "Duvidas fale conosco". gostei mesmo e queria que voce adiciona-se ao hero. seja criativo quanto a isso. o dashboard surgindo na tela quando scrollo tambem é interessante, faça algo semelhante com capturas do dashboard da própria wone. o "surgimento" do dashboard em questão deve ser totalmente obsoleto à este que estamos trabalhando de exemplo. deve ser diferente. deve existir, mas construído de uma maneira diferente deste. gosto tambem da mudança na cor do tema quando scrollo mais. a LP vem em um cinza escuro com traços verdes e depois se transforma em cores opostas, conforme o scroll (provavelmente voce vai perceber isso). dê vida na wone com esse detalhe da mudança de cor de tema. faça como nesta LP exemplar, alterne conforme for, suas cores. a disposição das bandeiras dos países na sessão "Sell worldwide" também é um ponto bom a ser analisado. não mude o que existe, agrega com esses pontos que lhe passei. bom trabalho. pode ir no opus 5.6, estou gostando da sua nova versão... rs
+
+[194] 2026-12-24
+===============================================================================
+me avisa quando eu puder rodar localmente
+
+[195] 2026-12-24
+===============================================================================
+é a internet que estou usando que está instável...

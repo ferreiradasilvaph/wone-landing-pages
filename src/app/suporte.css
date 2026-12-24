@@ -1,0 +1,308 @@
+/* ==========================================================================
+   O BOT DE DÚVIDAS (24/12). Camada fixa, sempre no tema escuro: ele é uma
+   janela do produto por cima da página, no dia e na noite. Fica abaixo do
+   header (z 70) e acima do grão (z 60).
+   ========================================================================== */
+.sup {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 65;
+  animation: sup-chega 0.7s var(--ease-out-expo) both;
+}
+@keyframes sup-chega {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+}
+.sup-cartao,
+.sup-janela {
+  border: 1px solid rgb(255 255 227 / 0.13);
+  background: linear-gradient(180deg, #19191f, #0e0e12);
+  box-shadow: 0 24px 60px -18px rgb(0 0 0 / 0.75);
+}
+.sup-cartao {
+  border-radius: 28px;
+  padding: 6px;
+}
+.sup-chamada {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  cursor: pointer;
+  border-radius: 22px;
+}
+.sup-rosto {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  background: #050506;
+  box-shadow: inset 0 0 0 1px rgb(255 119 0 / 0.5);
+}
+.sup-chamada .sup-rosto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid #ff7700;
+  animation: sup-onda 2.8s ease-out infinite;
+}
+@keyframes sup-onda {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+.sup-vivo {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #34d399;
+}
+.sup-texto {
+  padding-right: 1rem;
+}
+.sup-digita {
+  display: none;
+}
+.sup-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: #ff7700;
+  animation: sup-pisca 1s steps(2) infinite;
+}
+@keyframes sup-pisca {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* RECOLHIDO é só o rosto do bot: 56px que cabem na margem, fora da régua de
+   80rem, e não tapam controle nenhum (a pílula inteira cobria as setas de
+   Recursos a 1528×732). O texto volta com o ponteiro, com o foco, ou sempre
+   que a margem comporta a pílula inteira. */
+.sup-texto {
+  overflow: hidden;
+  max-width: 14rem;
+  transition:
+    max-width 0.45s var(--ease-out-expo),
+    padding 0.45s var(--ease-out-expo),
+    opacity 0.25s ease;
+}
+.sup-chamada {
+  gap: 0;
+}
+.sup-texto {
+  padding-left: 0.7rem;
+}
+@media (max-width: 1759px) {
+  .sup:not([data-hero]) .sup-chamada:not(:hover, :focus-visible) .sup-texto {
+    max-width: 0;
+    padding-inline: 0;
+    opacity: 0;
+  }
+}
+@media (max-width: 1399px) {
+  .sup .sup-chamada:not(:hover, :focus-visible) .sup-texto {
+    max-width: 0;
+    padding-inline: 0;
+    opacity: 0;
+  }
+}
+@media (max-width: 639px) {
+  .sup[data-fila]:not([data-aberto]) {
+    visibility: hidden;
+  }
+}
+
+/* NO HERO o cartão sobe para o vão à direita do botão, acima da fileira de
+   benefícios. O bloco de texto é centrado na janela, e o fio dos benefícios
+   cai 226px abaixo do meio dela (medido a 732 e a 900 de altura): o cartão
+   para 11px antes. `translate`, e não `bottom`, para a descida ser do
+   compositor. */
+@media (min-width: 1400px) and (min-height: 700px) {
+  .sup {
+    transition: translate 0.7s var(--ease-out-expo);
+  }
+  .sup[data-hero]:not([data-aberto]) {
+    translate: 0 calc(-1 * (50svh - 215px - 1rem));
+  }
+  .sup[data-hero] .sup-cartao {
+    width: 18.5rem;
+  }
+  .sup[data-hero] .sup-digita {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    height: 2.75rem;
+    margin-top: 6px;
+    padding: 0 0.9rem;
+    border-radius: 9999px;
+    background: rgb(255 255 227 / 0.06);
+    font-size: 0.875rem;
+    color: var(--cream);
+    cursor: pointer;
+    transition: background-color var(--t-rapido) ease;
+  }
+  .sup[data-hero] .sup-digita:hover {
+    background: rgb(255 119 0 / 0.18);
+  }
+}
+/* O foco global arredonda para 6px; aqui cada peça guarda a sua forma. */
+.sup .sup-chamada:focus-visible {
+  border-radius: 22px;
+}
+.sup .sup-digita:focus-visible,
+.sup .sup-icone:focus-visible,
+.sup input:focus-visible,
+.sup form button:focus-visible {
+  border-radius: 9999px;
+}
+.sup .sup-teclado > *:focus-visible {
+  border-radius: 12px;
+  outline-offset: 1px;
+}
+.sup input:focus-visible {
+  outline: none;
+}
+
+.sup-janela {
+  display: flex;
+  flex-direction: column;
+  width: min(23.5rem, calc(100vw - 2rem));
+  height: min(35rem, calc(100dvh - 6.5rem));
+  border-radius: 24px;
+  overflow: hidden;
+  transform-origin: 100% 100%;
+  animation: sup-abre 0.45s var(--ease-out-expo);
+}
+@keyframes sup-abre {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translate3d(0, 16px, 0);
+  }
+}
+.sup-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.5rem;
+  border-radius: 9999px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sup-icone:hover {
+  color: var(--cream);
+  background: rgb(255 255 227 / 0.07);
+}
+.sup-conversa {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sup-fala {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 0.65rem 0.9rem;
+  border-radius: 18px 18px 18px 6px;
+  background: rgb(255 255 227 / 0.08);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--cream);
+  animation: sup-fala 0.35s var(--ease-out-expo);
+}
+.sup-fala--eu {
+  align-self: flex-end;
+  border-radius: 18px 18px 6px 18px;
+  background: #ff7700;
+  color: #130800;
+}
+@keyframes sup-fala {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+.sup-pontos {
+  display: flex;
+  gap: 4px;
+  padding-block: 0.95rem;
+}
+.sup-pontos i {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--muted);
+  animation: sup-ponto 1s ease-in-out infinite;
+}
+.sup-pontos i:nth-of-type(2) {
+  animation-delay: 0.14s;
+}
+.sup-pontos i:nth-of-type(3) {
+  animation-delay: 0.28s;
+}
+@keyframes sup-ponto {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+/* O teclado do Telegram: botões largos, colados sob a última mensagem. */
+.sup-teclado {
+  display: grid;
+  gap: 5px;
+  margin-top: 0.15rem;
+}
+.sup-teclado > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 12px;
+  background: rgb(255 119 0 / 0.13);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--cream);
+  cursor: pointer;
+  transition: background-color var(--t-rapido) ease;
+}
+.sup-teclado > *:hover {
+  background: rgb(255 119 0 / 0.26);
+}
+.sup-teclado > .sup-destaque {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgb(255 119 0 / 0.6);
+  color: #ff9d45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sup,
+  .sup * ,
+  .sup *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

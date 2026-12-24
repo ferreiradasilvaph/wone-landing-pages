@@ -19,7 +19,7 @@
 
 .fio-t {
   fill: none;
-  stroke: rgb(255 255 227 / 0.24);
+  stroke: color-mix(in srgb, var(--cream) 24%, transparent);
   stroke-width: var(--fio-w);
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -35,7 +35,7 @@
 /* O sinal: o mesmo traço claro (#fff4dc) que corre pelos anéis do logotipo. */
 .fio-s {
   fill: none;
-  stroke: #fff4dc;
+  stroke: var(--sinal, #fff4dc);
   stroke-width: var(--fio-sw);
   stroke-linecap: round;
   stroke-dasharray: var(--sl, 0.045) 1.3;
@@ -60,7 +60,7 @@
 /* As famílias de cor. Creme fino é a regra; âmbar é o que a figura aponta;
    o gradiente da marca só nos anéis. */
 .fio-creme .fio-t {
-  stroke: rgb(255 255 227 / 0.26);
+  stroke: color-mix(in srgb, var(--cream) 26%, transparent);
 }
 .fio-ambar .fio-t,
 .fio-t.fio-ambar {
@@ -74,7 +74,7 @@
   opacity: 0.62;
 }
 .fio-guia .fio-t {
-  stroke: rgb(255 255 227 / 0.06);
+  stroke: color-mix(in srgb, var(--cream) 6%, transparent);
 }
 
 /* O trecho que AVANÇA (Como funciona): laranja, até o nó do passo ativo. */
@@ -93,7 +93,7 @@
 
 /* Os nós: anéis em traço; o alcançado acende. */
 .fio-no .fio-t {
-  stroke: rgb(255 255 227 / 0.38);
+  stroke: color-mix(in srgb, var(--cream) 38%, transparent);
   transition:
     stroke-dashoffset var(--fio-dur, 2.6s) cubic-bezier(0.55, 0.05, 0.2, 1) var(--d, 0s),
     stroke 0.5s ease,
@@ -156,12 +156,12 @@
 
 /* O contorno principal de uma figura: um degrau acima do creme fino. */
 .fio-t.fio-forte {
-  stroke: rgb(255 255 227 / 0.5);
+  stroke: color-mix(in srgb, var(--cream) 50%, transparent);
 }
 
 /* Os rótulos das figuras (10K, 1M): aparecem com o traço. */
 .fio-rotulo {
-  fill: rgb(255 255 227 / 0.55);
+  fill: color-mix(in srgb, var(--cream) 55%, transparent);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -297,7 +297,7 @@
   position: relative;
   flex: 1;
   height: 1px;
-  background: linear-gradient(to right, rgb(255 255 227 / 0), rgb(255 255 227 / 0.16) 30%, rgb(255 171 74 / 0.5));
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--cream) 16%, transparent) 30%, rgb(255 171 74 / 0.5));
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 1.6s cubic-bezier(0.55, 0.05, 0.2, 1);
@@ -314,7 +314,7 @@
   left: 0;
   width: 100%;
   height: 3px;
-  background: linear-gradient(to right, rgb(255 244 220 / 0) calc(100% - 72px), #fff4dc);
+  background: linear-gradient(to right, rgb(255 244 220 / 0) calc(100% - 72px), var(--sinal, #fff4dc));
   transform: translateX(-100%);
   opacity: 0;
 }
@@ -347,7 +347,7 @@
   overflow: visible;
 }
 .fio-assinatura .fio-chevron .fio-t {
-  stroke: #ffffe3;
+  stroke: var(--cream);
   stroke-width: 48;
 }
 
@@ -389,7 +389,7 @@
   .fio-margem-linha {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, rgb(255 171 74 / 0.3), rgb(255 255 227 / 0.12) 60%, rgb(255 171 74 / 0.24));
+    background: linear-gradient(to bottom, rgb(255 171 74 / 0.3), color-mix(in srgb, var(--cream) 12%, transparent) 60%, rgb(255 171 74 / 0.24));
     transform-origin: top;
   }
 
@@ -401,7 +401,7 @@
     height: 11px;
     border-radius: 9999px;
     border: 1px solid rgb(255 171 74 / 0.7);
-    background: #000;
+    background: var(--no-fundo, #000);
   }
   section[data-section][class*="secao-curta"] .fio-margem-no {
     top: calc(var(--secao-y-curta) + 0.2rem);
@@ -433,7 +433,7 @@
     width: 3px;
     height: 64px;
     border-radius: 3px;
-    background: linear-gradient(to bottom, rgb(255 244 220 / 0), #fff4dc);
+    background: linear-gradient(to bottom, rgb(255 244 220 / 0), var(--sinal, #fff4dc));
   }
 }
 

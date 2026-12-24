@@ -1,0 +1,117 @@
+/* ==========================================================================
+   DIA E NOITE — o tema claro da Wone, por seção (24/12).
+
+   A página alterna: as seções de DESENHO DE LUZ (globo, cadeado, placas,
+   operação) ficam na noite, porque luz somada só existe sobre preto; as de
+   LEITURA (Plataforma, Recursos, Análises, FAQ) amanhecem no creme da marca.
+
+   É só troca de TOKEN: `.tema-claro` inverte creme e tinta, e quem já lia
+   `--cream`, `--ink-*` e `--muted` vira junto. Os derivados são reescritos
+   aqui porque `color-mix(var(--cream))` declarado no `:root` já chega
+   resolvido com o creme de lá.
+
+   O laranja de TEXTO escurece (o #FF7700 dá 2,6:1 no creme); o do BOTÃO não,
+   porque nele o texto é escuro.
+   ========================================================================== */
+.tema-claro {
+  --cream: #1a1410;
+  --foreground: #1a1410;
+  --marca-clara: #1a1410;
+  --brand: #b04600;
+  --brand-soft: #8f3800;
+  --ink-950: #f6f2e2;
+  --ink-900: #f1ecd9;
+  --ink-850: #ece6d1;
+  --ink-800: #fffdf2;
+  --ink-750: #e9e2cb;
+  --ink-700: #ddd5bb;
+
+  --line: rgb(26 20 16 / 0.1);
+  --line-strong: rgb(26 20 16 / 0.17);
+  --line-track: rgb(26 20 16 / 0.22);
+  --muted: rgb(26 20 16 / 0.76);
+  --faint: rgb(26 20 16 / 0.66);
+
+  --vidro-base: #fffdf2;
+  --vidro-veu-alto: rgb(255 255 255 / 0.6);
+  --vidro-veu-baixo: rgb(255 255 255 / 0);
+  --vidro-fio: rgb(26 20 16 / 0.1);
+  --vidro-realce: #fff;
+  --vidro-sombra: 0 40px 70px -44px rgb(92 52 12 / 0.42);
+  --brilho-anel: rgb(255 119 0 / 0.55);
+  --brilho-luz: rgb(255 119 0 / 0.24);
+  --item-hover: rgb(26 20 16 / 0.04);
+  --item-ativo: rgb(255 119 0 / 0.09);
+  --sombra-peca: rgb(92 52 12 / 0.45);
+  --palco-fundo: #efe7d0;
+  --no-fundo: #f6f2e2;
+  --sinal: #ff7700;
+
+  color: var(--foreground);
+}
+
+section.tema-claro {
+  background-color: var(--ink-950);
+}
+
+.tema-claro .btn-solid {
+  background: #ff7700;
+}
+.tema-claro .btn-solid:hover {
+  background: #ff9d45;
+}
+.tema-claro .text-emerald-400 {
+  color: #04694c;
+}
+.tema-claro .bg-emerald-400 {
+  background-color: #059669;
+}
+
+/* --------------------------------------------------------------------------
+   O HORIZONTE — a fronteira entre a noite e o dia.
+
+   Não é um corte reto: a seção nova sobe como a curva de um planeta, com o
+   fio laranja do limbo, e a curva se ABRE até virar linha enquanto a seção
+   toma a tela. É o terminador do globo do hero no tamanho da página.
+   Só `scaleY`, tocado pela própria rolagem (sem JavaScript); sem suporte, ou
+   com movimento reduzido, a curva fica parada.
+   -------------------------------------------------------------------------- */
+.horizonte {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 1px);
+  height: clamp(2rem, 6vw, 5.5rem);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: var(--h-cor);
+  box-shadow:
+    0 -1.5px 0 var(--h-fio),
+    0 -10px 50px 0 var(--h-luz);
+  clip-path: inset(-140px 0 0 0);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.horizonte--dia {
+  --h-cor: #f6f2e2;
+  --h-fio: rgb(255 157 69 / 0.95);
+  --h-luz: rgb(255 119 0 / 0.5);
+}
+.horizonte--noite {
+  --h-cor: #050506;
+  --h-fio: rgb(255 119 0 / 0.8);
+  --h-luz: rgb(255 119 0 / 0.3);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .horizonte {
+      animation: horizonte-abre linear both;
+      animation-timeline: view();
+      animation-range: entry 100% exit 0%;
+    }
+  }
+}
+@keyframes horizonte-abre {
+  to {
+    transform: scaleY(0);
+  }
+}

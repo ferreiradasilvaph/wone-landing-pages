@@ -376,7 +376,7 @@ export function Highlights() {
   );
 
   return (
-    <Section anchor="destaques" luz="dir">
+    <Section anchor="destaques" tema="dia" luz="dir">
       <SectionHead
         id="destaques"
         kicker={highlights.kicker}
