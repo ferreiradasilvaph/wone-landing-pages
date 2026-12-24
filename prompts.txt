@@ -1629,3 +1629,7 @@ me avisa quando eu puder rodar localmente
 [195] 2026-12-24
 ===============================================================================
 é a internet que estou usando que está instável...
+
+[196] 2026-12-24
+===============================================================================
+pode publicar, faz o push e o deploy (logo menos adicionamos as coisas que precisam de mim) quero esta obra magnifica ja na url da wone (https://wone.bot)
